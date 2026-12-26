@@ -154,8 +154,14 @@ class GadgetStateStore(internal val dir: File) {
     }
 
     // loadPairing runs on every encrypted send (25+ times a second in a call). Keep a VALID result
-    // until this store writes or deletes pairing.json or rejected.json; other states are read afresh.
+    // while both files look the same (size and time) and this store has not written them;
+    // other states are read afresh.
     private var validCache: SavedPairingStatus? = null
+    private var validStamp: List<Long> = emptyList()
+
+    private fun fileStamp() = listOf(
+        pairingFile.length(), pairingFile.lastModified(), rejectedFile.length(), rejectedFile.lastModified(),
+    )
 
     private fun forgetPairingCache() {
         validCache = null
@@ -163,9 +169,11 @@ class GadgetStateStore(internal val dir: File) {
 
     /** Pairing state as every reader sees it; reads any removal mark before pairing.json. */
     fun pairingState(): SavedPairingStatus = synchronized(lock) {
-        validCache?.let { return it }
+        val stamp = fileStamp()
+        validCache?.let { if (stamp == validStamp) return it }
         val st = readPairingState()
-        if (st.state == SavedPairingState.VALID) validCache = st
+        validCache = if (st.state == SavedPairingState.VALID) st else null
+        validStamp = stamp
         st
     }
 
