@@ -53,7 +53,7 @@ FEATURES = [
      "verify_reply verify_turns live_chat boundedUserAndAssistantHistory verify_link waitsOnTheSameChatQueueWithinTheirDeadlineAndOtherChatsRemainIndependent"),
     ("voice_call voice_gate",
      "voice_call voice_cli voice_endpointing voice_events voice_gate voice_input_fence voice_lifecycle voice_lineage voice_quiet_input voice_startup voice_transport",
-     "RealtimeVoiceCall ReplyGate VoiceCallEvent VoiceTurns VoicePlayback withCallSession CallAdmission isEndCallAcknowledged",
+     "VoiceCall ReplyGate VoiceCallEvent VoiceTurns VoicePlayback withCallSession CallAdmission isEndCallAcknowledged",
      "verify_voice retryRequiresStrictAcknowledgement handlesEverySplitIncludingMultibyteAndCrLf aliasesSettleInOrderWithoutRemovingNewerWork onlyCurrentProviderWordsAndAudioSurviveReplacement deviceOutputAndInputLatencyExtendHalfDuplexGateFlushAndDrain callsRequireOneExactMatchEvenWhenVmHasOnlyUrl"),
     ("voice_audio",
      "voice_audio",
@@ -63,7 +63,7 @@ FEATURES = [
      "microphoneStatsAndFalseWakeIgnorePrerollAndEof impulseMatchesVoiceAudioAcrossOddBoundaries"),
     ("rtc video_call voice_video",
      "rtc_media_dns rtc_rtp rtc_srtp video_call",
-     "RealtimeVideoCall RtcMediaSession RtcJoin AndroidH264SurfaceDecoder VideoStream VideoOutputs VideoInput",
+     "VideoCall RtcMediaSession RtcJoin AndroidH264SurfaceDecoder VideoStream VideoOutputs VideoInput",
      "rtcJoinAndStunAndH264DepacketizerWork rtpRejectsMalformedExtensionAndPaddingAndStapADropsWholeUnit mediaDnsFallbackUsesAdvertisedAddressesAndFailsWithoutThem "
      "advertisedIceCanWinWhileDnsIsBlocked stalledDnsCannotExtendIceTimeout dnsAndJoinStartOnlyOnePathPerAddress tcpLossDuringIceSetupCannotReturnADeadPath "
      "exerciseVideo verify_official_video oneBrokenSinkDoesNotStopOthers finitePcmDoesNotLoseASampleAndContinuesAfterEof videoRetainsQuietAudioAfterSentSpeech"),

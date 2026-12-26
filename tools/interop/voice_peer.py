@@ -1,4 +1,4 @@
-"""Run RealtimeVoiceCall against a loopback Noise responder."""
+"""Run VoiceCall against a loopback Noise responder."""
 import asyncio
 import base64
 import json

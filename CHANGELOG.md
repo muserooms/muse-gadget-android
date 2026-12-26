@@ -9,6 +9,14 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+### Added
+
+- Tests that pair as the phone against a real `BleSetupController` and check each `wifi_failed` reason.
+
+### Changed
+
+- The interoperability tooling uses the v0.4.0 names, and `upstream/contracts.txt` lists this fork's tests.
+
 ## [0.4.0] - 2026-12-27
 
 ### Changed
