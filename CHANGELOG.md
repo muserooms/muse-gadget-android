@@ -1,0 +1,90 @@
+# Changelog
+
+All notable changes to this library are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0, a minor version may break the API.
+
+Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
+`com.github.ttsuru.muse-gadget-android:<module>:vX.Y.Z`.
+
+## [Unreleased]
+
+## [0.4.0] - 2026-12-27
+
+### Changed
+
+- **Breaking:** class and method names now follow the official Linux client. No aliases are kept.
+  - `RealtimeVoiceCall` → `VoiceCall`, `RealtimeVideoCall` → `VideoCall`
+  - `WakeVmAnswer` → `WakeAnswer`, `MuseApi.parseRetryAfterSeconds` → `MuseApi.retryAfterSeconds`
+  - `LinkSession.openStreamRequest` → `LinkSession.streamRequest`
+  - `CrashReports.startRun` → `CrashReports.watchRun`
+  - `PairingSession.deviceInfoFields` → `PairingSession.deviceInfo`
+  - `Pcm48To24Downsampler` → `Pcm48To24`, `Pcm24To48Upsampler` → `Pcm24To48`
+  - `VoicePcmSink.writePcm` / `flushPcm` → `write` / `flush`
+  - `WakeDetector.feed24k` → `feed`
+- Versions are plain `vX.Y.Z` tags, without the `-echo.N` suffix.
+- The default branch is `main`. `upstream` mirrors nuitsjp/muse-gadget-android's `main`.
+- Japanese documents moved to `docs/ja/`, with a Japanese README at `docs/ja/README.md`.
+
+### Added
+
+- `WifiSetup.failureReason()` and `WifiFailure`: `wifi_failed` now carries the official `reason`
+  (`not_found`, `wrong_password`, `unsupported_security`, `no_ip`, `timeout`, `muse_unreachable`).
+- A warning when a Muse TLS chain goes through a retired root (emSign Root CA - C1,
+  emSign ECC Root CA - C3), as the official client does. Compromised roots are still refused.
+- `AGENTS.md` with the rules for changing this repository.
+
+### Fixed
+
+- BLE advertisement layout: the setup service UUID and manufacturer data are in the advertisement and
+  the name is in the scan response, as protocols/README.md describes. They were the other way round.
+
+## [0.3.0-echo.2] - 2026-12-27
+
+### Added
+
+- Tests for the control link: text frames, the 128 KiB message limit, and commands that arrive before
+  the register answer.
+
+### Changed
+
+- `LinkSession`'s socket listener is a named internal class, so tests can drive it.
+
+## [0.3.0-echo.1] - 2026-12-27
+
+First release of this fork, built from the nuitsjp/muse-gadget-android v0.3.0 candidate
+([PR #2](https://github.com/nuitsjp/muse-gadget-android/pull/2)).
+
+### Added
+
+- `GadgetService` options for apps: `ServicePolicy` (leave an unreachable VM resting, skip suspended
+  VMs, wait while offline), `retryNow()`, `reconnect()`, `isWaiting`, `WaitReason`,
+  `ServiceEvent.VmChosen`, `ServiceConnection`, and `onCommandEvent`.
+- `device.skills` answered from the registered commands; `CommandCodes`; `Command.followsSkillRules`.
+- Owner data: `GadgetStateStore(dir, ownerData, onOwnerGone)` deletes the app's owner files whenever
+  the pairing goes.
+- Crash report helpers for apps that turn them on: `startRun()` (now `watchRun()`) and
+  `installUncaughtHandler()`.
+- Input and output latency measured from `AudioTimestamp`, with fixed values as an option.
+- The user's own words in a voice call, as `VoiceCallEvent.UserTranscript`.
+- Silence timeouts an app can set.
+
+### Changed
+
+- Crash reports are off unless the app turns them on.
+- Command results use the official codes: `unknown_skill` for an unknown command, `failed` for a
+  cancelled handler.
+- `fault.cause` and `version` in crash reports are trimmed to the official lengths.
+- Published under `com.github.ttsuru.muse-gadget-android`.
+
+### Fixed
+
+- Text frames after the handshake are ignored instead of closing the link; messages over 128 KiB
+  close it with 1009; `link.invoke` runs even before the register answer.
+- `pairing.json` was read again for every encrypted frame; it is now read when the file changes.
+- Cancelling a video call's DNS lookup could leave an interrupt on a shared thread.
+
+[Unreleased]: https://github.com/ttsuru/muse-gadget-android/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/ttsuru/muse-gadget-android/compare/v0.3.0-echo.2...v0.4.0
+[0.3.0-echo.2]: https://github.com/ttsuru/muse-gadget-android/compare/v0.3.0-echo.1...v0.3.0-echo.2
+[0.3.0-echo.1]: https://github.com/ttsuru/muse-gadget-android/releases/tag/v0.3.0-echo.1

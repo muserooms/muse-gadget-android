@@ -88,6 +88,7 @@ The detailed documents are in Japanese, under [docs/ja/](docs/ja/README.md).
 
 | Document | Contents |
 |---|---|
+| [CHANGELOG.md](CHANGELOG.md) | Changes in each version (English) |
 | [docs/ja/guide.md](docs/ja/guide.md) | How to use the library: pairing, storage, the control link, commands, `GadgetService`, chat, calls, wake word |
 | [docs/ja/protocol-spec.md](docs/ja/protocol-spec.md) | The official protocol, summarised from meta/muse-gadget-sdk |
 | [docs/ja/conformance.md](docs/ja/conformance.md) | Where this library matches the official specification, where it differs, and why |

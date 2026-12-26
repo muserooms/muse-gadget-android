@@ -52,6 +52,7 @@ Muse のスマホのアプリと一度 BLE でペアリングし、そのあと�
 
 | 文書 | 中身 |
 |---|---|
+| [CHANGELOG.md](../../CHANGELOG.md) | バージョンごとの変更（英語） |
 | [guide.md](guide.md) | 使い方：ペアリング、保存、制御用の接続、コマンド、`GadgetService`、チャット、通話、ウェイクワード |
 | [protocol-spec.md](protocol-spec.md) | 公式のプロトコルのまとめ（meta/muse-gadget-sdk から） |
 | [conformance.md](conformance.md) | 公式の仕様と同じところ、違うところ、その理由 |
