@@ -7,15 +7,70 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
+/** Why [GadgetService] waits before its next try. */
+enum class WaitReason {
+    /** Backing off after a failed or closed connection. */
+    RETRY,
+    /** No usable pairing yet. */
+    UNPAIRED,
+    /** [ServicePolicy.isNetworkAvailable] says there is no network. */
+    OFFLINE,
+    /** A token refresh failed; the official clients wait five minutes. */
+    TOKEN,
+    /** The account lists no VM to connect to. */
+    NO_VM,
+    /** The VM sleeps and [ServicePolicy] lets it rest. */
+    VM_RESTING,
+}
+
 sealed class ServiceEvent {
     data object Unpaired : ServiceEvent()
     data object SdkTokenChanged : ServiceEvent()
     data class TokenRefused(val interruptedRotation: Boolean) : ServiceEvent()
     data class Connecting(val vmId: String) : ServiceEvent()
-    data class Registered(val vmId: String, val museName: String?) : ServiceEvent()
+    /** The VM chosen on this lookup, and whether fetch_vms called it suspended (not in the official API). */
+    data class VmChosen(val vmId: String, val suspended: Boolean) : ServiceEvent()
+    /** [connection] carries the pairing, VM and session behind this registration. */
+    data class Registered(
+        val vmId: String,
+        val museName: String?,
+        val connection: ServiceConnection? = null,
+    ) : ServiceEvent()
     data class Disconnected(val vmId: String, val outcome: LinkOutcome) : ServiceEvent()
     data class CommandsOmitted(val names: Set<String>) : ServiceEvent()
-    data class Waiting(val delayMs: Long) : ServiceEvent()
+    data class Waiting(val delayMs: Long, val reason: WaitReason = WaitReason.RETRY) : ServiceEvent()
+}
+
+/** One registered control connection: what an app needs to open more sessions to the same VM. */
+class ServiceConnection internal constructor(
+    val pairing: SavedPairing,
+    val vm: MuseVmEntry,
+    val vmId: String,
+    val noiseHost: String,
+    val session: LinkSession,
+)
+
+/**
+ * Choices where an app may depart from the official Linux client. The defaults are the official behaviour.
+ *
+ * @param wakeUnreachableVm wake a VM that does not answer (HTTP 502-504) with `POST /vm/wake`. False lets
+ *   it rest: the service only looks again, from [restingPollMs] doubling to [restingPollMaxMs].
+ * @param skipSuspendedVm do not connect to a VM that fetch_vms lists as `vm_state: SUSPENDED`; look again
+ *   on the resting schedule instead. The official clients do not read that field.
+ * @param isNetworkAvailable while false, the service makes no requests and looks again after [offlinePollMs]
+ *   (or at [GadgetService.retryNow]).
+ */
+data class ServicePolicy(
+    val wakeUnreachableVm: Boolean = true,
+    val skipSuspendedVm: Boolean = false,
+    val restingPollMs: Long = 15_000L,
+    val restingPollMaxMs: Long = 120_000L,
+    val isNetworkAvailable: () -> Boolean = { true },
+    val offlinePollMs: Long = 4_000L,
+) {
+    init {
+        require(restingPollMs in 1..restingPollMaxMs && offlinePollMs > 0)
+    }
 }
 
 internal open class ServiceIO {
@@ -32,11 +87,11 @@ internal open class ServiceIO {
     open suspend fun serve(link: LinkSession, stop: CompletableDeferred<Unit>) = link.run(stop)
 }
 
-internal class ReconnectDelay {
-    private var next = 2000L
+internal class ReconnectDelay(private val first: Long = 2000L, private val max: Long = 60_000L) {
+    private var next = first
     var floor = 0L
-    fun take(): Long = maxOf(floor, next).also { next = minOf(60_000, next * 2) }
-    fun reset() { next = 2000L; floor = 0L }
+    fun take(): Long = maxOf(floor, next).also { next = minOf(max, next * 2) }
+    fun reset() { next = first; floor = 0L }
 }
 
 /**
@@ -46,9 +101,13 @@ internal class ReconnectDelay {
 class GadgetService(
     private val store: GadgetStateStore,
     private val device: DeviceDescription,
-    private val commands: LinkSession.() -> List<Command> = { emptyList() },
+    /** Builds the commands for one registration, for the pairing it belongs to. */
+    private val commands: LinkSession.(SavedPairing) -> List<Command> = { emptyList() },
     private val reportCrashes: Boolean = false,
     private val onEvent: (ServiceEvent) -> Unit = {},
+    private val policy: ServicePolicy = ServicePolicy(),
+    /** See [LinkSession]: a registered command name (or "unknown") and what happened to it. */
+    private val onCommandEvent: (name: String, event: String) -> Unit = { _, _ -> },
 ) {
     internal var io = ServiceIO()
     private val started = AtomicBoolean()
@@ -60,10 +119,31 @@ class GadgetService(
     @Volatile private var rejected: SavedPairing? = null
     @Volatile private var rejectedHold = false
     @Volatile private var current: LinkSession? = null
+    @Volatile private var nudge = CompletableDeferred<Unit>()
+    @Volatile private var kick = CompletableDeferred<Unit>()
+    @Volatile private var waiting = false
     val session: LinkSession? get() = current?.takeIf { !stopped.isCompleted && it.isRegistered }
     val isRunning get() = started.get() && !stopped.isCompleted
+    /** True while the service sits in a wait (backoff, offline, resting VM, no pairing). */
+    val isWaiting get() = waiting && isRunning
 
     fun stop() { stopped.complete(Unit) }
+
+    /**
+     * Ends the current wait at once, for example when the network comes back or a pairing was just made.
+     * Does nothing while the service is connecting or connected. Returns whether a wait was cut short.
+     */
+    fun retryNow(): Boolean {
+        if (!isWaiting) return false
+        nudge.complete(Unit)
+        return true
+    }
+
+    /** Drops the current connection, if any, and connects again without waiting. */
+    fun reconnect() {
+        kick.complete(Unit)
+        nudge.complete(Unit)
+    }
 
     suspend fun run() = withContext(io.dispatcher) {
         check(started.compareAndSet(false, true)) { "Start a new service after stop" }
@@ -76,14 +156,26 @@ class GadgetService(
         }
     }
 
-    private suspend fun waitForRetry(ms: Long, owner: String?) {
+    private suspend fun waitForRetry(ms: Long, owner: String?, reason: WaitReason = WaitReason.RETRY) {
         if (stopped.isCompleted) return
-        onEvent(ServiceEvent.Waiting(ms))
+        onEvent(ServiceEvent.Waiting(ms, reason))
         val end = io.now() + ms
-        while (!stopped.isCompleted && store.loadPairing()?.pairingId == owner) {
-            val remaining = end - io.now()
-            if (remaining <= 0) return
-            withTimeoutOrNull(minOf(1000, remaining)) { stopped.await() }
+        val cut = nudge
+        waiting = true
+        try {
+            while (!stopped.isCompleted && !cut.isCompleted && store.loadPairing()?.pairingId == owner) {
+                val remaining = end - io.now()
+                if (remaining <= 0) return
+                withTimeoutOrNull(minOf(1000, remaining)) {
+                    select<Unit> {
+                        stopped.onAwait {}
+                        cut.onAwait {}
+                    }
+                }
+            }
+        } finally {
+            waiting = false
+            if (cut.isCompleted) nudge = CompletableDeferred()
         }
     }
 
@@ -119,6 +211,7 @@ class GadgetService(
 
     private suspend fun keepConnected() = coroutineScope {
         val backoff = ReconnectDelay()
+        val resting = ReconnectDelay(policy.restingPollMs, policy.restingPollMaxMs)
         var tokenRejected = false
         var owner: String? = null
         try {
@@ -132,11 +225,11 @@ class GadgetService(
                     }
                     if (bad != null) runCatching { store.reject(bad, hold = rejectedHold) }
                     onEvent(ServiceEvent.Unpaired)
-                    waitForRetry(30_000, null)
+                    waitForRetry(30_000, null, WaitReason.UNPAIRED)
                     continue
                 }
                 if (pairingStatus.state == SavedPairingState.UNCLEAR) {
-                    waitForRetry(30_000, null)
+                    waitForRetry(30_000, null, WaitReason.UNPAIRED)
                     continue
                 }
                 val pairing = if (pairingStatus.state == SavedPairingState.VALID) pairingStatus.pairing else null
@@ -144,14 +237,14 @@ class GadgetService(
                     rejected = null
                     rejectedHold = false
                     onEvent(ServiceEvent.Unpaired)
-                    waitForRetry(30_000, null)
+                    waitForRetry(30_000, null, WaitReason.UNPAIRED)
                     continue
                 }
                 if (rejected != null) {
                     if (pairing == rejected) {
                         runCatching { store.reject(pairing, hold = rejectedHold) }
                         onEvent(ServiceEvent.Unpaired)
-                        waitForRetry(30_000, null)
+                        waitForRetry(30_000, null, WaitReason.UNPAIRED)
                         continue
                     }
                     rejected = null
@@ -162,6 +255,7 @@ class GadgetService(
                     lastRefresh = null
                     tokenRejected = false
                     backoff.reset()
+                    resting.reset()
                     wake?.cancel()
                     wake = null
                     if (reportCrashes) store.crashReports.beginOwner()
@@ -170,10 +264,14 @@ class GadgetService(
                     warned = true
                     onEvent(ServiceEvent.SdkTokenChanged)
                 }
+                if (!policy.isNetworkAvailable()) {
+                    waitForRetry(policy.offlinePollMs, owner, WaitReason.OFFLINE)
+                    continue
+                }
                 val fresh = refresh(pairing, forced = false)
                 if (stopped.isCompleted) break
                 if (fresh == null) {
-                    if (store.loadPairing() == pairing) waitForRetry(300_000, owner)
+                    if (store.loadPairing() == pairing) waitForRetry(300_000, owner, WaitReason.TOKEN)
                     continue
                 }
                 val (vms, status) = io.lookup(fresh)
@@ -181,7 +279,7 @@ class GadgetService(
                 if (!store.pairingMatchesOwner(owner)) continue
                 if (status == 401) {
                     if (refresh(fresh, forced = true) == null) {
-                        if (store.loadPairing() == fresh) waitForRetry(300_000, owner)
+                        if (store.loadPairing() == fresh) waitForRetry(300_000, owner, WaitReason.TOKEN)
                     } else if (tokenRejected) {
                         backoff.floor = 15_000
                         waitForRetry(backoff.take(), owner)
@@ -193,13 +291,21 @@ class GadgetService(
                 val vm = MuseApi.selectVm(vms, fresh.preferredVmId)
                 val id = vm?.let(MuseApi::vmSessionId)
                 if (vm == null || id.isNullOrEmpty()) {
-                    waitForRetry(backoff.take(), owner)
+                    waitForRetry(backoff.take(), owner, WaitReason.NO_VM)
                     continue
                 }
-                val (outcome, healthy) = connect(fresh, vm, id)
+                onEvent(ServiceEvent.VmChosen(id, vm.suspended))
+                if (vm.suspended && policy.skipSuspendedVm) {
+                    waitForRetry(resting.take(), owner, WaitReason.VM_RESTING)
+                    continue
+                }
+                val (outcome, healthy, registered) = connect(fresh, vm, id)
                 if (!store.pairingMatchesOwner(owner)) continue
                 if (outcome == LinkOutcome.STOPPED) break
                 if (healthy) backoff.reset()
+                if (registered) resting.reset()
+                // A reconnect() dropped the connection: connect again at once.
+                if (outcome == null) continue
                 when (outcome) {
                     LinkOutcome.UNPAIRED -> {
                         if (rejected != fresh) {
@@ -210,7 +316,10 @@ class GadgetService(
                         continue
                     }
                     LinkOutcome.AUTH_REJECTED, LinkOutcome.FORBIDDEN -> backoff.floor = 15_000
-                    LinkOutcome.UNREACHABLE -> if (wake?.isActive != true) {
+                    LinkOutcome.UNREACHABLE -> if (!policy.wakeUnreachableVm) {
+                        waitForRetry(resting.take(), owner, WaitReason.VM_RESTING)
+                        continue
+                    } else if (wake?.isActive != true) {
                         wake = launch { io.wake(store, fresh, id) }
                     }
                     else -> Unit
@@ -222,19 +331,27 @@ class GadgetService(
         }
     }
 
+    /** [outcome] is null when [reconnect] dropped the connection. */
+    private data class Connected(val outcome: LinkOutcome?, val healthy: Boolean, val registered: Boolean)
+
     private suspend fun connect(pairing: SavedPairing, vm: MuseVmEntry, vmId: String) = coroutineScope {
         val registered = AtomicReference<Long?>()
         val stop = CompletableDeferred<Unit>()
-        val link = LinkSession(
-            ServerHosts.noiseHost(pairing.noiseHost), vmId, vm.vmAuthToken, device.copy(nodeId = pairing.nodeId),
+        if (kick.isCompleted) kick = CompletableDeferred()
+        val dropped = kick
+        val noiseHost = ServerHosts.noiseHost(pairing.noiseHost)
+        lateinit var link: LinkSession
+        link = LinkSession(
+            noiseHost, vmId, vm.vmAuthToken, device.copy(nodeId = pairing.nodeId),
             ownerGuard = { !stopped.isCompleted && !stop.isCompleted && store.pairingMatchesOwner(pairing.pairingId) },
-            commands = commands, commandSlots = slots,
+            commands = { commands(this, pairing) }, commandSlots = slots,
             onCommandsOmitted = { onEvent(ServiceEvent.CommandsOmitted(it)) },
+            onCommandEvent = onCommandEvent,
             crashReports = if (reportCrashes) store.crashReports else null,
             httpClient = io.client, noiseUrlOverride = io.noiseUrl,
             onRegistered = { name ->
                 registered.compareAndSet(null, io.now())
-                onEvent(ServiceEvent.Registered(vmId, name))
+                onEvent(ServiceEvent.Registered(vmId, name, ServiceConnection(pairing, vm, vmId, noiseHost, link)))
             },
             onUnpaired = {
                 rejected = pairing
@@ -251,6 +368,7 @@ class GadgetService(
                 LinkOutcome.CLOSED
             }
         }
+        var kicked = false
         val outcome = try {
             var result: LinkOutcome? = null
             while (result == null && link.isOwned()) {
@@ -258,6 +376,7 @@ class GadgetService(
                     select {
                         connection.onAwait { it }
                         stopped.onAwait { LinkOutcome.STOPPED }
+                        dropped.onAwait { kicked = true; LinkOutcome.CLOSED }
                     }
                 }
             }
@@ -268,6 +387,7 @@ class GadgetService(
             connection.cancel()
         }
         onEvent(ServiceEvent.Disconnected(vmId, outcome))
-        outcome to (registered.get()?.let { io.now() - it >= 30_000 } == true)
+        val since = registered.get()
+        Connected(if (kicked) null else outcome, since?.let { io.now() - it >= 30_000 } == true, since != null)
     }
 }

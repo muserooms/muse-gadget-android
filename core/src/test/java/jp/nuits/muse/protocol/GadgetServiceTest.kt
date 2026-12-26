@@ -226,4 +226,104 @@ class GadgetServiceTest {
         assertEquals(SavedPairingState.VALID, reopened.pairingState().state)
         assertEquals(next, reopened.loadPairing())
     }
+
+    @Test fun restingPolicyNeverWakesAndBacksOffOnItsOwnSchedule() = runTest {
+        val store = store()
+        var serves = 0
+        val service = GadgetService(store, device, onEvent = events::add,
+            policy = ServicePolicy(wakeUnreachableVm = false))
+        service.io = object : Fake(testScheduler) {
+            override suspend fun serve(link: LinkSession, stop: CompletableDeferred<Unit>): LinkOutcome {
+                serves++
+                return LinkOutcome.UNREACHABLE
+            }
+        }
+        val job = launch { service.run() }
+        advanceTimeBy(15_000 + 30_000 + 60_000 + 120_000 + 120_000 + 1)
+        assertEquals(6, serves)
+        val waits = events.filterIsInstance<ServiceEvent.Waiting>()
+        assertEquals(listOf(15_000L, 30_000L, 60_000L, 120_000L, 120_000L), waits.map { it.delayMs }.take(5))
+        assertTrue(waits.all { it.reason == WaitReason.VM_RESTING })
+        service.stop()
+        job.join()
+    }
+
+    @Test fun suspendedVmIsSkippedOnlyWhenThePolicySaysSo() = runTest {
+        for (skip in listOf(false, true)) {
+            events.clear()
+            val store = store()
+            var serves = 0
+            val service = GadgetService(store, device, onEvent = events::add,
+                policy = ServicePolicy(skipSuspendedVm = skip))
+            service.io = object : Fake(testScheduler) {
+                override suspend fun lookup(pairing: SavedPairing) = listOf(vm.copy(suspended = true)) to 200
+                override suspend fun serve(link: LinkSession, stop: CompletableDeferred<Unit>): LinkOutcome {
+                    serves++
+                    return awaitCancellation()
+                }
+            }
+            val job = launch { service.run() }
+            runCurrent()
+            assertTrue(events.contains(ServiceEvent.VmChosen("chosen", true)))
+            assertEquals(if (skip) 0 else 1, serves)
+            if (skip) assertEquals(WaitReason.VM_RESTING, events.filterIsInstance<ServiceEvent.Waiting>().last().reason)
+            service.stop()
+            job.join()
+        }
+    }
+
+    @Test fun offlineMakesNoRequestsAndRetryNowCutsTheWait() = runTest {
+        val store = store()
+        var online = false
+        var lookups = 0
+        val service = GadgetService(store, device, onEvent = events::add,
+            policy = ServicePolicy(isNetworkAvailable = { online }))
+        service.io = object : Fake(testScheduler) {
+            override suspend fun lookup(pairing: SavedPairing): Pair<List<MuseVmEntry>, Int?> {
+                lookups++
+                return super.lookup(pairing)
+            }
+        }
+        val job = launch { service.run() }
+        advanceTimeBy(10_000)
+        assertEquals(0, lookups)
+        assertTrue(service.isWaiting)
+        assertEquals(WaitReason.OFFLINE, events.filterIsInstance<ServiceEvent.Waiting>().last().reason)
+        online = true
+        val before = currentTime
+        assertTrue(service.retryNow())
+        runCurrent()
+        assertEquals(1, lookups)
+        assertEquals(before, currentTime)
+        assertFalse(service.retryNow())
+        service.stop()
+        job.join()
+    }
+
+    @Test fun reconnectDropsTheLiveConnectionAndConnectsAgainAtOnce() = runTest {
+        val store = store()
+        val links = mutableListOf<LinkSession>()
+        val owners = mutableListOf<String>()
+        val service = GadgetService(store, device, onEvent = events::add,
+            commands = { owner -> owners.add(owner.pairingId); emptyList() })
+        service.io = object : Fake(testScheduler) {
+            override suspend fun serve(link: LinkSession, stop: CompletableDeferred<Unit>): LinkOutcome {
+                links.add(link)
+                return awaitCancellation()
+            }
+        }
+        val job = launch { service.run() }
+        runCurrent()
+        assertEquals(1, links.size)
+        val before = currentTime
+        service.reconnect()
+        advanceTimeBy(1001)
+        assertEquals(2, links.size)
+        assertFalse(links[0].isOwned())
+        assertTrue(links[1].isOwned())
+        assertTrue(currentTime - before <= 1001)
+        assertTrue(events.filterIsInstance<ServiceEvent.Waiting>().isEmpty())
+        service.stop()
+        job.join()
+    }
 }
