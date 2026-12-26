@@ -15,6 +15,8 @@ sealed class VoiceCallEvent {
     data class WorkingChanged(val working: Boolean) : VoiceCallEvent()
     data class TranscriptDelta(val responseId: String?, val text: String) : VoiceCallEvent()
     data class TranscriptDone(val responseId: String?, val text: String) : VoiceCallEvent()
+    /** What the user said, as Muse heard it; one event per finished utterance. */
+    data class UserTranscript(val itemId: String?, val text: String) : VoiceCallEvent()
     data class AudioLevel(val micRms: Int, val speaking: Boolean) : VoiceCallEvent()
     data class ResponseStarted(val responseId: String?) : VoiceCallEvent()
     data class ResponseDone(val responseId: String?, val status: String?) : VoiceCallEvent()
@@ -449,6 +451,10 @@ class RealtimeVoiceCall(
             "response.output_audio_transcript.delta" -> {
                 val text = event.opt("delta") as? String
                 if (!text.isNullOrEmpty()) playback.words(VoiceCallEvent.TranscriptDelta(turns.latestResponseId, text), text)
+            }
+            "conversation.item.input_audio_transcription.completed" -> {
+                val text = (event.opt("transcript") as? String)?.trim()
+                if (!text.isNullOrEmpty()) onEvent(VoiceCallEvent.UserTranscript(event.opt("item_id") as? String, text))
             }
             "response.output_audio_transcript.done" -> {
                 val text = event.opt("transcript") as? String
