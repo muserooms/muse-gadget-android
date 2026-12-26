@@ -15,7 +15,10 @@ class ApiReachabilityTest {
         val v4 = InetAddress.getByName("127.0.0.1")
         val v6 = InetAddress.getByName("::1")
         val other = InetAddress.getByName("127.0.0.2")
-        for ((live, closed) in listOf(v4 to v6, v6 to v4, v4 to other)) {
+        // macOS routes only 127.0.0.1 on lo0: a connect to 127.0.0.2 times out there instead of being refused.
+        val otherLoopback = runCatching { ServerSocket(0, 1, other).close() }.isSuccess
+        val pairs = listOf(v4 to v6, v6 to v4) + if (otherLoopback) listOf(v4 to other) else emptyList()
+        for ((live, closed) in pairs) {
             ServerSocket(0, 2, live).use { listener ->
                 fun check(vararg ips: InetAddress) =
                     ApiReachability.direct(2000, listener.localPort) { ips.toList() }
