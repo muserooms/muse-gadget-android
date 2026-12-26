@@ -15,7 +15,7 @@ subprojects {
     val notices = tasks.register<Sync>("prepareNotices") {
         into(noticeDir)
         into("muse-gadget-android/${project.name}") {
-            from(rootProject.files("LICENSE", "THIRD_PARTY_NOTICES.md", "licenses/Apache-2.0.txt"))
+            from(rootProject.files("LICENSE", "docs/third-party-notices.md", "licenses/Apache-2.0.txt"))
             from(rootProject.file("licenses/${project.name}"))
         }
     }

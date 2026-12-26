@@ -1,8 +1,11 @@
 # Third-party notices
 
+This lists what this repository itself contains from others. Libraries that Gradle
+resolves are not listed; each carries its own license.
+
 The Kotlin library, JNI bridges and build tooling incorporate adaptations of
 [echo-muse](https://github.com/nuitsjp/echo-muse), copyright (c) 2026 Atsushi Nakamura,
-under the [MIT License](LICENSE). Each AAR includes notices under
+under the [MIT License](../LICENSE). Each AAR includes notices under
 `assets/muse-gadget-android/<module>/`. The license files below are in
 `licenses/` in this repository and beside this document in the respective AAR.
 
@@ -44,8 +47,13 @@ runner, resampler and unmodified `hey_muse.pte`. See
   Mark Borgerding, BSD 3-Clause. See `wakeword/KissFFT.txt`.
 * The NDK C++ runtime is statically linked. See the LLVM terms in `wakeword/LLVM.txt`.
 
-## Maven dependencies
+## Muse
 
-Kotlin standard library, kotlinx.coroutines, Gson, OkHttp and Okio (Apache-2.0)
-and Bouncy Castle Provider (Bouncy Castle licence) are resolved by Gradle.
-They are not bundled into the three AARs.
+Muse, its name, "Hey Muse", the `hey_muse.pte` wake-word model, and Muse's voice and icon
+belong to Meta Platforms, Inc. This SDK connects to Meta's Muse service; it is not made or
+endorsed by Meta. No Muse sounds, icons or voice recordings are in this repository.
+
+## Gradle Wrapper
+
+`gradlew`, `gradlew.bat` and `gradle/wrapper/gradle-wrapper.jar` come from
+[Gradle](https://github.com/gradle/gradle), Apache License 2.0.

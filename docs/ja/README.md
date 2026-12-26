@@ -78,4 +78,13 @@ AAR は各モジュールの `build/outputs/aar/` にできます。
 
 ## ライセンス
 
-[MIT](../../LICENSE)。ほかのコード、モデル、試験のデータは [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) にあります。
+[MIT](../../LICENSE)。この repo には、ほかに次のものが入っています。
+
+- [nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android) と [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse) のコードを元にしたコード（MIT）
+- Meta の [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk) のコードを元にしたコードと、試験のデータ 3 つの写し（Apache-2.0）
+- ビルド済みの `libmuse_wakeword.so`。Meta のウェイクワードの処理と `hey_muse.pte` のモデル、ExecuTorch（BSD-3-Clause）、FlatBuffers・ESP-NN・ESPHome の micro speech features（Apache-2.0）、Kiss FFT（BSD-3-Clause）、LLVM の C++ ランタイムが入っています
+- Gradle Wrapper（Apache-2.0）
+
+Muse と、その名前、「Hey Muse」、ウェイクワードのモデル、Muse の声とアイコンは Meta のものです。この SDK は Meta が作ったものではなく、Meta が認めたものでもありません。
+
+くわしい内容とライセンスの文は [docs/third-party-notices.md](../third-party-notices.md)（英語）にあります。

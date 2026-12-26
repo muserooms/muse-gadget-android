@@ -114,4 +114,13 @@ The AARs are written to each module's `build/outputs/aar/`.
 
 ## License
 
-[MIT](LICENSE). Third-party code, models and test vectors are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE). This repository also contains:
+
+- Code adapted from [nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android) and [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse) (MIT).
+- Code adapted from Meta's [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk), and copies of three of its test vectors (Apache-2.0).
+- The prebuilt `libmuse_wakeword.so`, which contains Meta's wake-word runner and its `hey_muse.pte` model, ExecuTorch (BSD-3-Clause), FlatBuffers, ESP-NN and ESPHome micro speech features (Apache-2.0), Kiss FFT (BSD-3-Clause), and the LLVM C++ runtime.
+- The Gradle Wrapper (Apache-2.0).
+
+Muse, its name, "Hey Muse", the wake-word model, and Muse's voice and icon belong to Meta. This SDK is not made or endorsed by Meta.
+
+Details and license texts: [docs/third-party-notices.md](docs/third-party-notices.md).
