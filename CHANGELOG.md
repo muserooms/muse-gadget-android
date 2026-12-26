@@ -20,6 +20,9 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ### Changed
 
+- **Breaking:** the Kotlin package and Android namespace moved from `jp.nuits.muse` to
+  `io.github.ttsuru.muse`. Replace `import jp.nuits.muse.` with `import io.github.ttsuru.muse.`.
+  `libmuse_wakeword.so` was rebuilt for the new JNI names; its code is otherwise unchanged.
 - Opus uses Android's own codec (MediaCodec). `media-rtc` no longer ships `libmuse_opus.so` and has
   no native code. `decode(null)` now returns 20 ms of silence instead of libopus loss concealment.
   The call code never calls `decode(null)`, so calls are not affected. The encoder may hold back its

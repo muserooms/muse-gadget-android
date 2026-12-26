@@ -273,7 +273,7 @@ def build(abi: str, target: str) -> None:
         exports_map.write_text(
             "{\n"
             "  global:\n"
-            "    Java_jp_nuits_muse_wakeword_MuseWakeWordNative_*;\n"
+            "    Java_io_github_ttsuru_muse_wakeword_MuseWakeWordNative_*;\n"
             "  local: *;\n"
             "};\n",
             encoding="utf-8",
@@ -286,7 +286,7 @@ def build(abi: str, target: str) -> None:
             "    ww_runner_set_listening; ww_runner_set_suppressed; ww_runner_ok;\n"
             "    ww_runner_set_score_hook; muse_ww_resampler_create; muse_ww_resampler_destroy;\n"
             "    muse_ww_resampler_reset; muse_ww_resampler_feed;\n"
-            "    Java_jp_nuits_muse_wakeword_MuseWakeWordNative_*;\n"
+            "    Java_io_github_ttsuru_muse_wakeword_MuseWakeWordNative_*;\n"
             "  local: *;\n"
             "};\n",
             encoding="utf-8",
