@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioRecord
+import android.media.AudioTimestamp
 import android.media.AudioTrack
 import android.media.MediaRecorder
 import jp.nuits.muse.protocol.CheckStatus
@@ -42,16 +43,63 @@ fun checkAudio(deviceRate: Int = 24000): List<DeviceCheck> {
 private const val FRAME = RealtimeVoiceCall.FRAME_BYTES
 private const val QUEUE = FRAME * 8
 
-/** Counts are always in 24 kHz PCM bytes, including when using a 48 kHz device. */
+/**
+ * Device latency read from audio timestamps, as the official clients take the value the audio device
+ * reports. Reads at most every [everyMs]; keeps the last good value while the device has none.
+ */
+internal class LatencyMeter(private val fallbackMs: Long, private val everyMs: Long = 500L) {
+    private var lastReadNanos = Long.MIN_VALUE
+    @Volatile private var measured: Long? = null
+
+    /** [read] returns the latency in ms, or null when the device gives no timestamp yet. */
+    fun value(read: () -> Long?): Long {
+        val now = System.nanoTime()
+        if (lastReadNanos == Long.MIN_VALUE || now - lastReadNanos >= everyMs * 1_000_000) {
+            lastReadNanos = now
+            runCatching(read).getOrNull()?.let {
+                measured = it.coerceIn(0L, RealtimeVoiceCall.MAX_DEVICE_LATENCY_MS)
+            }
+        }
+        return measured ?: fallbackMs
+    }
+
+    companion object {
+        /** Frames from [laterFrame] back to [frame], in ms at [rate]. */
+        fun framesMs(laterFrame: Long, frame: Long, rate: Int) = (laterFrame - frame) * 1000 / rate
+    }
+}
+
+/**
+ * Counts are always in 24 kHz PCM bytes, including when using a 48 kHz device.
+ *
+ * @param fixedOutputLatencyMs a known delay from the playback head to the speaker. Null (the default)
+ *   measures it from AudioTrack timestamps, and uses 0 until the device reports one.
+ */
 class AndroidPcm24kTrack(
     private val deviceRate: Int = 24000,
     queueFrames: Int = 8,
-    override val outputLatencyMs: Long = 0L,
+    private val fixedOutputLatencyMs: Long? = null,
 ) : VoicePcmSink, java.io.Closeable {
     init {
         require(deviceRate == 24000 || deviceRate == 48000)
         require(queueFrames in 8..125)
-        require(outputLatencyMs in 0L..RealtimeVoiceCall.MAX_DEVICE_LATENCY_MS)
+        require(fixedOutputLatencyMs == null || fixedOutputLatencyMs in 0L..RealtimeVoiceCall.MAX_DEVICE_LATENCY_MS)
+    }
+    private val latency = LatencyMeter(fallbackMs = 0L)
+    private val stamp = AudioTimestamp()
+
+    /** Audio past the playback head that has not reached the speaker yet. */
+    override val outputLatencyMs: Long
+        get() = fixedOutputLatencyMs ?: latency.value { measureOutputLatency() }
+
+    @Synchronized
+    private fun measureOutputLatency(): Long? {
+        if (released || track.playState != AudioTrack.PLAYSTATE_PLAYING) return null
+        if (!track.getTimestamp(stamp)) return null
+        // The frame the speaker plays now, projected from the timestamp, against the frame the head has read.
+        val heard = stamp.framePosition + (System.nanoTime() - stamp.nanoTime) * deviceRate / 1_000_000_000
+        val head = (track.playbackHeadPosition.toLong() and 0xffffffffL) + headWrap
+        return LatencyMeter.framesMs(head, heard, deviceRate).takeIf { it >= 0 }
     }
     private val ratio = deviceRate / 24000
     private var upsampler = Pcm24To48Upsampler()
@@ -121,14 +169,33 @@ class AndroidPcm24kTrack(
     }
 }
 
-/** Start capture on the first read, so VM lookup and admission cannot queue pre-call audio. */
+/**
+ * Start capture on the first read, so VM lookup and admission cannot queue pre-call audio.
+ *
+ * @param fixedInputLatencyMs a known delay from the microphone to [nextFrame]. Null (the default)
+ *   measures it from AudioRecord timestamps, and uses 0 until the device reports one.
+ */
 class AndroidMic24kCapture(
-    deviceRate: Int = 24000,
-    override val inputLatencyMs: Long = 0L,
+    private val deviceRate: Int = 24000,
+    private val fixedInputLatencyMs: Long? = null,
 ) : VoicePcmSource, java.io.Closeable {
     init {
         require(deviceRate == 24000 || deviceRate == 48000)
-        require(inputLatencyMs in 0L..RealtimeVoiceCall.MAX_DEVICE_LATENCY_MS)
+        require(fixedInputLatencyMs == null || fixedInputLatencyMs in 0L..RealtimeVoiceCall.MAX_DEVICE_LATENCY_MS)
+    }
+    private val latency = LatencyMeter(fallbackMs = 0L)
+    private val stamp = AudioTimestamp()
+    @Volatile private var framesRead = 0L
+
+    /** How long ago the newest frame read was captured. */
+    override val inputLatencyMs: Long
+        get() = fixedInputLatencyMs ?: latency.value { measureInputLatency() }
+
+    private fun measureInputLatency(): Long? = synchronized(this) {
+        if (closed || !started) return null
+        if (record.getTimestamp(stamp, AudioTimestamp.TIMEBASE_MONOTONIC) != AudioRecord.SUCCESS) return null
+        val capturedAt = stamp.nanoTime + (framesRead - stamp.framePosition) * 1_000_000_000 / deviceRate
+        ((System.nanoTime() - capturedAt) / 1_000_000).takeIf { it >= 0 }
     }
     override val realtime = true
     private val ratio = deviceRate / 24000
@@ -159,6 +226,7 @@ class AndroidMic24kCapture(
         val frame = ByteArray(FRAME * ratio)
         val count = record.read(frame, 0, frame.size, AudioRecord.READ_BLOCKING)
         if (count <= 0 || count % 2 != 0) throw IOException("AudioRecord read failed ($count)")
+        framesRead += count / 2
         val bytes = if (count == frame.size) frame else frame.copyOf(count)
         decimator?.feed(bytes) ?: bytes
     }
