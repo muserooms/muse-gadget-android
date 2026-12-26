@@ -88,4 +88,73 @@ class CrashReportsTest {
         runCatching { reports.trackService("boot") { throw kotlinx.coroutines.CancellationException() } }
         reports.trackService("boot") { reports.sendPending { fail() } }
     }
+
+    private class Intentionally_Very_Long_Exception_Name_That_Goes_Past_The_Limit : RuntimeException("private")
+
+    @Test fun faultCauseIsPrintableAsciiWithinTheLimit() = runBlocking {
+        val store = GadgetStateStore(temp.newFolder())
+        store.saveNewPairing(pairing)
+        val run = store.crashReports.startRun("boot")
+        run.fail(Intentionally_Very_Long_Exception_Name_That_Goes_Past_The_Limit())
+        run.close()
+        store.crashReports.sendPending {
+            val report = it.getJSONObject("report")
+            val cause = report.getJSONObject("fault").getString("cause")
+            assertEquals(CrashReports.MAX_CAUSE_CHARS, cause.length)
+            assertTrue(cause.all { c -> c in ' '..'~' })
+            assertTrue(report.getString("version").length <= CrashReports.MAX_VERSION_CHARS)
+            assertTrue(report.getLong("uptime_seconds") >= 0)
+            assertFalse(it.toString().contains("private"))
+        }
+        assertEquals("a b", CrashReports.printable("a\u0000b", 47))
+        assertNull(CrashReports.printable("\u3042", 47))
+    }
+
+    @Test fun startedRunClosesNormallyAndHoldsTheLeaseUntilThen() = runBlocking {
+        val store = GadgetStateStore(temp.newFolder())
+        store.saveNewPairing(pairing)
+        val run = store.crashReports.startRun("boot")
+        assertThrows(IllegalStateException::class.java) { store.crashReports.startRun("boot") }
+        run.close()
+        run.fail(IllegalStateException())
+        store.crashReports.sendPending { fail() }
+        store.crashReports.startRun("boot").close()
+        store.crashReports.sendPending { fail() }
+    }
+
+    @Test fun unfinishedRunOnTheSameBootIsReportedByTheNext() = runBlocking {
+        val dir = temp.newFolder()
+        val store = GadgetStateStore(dir)
+        store.saveNewPairing(pairing)
+        val killed = store.crashReports.startRun("boot")
+        // The process dies here: the lease goes with it, the marker stays.
+        killed.javaClass.getDeclaredField("lease").apply { isAccessible = true }
+            .let { (it.get(killed) as java.nio.channels.FileLock).release() }
+        val next = GadgetStateStore(dir).crashReports
+        next.startRun("boot").use {
+            var reason: String? = null
+            next.sendPending { reason = it.getJSONObject("report").getString("reason") }
+            assertEquals("unclean_exit", reason)
+        }
+    }
+
+    @Test fun uncaughtHandlerRecordsTheActiveRunAndPassesTheErrorOn() = runBlocking {
+        val store = GadgetStateStore(temp.newFolder())
+        store.saveNewPairing(pairing)
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        var passed: Throwable? = null
+        try {
+            Thread.setDefaultUncaughtExceptionHandler { _, e -> passed = e }
+            store.crashReports.installUncaughtHandler()
+            store.crashReports.startRun("boot")
+            val error = IllegalStateException("private")
+            Thread { throw error }.apply { start(); join() }
+            assertSame(error, passed)
+            var cause: String? = null
+            store.crashReports.sendPending { cause = it.getJSONObject("report").getJSONObject("fault").getString("cause") }
+            assertEquals("IllegalStateException", cause)
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
+    }
 }
