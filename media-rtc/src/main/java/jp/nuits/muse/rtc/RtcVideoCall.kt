@@ -5,7 +5,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -147,7 +146,9 @@ class RtcMediaSession(
     private suspend fun resolve(): Array<InetAddress> = suspendCancellableCoroutine { continuation ->
         val lookup = FutureTask { continuation.resumeWith(runCatching { resolveHost(host) }) }
         continuation.invokeOnCancellation { lookup.cancel(true) }
-        Dispatchers.IO.asExecutor().execute(lookup)
+        // A throwaway thread, not the shared IO pool: the native lookup ignores the interrupt and
+        // FutureTask does not clear it, so a pooled worker would carry it into unrelated work.
+        Thread(lookup, "rtc-dns").apply { isDaemon = true }.start()
     }
 
     private suspend fun startPaths(scope: CoroutineScope) {
