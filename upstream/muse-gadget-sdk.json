@@ -12,7 +12,7 @@
       ],
       "category": "in_scope",
       "kotlinTargets": [
-        "media-rtc/src/main/java/jp/nuits/muse/rtc"
+        "media-rtc/src/main/java/io/github/ttsuru/muse/rtc"
       ]
     },
     {
@@ -23,9 +23,9 @@
       ],
       "category": "in_scope",
       "kotlinTargets": [
-        "media-rtc/src/main/java/jp/nuits/muse/protocol",
-        "media-rtc/src/main/java/jp/nuits/muse/audio",
-        "media-rtc/src/main/java/jp/nuits/muse/video"
+        "media-rtc/src/main/java/io/github/ttsuru/muse/protocol",
+        "media-rtc/src/main/java/io/github/ttsuru/muse/audio",
+        "media-rtc/src/main/java/io/github/ttsuru/muse/video"
       ]
     },
     {
@@ -65,7 +65,7 @@
       ],
       "category": "in_scope",
       "kotlinTargets": [
-        "core/src/main/java/jp/nuits/muse/protocol"
+        "core/src/main/java/io/github/ttsuru/muse/protocol"
       ]
     },
     {
@@ -74,7 +74,7 @@
       ],
       "category": "in_scope",
       "kotlinTargets": [
-        "core/src/main/java/jp/nuits/muse/protocol"
+        "core/src/main/java/io/github/ttsuru/muse/protocol"
       ]
     },
     {
@@ -84,7 +84,7 @@
       ],
       "category": "in_scope",
       "kotlinTargets": [
-        "core/src/main/java/jp/nuits/muse/protocol"
+        "core/src/main/java/io/github/ttsuru/muse/protocol"
       ]
     },
     {
@@ -94,8 +94,8 @@
       ],
       "category": "in_scope",
       "kotlinTargets": [
-        "core/src/main/java/jp/nuits/muse/protocol",
-        "core/src/main/java/jp/nuits/muse/ble"
+        "core/src/main/java/io/github/ttsuru/muse/protocol",
+        "core/src/main/java/io/github/ttsuru/muse/ble"
       ]
     },
     {
@@ -106,7 +106,7 @@
       ],
       "category": "in_scope",
       "kotlinTargets": [
-        "core/src/main/java/jp/nuits/muse/protocol"
+        "core/src/main/java/io/github/ttsuru/muse/protocol"
       ]
     },
     {
@@ -116,7 +116,7 @@
       ],
       "category": "in_scope",
       "kotlinTargets": [
-        "core/src/main/java/jp/nuits/muse/protocol"
+        "core/src/main/java/io/github/ttsuru/muse/protocol"
       ]
     },
     {
@@ -126,7 +126,7 @@
       ],
       "category": "in_scope",
       "kotlinTargets": [
-        "core/src/main/java/jp/nuits/muse/protocol"
+        "core/src/main/java/io/github/ttsuru/muse/protocol"
       ]
     },
     {
@@ -140,7 +140,7 @@
       ],
       "category": "in_scope",
       "kotlinTargets": [
-        "core/src/main/java/jp/nuits/muse/protocol"
+        "core/src/main/java/io/github/ttsuru/muse/protocol"
       ]
     },
     {
@@ -238,8 +238,8 @@
       ],
       "category": "review_test",
       "kotlinTargets": [
-        "core/src/main/java/jp/nuits/muse/protocol",
-        "media-rtc/src/main/java/jp/nuits/muse"
+        "core/src/main/java/io/github/ttsuru/muse/protocol",
+        "media-rtc/src/main/java/io/github/ttsuru/muse"
       ]
     },
     {

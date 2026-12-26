@@ -24,7 +24,7 @@ subprojects {
 
     extensions.configure<LibraryExtension> {
         sourceSets.getByName("main").assets.directories.add(noticeDir.absolutePath)
-        namespace = "jp.nuits.muse." + project.name.replace("-", "")
+        namespace = "io.github.ttsuru.muse." + project.name.replace("-", "")
         compileSdk = 35
         defaultConfig { minSdk = 30 }
         compileOptions {

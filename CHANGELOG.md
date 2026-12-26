@@ -12,21 +12,28 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 ### Added
 
 - Tests that pair as the phone against a real `BleSetupController` and check each `wifi_failed` reason.
+- Device tests for the platform Opus codec (`media-rtc`) and the bundled wake-word library
+  (`wakeword`). Run them with `./gradlew connectedDebugAndroidTest`.
+- GitHub Actions builds, tests and lints every push and pull request. Actions are named by major
+  version and pinned in `.github/workflows/actions.lock`. Dependabot updates actions, Gradle
+  dependencies and the interop tooling.
 
 ### Changed
 
-- **Opus uses Android's own codec (MediaCodec).** `media-rtc` no longer ships `libmuse_opus.so` and has no
-  native code. A lost packet decodes to 20 ms of silence (MediaCodec has no loss concealment), and the
-  encoder may hold back its first frame, which is then not sent. The interoperability tests still use
-  libopus on the computer's JVM.
-- `THIRD_PARTY_NOTICES.md` moved to `docs/third-party-notices.md` and now lists only what this repository
-  contains; the README lists it in short.
-- A device test (`media-rtc/src/androidTest`) checks that the platform Opus codec round-trips a tone
-  and turns a lost packet into silence. Run it with `./gradlew :media-rtc:connectedDebugAndroidTest`.
-- GitHub Actions builds, tests and lints every push and pull request. Actions are named by major
-  version and pinned in `.github/workflows/actions.lock`; Dependabot keeps actions, Gradle and the
-  interop tooling up to date.
+- **Breaking:** the Kotlin package and Android namespace moved from `jp.nuits.muse` to
+  `io.github.ttsuru.muse`. Replace `import jp.nuits.muse.` with `import io.github.ttsuru.muse.`.
+  `libmuse_wakeword.so` was rebuilt for the new JNI names; its code is otherwise unchanged.
+- Opus uses Android's own codec (MediaCodec). `media-rtc` no longer ships `libmuse_opus.so` and has
+  no native code. `decode(null)` now returns 20 ms of silence instead of libopus loss concealment.
+  The call code never calls `decode(null)`, so calls are not affected. The encoder may hold back its
+  first frame, which is then not sent. The interoperability tests still use libopus on the computer's JVM.
+- `THIRD_PARTY_NOTICES.md` moved to `docs/third-party-notices.md` and lists only what this repository
+  contains. The README has a short list.
 - The interoperability tooling uses the v0.4.0 names, and `upstream/contracts.txt` lists this fork's tests.
+
+### Removed
+
+- The tags `v0.3.0-echo.1`, `v0.3.0-echo.2` and `echo-muse-v0.2.0`, and their GitHub releases.
 
 ## [0.4.0] - 2026-12-27
 
