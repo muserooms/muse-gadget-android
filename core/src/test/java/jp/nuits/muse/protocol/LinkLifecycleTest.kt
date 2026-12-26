@@ -18,17 +18,23 @@ class LinkLifecycleTest {
         var throws = false
         var aborted = false
         var resetError = false
+        val frames = mutableListOf<ByteArray>()
+        var closedWith: Int? = null
         override fun request() = Request.Builder().url("https://localhost/").build()
         override fun queueSize() = 0L
         override fun send(text: String) = error("binary only")
         override fun send(bytes: ByteString): Boolean {
+            frames.add(bytes.toByteArray())
             onSend(++sends)
             if (sends != rejectAt) return true
             if (resetError) error("reset failed")
             if (throws) throw IOException("synthetic send failure")
             return false
         }
-        override fun close(code: Int, reason: String?) = true
+        override fun close(code: Int, reason: String?): Boolean {
+            closedWith = code
+            return true
+        }
         override fun cancel() { aborted = true }
     }
 
@@ -163,5 +169,100 @@ class LinkLifecycleTest {
         assertEquals("link.unpaired", messages.single().getString("event"))
         assertThrows(IllegalArgumentException::class.java) { decoder.feed(byteArrayOf()) }
         assertThrows(IllegalArgumentException::class.java) { ControlFraming.Decoder().feed(oversized) }
+    }
+
+    private fun field(link: LinkSession, name: String) =
+        LinkSession::class.java.getDeclaredField(name).apply { isAccessible = true }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun events(link: LinkSession) = field(link, "wsEvents").get(link) as kotlinx.coroutines.channels.Channel<Any>
+
+    /** A session whose handshake finished: registered transport, open control stream. */
+    private fun ready(link: LinkSession) {
+        field(link, "transportActive").setBoolean(link, true)
+        (field(link, "transportReady").get(link) as CompletableDeferred<Unit>).complete(Unit)
+    }
+
+    private fun listener(link: LinkSession) = link.SocketListener(CompletableDeferred())
+
+    @Test fun textFrameEndsTheHandshakeButIsIgnoredAfterIt() {
+        val socket = Socket()
+        val handshaking = session(socket)
+        listener(handshaking).onMessage(socket, "hello")
+        assertTrue(events(handshaking).isClosedForSend)
+
+        val running = session(socket)
+        ready(running)
+        listener(running).onMessage(socket, "hello")
+        assertFalse(events(running).isClosedForSend)
+
+        // Another socket's frames never reach the session.
+        val stranger = session(Socket())
+        listener(stranger).onMessage(socket, "hello")
+        assertFalse(events(stranger).isClosedForSend)
+    }
+
+    @Test fun messagesOverTheLinuxClientsLimitCloseTheSocket() {
+        val socket = Socket()
+        val link = session(socket)
+        ready(link)
+        listener(link).onMessage(socket, ByteString.of(*ByteArray(LinkSession.MAX_WS_MESSAGE_BYTES)))
+        assertFalse(events(link).isClosedForSend)
+        assertNull(socket.closedWith)
+        listener(link).onMessage(socket, ByteString.of(*ByteArray(LinkSession.MAX_WS_MESSAGE_BYTES + 1)))
+        assertTrue(events(link).isClosedForSend)
+        assertEquals(1009, socket.closedWith)
+    }
+
+    @Test fun invokeThatOvertakesTheRegisterReplyStillRuns() = runBlocking {
+        val socket = Socket()
+        val ran = CompletableDeferred<String>()
+        val link = LinkSession("localhost", "vm", "synthetic",
+            DeviceDescription("gadget-112233", "Test", "1"),
+            ownerGuard = { true }, httpClient = OkHttpClient(),
+            commands = { listOf(Command("desk.ping", "Answer pong.") { ran.complete("ran"); JSONObject().put("pong", true) }) })
+        fun cipher() = NoiseXX.CipherState().apply { initializeKey(ByteArray(32)) }
+        field(link, "ws").set(link, socket)
+        field(link, "transport").set(link, NoiseTransport(cipher(), cipher()))
+        ready(link)
+        link.openControlStream()
+        assertFalse(link.isRegistered)
+        val invoke = JSONObject().put("method", "link.invoke").put("id", "call-1")
+            .put("command", "desk.ping").put("params", JSONObject())
+        link.handleControlBytes(ControlFraming.encodeMessage(invoke))
+        assertEquals("ran", withTimeout(2000) { ran.await() })
+        // Read back what the gadget sent, as the VM would: the registration, then the result.
+        fun requestPayload(data: ByteArray): ByteArray {
+            var off = 0
+            var payload = ByteArray(0)
+            while (off < data.size) {
+                val (fn, wt, next) = NoiseProto.readKey(data, off)
+                off = if (fn == 2) NoiseProto.readDelimited(data, next).also { payload = it.first }.second
+                else NoiseProto.skipField(data, next, wt)
+            }
+            return payload
+        }
+        val sent = mutableListOf<JSONObject>()
+        withTimeout(2000) {
+            while (sent.none { it.optString("method") == "link.result" }) {
+                delay(10)
+                sent.clear()
+                val vmCipher = cipher()
+                val reassembly = NoiseFraming.Decoder()
+                val control = ControlFraming.Decoder()
+                for (frame in socket.frames.toList()) {
+                    val plain = reassembly.decode(vmCipher.decryptWithAd(ByteArray(0), frame)) ?: continue
+                    // The stream's opening request is not a body chunk; skip it.
+                    val value = runCatching { NoiseEnvelope.decodeServiceFrame(requestPayload(plain)).value }.getOrNull()
+                    if (value is ServiceFrameValue.BodyChunk) sent += control.feed(value.data)
+                }
+            }
+        }
+        val result = sent.first { it.optString("method") == "link.result" }
+        assertEquals("call-1", result.getString("id"))
+        assertTrue(result.getBoolean("ok"))
+        assertTrue(result.getJSONObject("payload").getBoolean("pong"))
+        assertEquals("link.register", sent.first().getString("method"))
+        Unit
     }
 }
