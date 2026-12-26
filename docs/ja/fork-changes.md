@@ -4,7 +4,6 @@
 
 - 作業するブランチは `main` です。本家の `main` は、ブランチ `upstream` にそのまま置いています。
 - 本家の v0.3.0 候補（[PR #2](https://github.com/nuitsjp/muse-gadget-android/pull/2)、ブランチ `sdk-release/v0.3.0`、commit `6f72bfc`）から作りました。PR #2 は本家ではまだマージされていません。
-- v0.2.0 に直しを載せていた前のバージョンは、タグ `echo-muse-v0.2.0` に残しています。
 
 本家にない変更は次のとおりです。
 
@@ -63,7 +62,7 @@ v0.4.0 で、クラスとメソッドの名前を公式の Linux クライアン
 ## 公開の設定
 
 - JitPack のグループは `com.github.ttsuru.muse-gadget-android` です（本家は `com.github.nuitsjp.muse-gadget-android`）。
-- バージョンはこの repo のタグ（`v0.4.0` など）です。`v0.3.0-echo.1` と `v0.3.0-echo.2` は前の付け方のタグで、そのまま残しています。
+- バージョンはこの repo のタグ（`v0.4.0` など）です。前の付け方のタグ（`v0.3.0-echo.1`、`v0.3.0-echo.2`、`echo-muse-v0.2.0`）は消しました。
 
 ## 本家の新しいバージョンを取り込むとき
 

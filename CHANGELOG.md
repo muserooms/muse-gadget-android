@@ -58,7 +58,9 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 - BLE advertisement layout: the setup service UUID and manufacturer data are in the advertisement and
   the name is in the scan response, as protocols/README.md describes. They were the other way round.
 
-## [0.3.0-echo.2] - 2026-12-27
+## 0.3.0-echo.2 - 2026-12-27
+
+The tag and release were removed; this entry is kept as history.
 
 ### Added
 
@@ -69,7 +71,9 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 - `LinkSession`'s socket listener is a named internal class, so tests can drive it.
 
-## [0.3.0-echo.1] - 2026-12-27
+## 0.3.0-echo.1 - 2026-12-27
+
+The tag and release were removed; this entry is kept as history.
 
 First release of this fork, built from the nuitsjp/muse-gadget-android v0.3.0 candidate
 ([PR #2](https://github.com/nuitsjp/muse-gadget-android/pull/2)).
@@ -104,6 +108,4 @@ First release of this fork, built from the nuitsjp/muse-gadget-android v0.3.0 ca
 - Cancelling a video call's DNS lookup could leave an interrupt on a shared thread.
 
 [Unreleased]: https://github.com/ttsuru/muse-gadget-android/compare/v0.4.0...HEAD
-[0.4.0]: https://github.com/ttsuru/muse-gadget-android/compare/v0.3.0-echo.2...v0.4.0
-[0.3.0-echo.2]: https://github.com/ttsuru/muse-gadget-android/compare/v0.3.0-echo.1...v0.3.0-echo.2
-[0.3.0-echo.1]: https://github.com/ttsuru/muse-gadget-android/releases/tag/v0.3.0-echo.1
+[0.4.0]: https://github.com/ttsuru/muse-gadget-android/releases/tag/v0.4.0
