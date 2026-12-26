@@ -10,7 +10,7 @@
 #define OPUS_MAX_PACKET_BYTES 1500
 
 JNIEXPORT jlong JNICALL
-Java_io_github_ttsuru_muse_rtc_MuseOpusNative_nativeCreateEncoder(
+Java_jp_nuits_muse_rtc_MuseOpusNative_nativeCreateEncoder(
     JNIEnv *env, jclass clazz, jint bitrate
 ) {
     (void)env;
@@ -27,7 +27,7 @@ Java_io_github_ttsuru_muse_rtc_MuseOpusNative_nativeCreateEncoder(
 }
 
 JNIEXPORT void JNICALL
-Java_io_github_ttsuru_muse_rtc_MuseOpusNative_nativeDestroyEncoder(
+Java_jp_nuits_muse_rtc_MuseOpusNative_nativeDestroyEncoder(
     JNIEnv *env, jclass clazz, jlong handle
 ) {
     (void)env;
@@ -39,7 +39,7 @@ Java_io_github_ttsuru_muse_rtc_MuseOpusNative_nativeDestroyEncoder(
 }
 
 JNIEXPORT jbyteArray JNICALL
-Java_io_github_ttsuru_muse_rtc_MuseOpusNative_nativeEncode(
+Java_jp_nuits_muse_rtc_MuseOpusNative_nativeEncode(
     JNIEnv *env, jclass clazz, jlong handle, jbyteArray pcm48kLe, jint frameSamples
 ) {
     (void)clazz;
@@ -69,7 +69,7 @@ Java_io_github_ttsuru_muse_rtc_MuseOpusNative_nativeEncode(
 }
 
 JNIEXPORT jlong JNICALL
-Java_io_github_ttsuru_muse_rtc_MuseOpusNative_nativeCreateDecoder(
+Java_jp_nuits_muse_rtc_MuseOpusNative_nativeCreateDecoder(
     JNIEnv *env, jclass clazz
 ) {
     (void)env;
@@ -83,7 +83,7 @@ Java_io_github_ttsuru_muse_rtc_MuseOpusNative_nativeCreateDecoder(
 }
 
 JNIEXPORT void JNICALL
-Java_io_github_ttsuru_muse_rtc_MuseOpusNative_nativeDestroyDecoder(
+Java_jp_nuits_muse_rtc_MuseOpusNative_nativeDestroyDecoder(
     JNIEnv *env, jclass clazz, jlong handle
 ) {
     (void)env;
@@ -95,7 +95,7 @@ Java_io_github_ttsuru_muse_rtc_MuseOpusNative_nativeDestroyDecoder(
 }
 
 JNIEXPORT jbyteArray JNICALL
-Java_io_github_ttsuru_muse_rtc_MuseOpusNative_nativeDecode(
+Java_jp_nuits_muse_rtc_MuseOpusNative_nativeDecode(
     JNIEnv *env, jclass clazz, jlong handle, jbyteArray packet
 ) {
     (void)clazz;

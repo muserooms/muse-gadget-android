@@ -112,7 +112,7 @@ class KotlinHelper:
         subprocess.run([sys.executable, str(REPO_ROOT / "scripts/build_opus.py"), "--host"], check=True)
         cp = (REPO_ROOT / "core/build/interop-classpath.txt").read_text(encoding="utf-8")
         self.proc = subprocess.Popen(
-            [str(Path(os.environ["JAVA_HOME"]) / "bin/java"), "-Dfile.encoding=UTF-8", f"-Djava.library.path={REPO_ROOT / 'downloads/opus-build-host'}", "-cp", cp, "io.github.ttsuru.muse.protocol.InteropCliMainKt"],
+            [str(Path(os.environ["JAVA_HOME"]) / "bin/java"), "-Dfile.encoding=UTF-8", f"-Djava.library.path={REPO_ROOT / 'downloads/opus-build-host'}", "-cp", cp, "jp.nuits.muse.protocol.InteropCliMainKt"],
             cwd=str(REPO_ROOT),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,

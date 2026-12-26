@@ -1,1 +1,1 @@
--keep class io.github.ttsuru.muse.rtc.MuseOpusNative { native <methods>; }
+-keep class jp.nuits.muse.rtc.MuseOpusNative { native <methods>; }
