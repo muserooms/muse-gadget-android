@@ -1,22 +1,33 @@
 package jp.nuits.muse.protocol
 
-/** One timer per call. Only the watchdog publishes countdown changes. */
-class CallSilenceTimer(private val onCountdown: (Int) -> Unit) {
-    private var timeoutMs = 7_000L
+/**
+ * One timer per call. Only the watchdog publishes countdown changes. The wait is [firstMs]
+ * before the first words, [talkMs] after speech or a reply, and [questionMs] after a question.
+ */
+class CallSilenceTimer(
+    private val firstMs: Long = 7_000L,
+    private val talkMs: Long = 15_000L,
+    private val questionMs: Long = 30_000L,
+    private val onCountdown: (Int) -> Unit,
+) {
+    private var timeoutMs = firstMs
+    private var waitingFirst = true
     private var sinceMs: Long? = null
     private var displayed = 0
 
     @Synchronized
     fun speech() {
-        timeoutMs = 15_000L
+        waitingFirst = false
+        timeoutMs = talkMs
         sinceMs = null
     }
 
     @Synchronized
     fun reply(text: String) {
         val end = text.trimEnd { it.isWhitespace() || it in "。.!！…」』）”" }
+        waitingFirst = false
         timeoutMs = if (end.endsWith('?') || end.endsWith('？') || end.endsWith("ですか") ||
-            end.endsWith("ますか") || end.endsWith("しょうか")) 30_000L else 15_000L
+            end.endsWith("ますか") || end.endsWith("しょうか")) questionMs else talkMs
         sinceMs = null
     }
 
@@ -24,7 +35,7 @@ class CallSilenceTimer(private val onCountdown: (Int) -> Unit) {
     fun expired(busy: Boolean, nowMs: Long = System.nanoTime() / 1_000_000): Boolean {
         if (busy) {
             sinceMs = null
-            if (timeoutMs == 7_000L) timeoutMs = 15_000L
+            if (waitingFirst) { waitingFirst = false; timeoutMs = talkMs }
         } else if (sinceMs == null) {
             sinceMs = nowMs
         }
