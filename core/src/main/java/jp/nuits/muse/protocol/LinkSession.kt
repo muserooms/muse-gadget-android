@@ -64,6 +64,8 @@ class LinkSession(
     companion object {
         private const val MAX_INLINE_REQUEST_BYTES = 64 * 1024
         private const val REQUEST_CHUNK_BYTES = 16 * 1024
+        /** The Linux client's WebSocket max_size; a Noise frame is never this large. */
+        internal const val MAX_WS_MESSAGE_BYTES = 128 * 1024
     }
 
     val isRegistered get() = registered.isCompleted && !registered.isCancelled && isReadyAndOpen
@@ -182,14 +184,23 @@ class LinkSession(
                             }
 
                             override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
-                                if (ws === webSocket && wsEvents.trySend(bytes.toByteArray()).isFailure) {
+                                if (ws !== webSocket) return
+                                if (bytes.size > MAX_WS_MESSAGE_BYTES) {
+                                    wsEvents.close(IOException("Noise message too large"))
+                                    webSocket.close(1009, null)
+                                    return
+                                }
+                                if (wsEvents.trySend(bytes.toByteArray()).isFailure) {
                                     wsEvents.close(IOException("Noise receive queue full"))
                                     webSocket.cancel()
                                 }
                             }
 
                             override fun onMessage(webSocket: WebSocket, text: String) {
-                                if (ws === webSocket) wsEvents.close(IOException("Unexpected text WebSocket frame"))
+                                // Like the Linux client: fatal during the handshake, ignored after it.
+                                if (ws === webSocket && !transportActive) {
+                                    wsEvents.close(IOException("Noise handshake got a text frame"))
+                                }
                             }
 
                             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -420,7 +431,8 @@ class LinkSession(
             } else if (event == "link.unpaired" || event == "node.unpaired" || method == "link.unpaired") {
                 runCatching { onUnpaired() }
                 throw UnpairedSignal()
-            } else if (registered.isCompleted && method == "link.invoke") {
+            } else if (method == "link.invoke") {
+                // Like the Linux client, run an invoke even if it overtakes the register reply.
                 val id = msg.opt("id") as? String ?: ""
                 val name = msg.opt("command") as? String ?: ""
                 val params = msg.opt("params") ?: JSONObject()
