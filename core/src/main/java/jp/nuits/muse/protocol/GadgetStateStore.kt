@@ -111,7 +111,25 @@ data class SavedPairingStatus(val state: SavedPairingState, val pairing: SavedPa
 
 class AlreadyPairedException : IllegalStateException("Device is already paired")
 
-class GadgetStateStore(internal val dir: File) {
+/**
+ * @param ownerData app files and folders that belong to the paired owner (scenes, saved settings).
+ *   Like the Linux client's wipe, they are deleted when the pairing goes (unpair, a rejection by Muse,
+ *   or a new pairing replacing it), so the next owner never sees them.
+ * @param onOwnerGone runs after that wipe, under the store's lock: keep it short (clear caches,
+ *   preferences). It runs on whatever thread removed the pairing; its failures are ignored.
+ */
+class GadgetStateStore(
+    internal val dir: File,
+    private val ownerData: List<File> = emptyList(),
+    private val onOwnerGone: () -> Unit = {},
+) {
+    init {
+        val root = dir.canonicalFile
+        require(ownerData.none { it.canonicalFile == root || root.startsWith(it.canonicalFile) }) {
+            "owner data cannot hold the store itself"
+        }
+    }
+
     internal val lock = Any()
     val crashReports = CrashReports(this)
     private val rotations = RotationGate { System.nanoTime() / 1_000_000 }
@@ -230,7 +248,14 @@ class GadgetStateStore(internal val dir: File) {
         if (pairingFile.delete()) {
             rejectedFile.delete()
         }
+        wipeOwnerData()
         true
+    }
+
+    /** Deletes [ownerData] and tells the app. Callers hold [lock]. */
+    private fun wipeOwnerData() {
+        for (target in ownerData) runCatching { target.deleteRecursively() }
+        runCatching { onOwnerGone() }
     }
 
     internal fun preparePairing(force: Boolean): Triple<GadgetIdentity, String?, String?> = synchronized(lock) {
@@ -302,6 +327,7 @@ class GadgetStateStore(internal val dir: File) {
     fun saveNewPairing(record: SavedPairing) = synchronized(lock) {
         require(record.pairingId.isNotBlank())
         heldFile.delete()
+        wipeOwnerData()
         crashReports.clear()
         rotationFile.delete()
         forgetPairingCache()
@@ -316,6 +342,7 @@ class GadgetStateStore(internal val dir: File) {
         forgetPairingCache()
         pairingFile.delete()
         rejectedFile.delete()
+        wipeOwnerData()
     }
 
     fun unpairIfOwner(ownerKey: String): Boolean = synchronized(lock) {
