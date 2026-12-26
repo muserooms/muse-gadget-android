@@ -1,0 +1,25 @@
+version: 2
+updates:
+  # Workflows use major-version tags; their commits are pinned in
+  # .github/workflows/actions.lock, which Dependabot updates in the same PR.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      gradle:
+        patterns: ["*"]
+  - package-ecosystem: uv
+    directory: /tools/interop
+    schedule:
+      interval: weekly
+    groups:
+      interop:
+        patterns: ["*"]

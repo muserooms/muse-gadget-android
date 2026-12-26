@@ -19,6 +19,11 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
   native code. A lost packet decodes to 20 ms of silence (MediaCodec has no loss concealment), and the
   encoder may hold back its first frame, which is then not sent. The interoperability tests still use
   libopus on the computer's JVM.
+- A device test (`media-rtc/src/androidTest`) checks that the platform Opus codec round-trips a tone
+  and turns a lost packet into silence. Run it with `./gradlew :media-rtc:connectedDebugAndroidTest`.
+- GitHub Actions builds, tests and lints every push and pull request. Actions are named by major
+  version and pinned in `.github/workflows/actions.lock`; Dependabot keeps actions, Gradle and the
+  interop tooling up to date.
 - The interoperability tooling uses the v0.4.0 names, and `upstream/contracts.txt` lists this fork's tests.
 
 ## [0.4.0] - 2026-12-27
