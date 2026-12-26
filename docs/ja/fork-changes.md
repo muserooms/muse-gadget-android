@@ -22,6 +22,7 @@
 | アドバタイズにサービス UUID と製造者データを入れ、名前はスキャン応答に入れる（前は逆だった） | `core/.../ble/AndroidBleGattServer.kt` |
 | `wifi_failed` に理由（`reason`）を付ける。`WifiSetup.failureReason()` と `WifiFailure` を足した | `core/.../BlePairing.kt` |
 | 引退したルート証明書（emSign Root CA - C1、emSign ECC Root CA - C3）を通る接続で警告を出す | `core/.../MuseTrustManager.kt` |
+| Opus を Android の MediaCodec で圧縮・展開する。`libmuse_opus.so` をなくし、`media-rtc` にネイティブのコードがなくなった。パソコンの JVM での試験だけ libopus を使う | `media-rtc/.../MediaCodecOpus.kt` |
 
 ## 名前を公式に合わせた
 

@@ -34,8 +34,11 @@ fun checkAudio(deviceRate: Int = 24000): List<DeviceCheck> {
             AudioTrack.getMinBufferSize(deviceRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT) > 0
         },
         check("Opus") {
-            val packet = MuseOpusEncoder().use { it.encode(ByteArray(MuseOpusEncoder.FRAME_BYTES)) }
-            MuseOpusDecoder().use { it.decode(packet).size == MuseOpusEncoder.FRAME_BYTES }
+            // Android's own Opus codec: a few frames through the encoder, then the decoder.
+            MuseOpusEncoder().use { enc ->
+                val packet = (1..5).map { enc.encode(ByteArray(MuseOpusEncoder.FRAME_BYTES)) }.last { it.isNotEmpty() }
+                MuseOpusDecoder().use { dec -> (1..5).any { dec.decode(packet).size == MuseOpusEncoder.FRAME_BYTES } }
+            }
         },
     )
 }

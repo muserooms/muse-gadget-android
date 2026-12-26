@@ -180,7 +180,7 @@ class VideoCall(
     }
 
     private suspend fun start(scope: CoroutineScope): RtcMediaSession {
-        // Fail before requesting admission if this ABI cannot use Opus.
+        // Fail before requesting admission if the device has no Opus codec.
         MuseOpusEncoder().close()
         MuseOpusDecoder().close()
         currentCoroutineContext().ensureActive()

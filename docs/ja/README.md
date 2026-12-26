@@ -12,7 +12,7 @@ Android の端末を、Wi-Fi で Muse の VM につながるガジェットに�
 | `media-rtc` | 音声通話、H.264 の映像、Opus の双方向の通話、アバターの同期、`sound.play` | 同じバージョンの `core` |
 | `wakeword` | 「Hey Muse」の検出、24 kHz から 16 kHz への変換、直前の音声の保持 | なし |
 
-`media-rtc` と `wakeword` には、`armeabi-v7a` と `arm64-v8a` の JNI のライブラリが入っています。
+`wakeword` には、`armeabi-v7a` と `arm64-v8a` の JNI のライブラリ（Meta の「Hey Muse」のモデル）が入っています。`media-rtc` にはネイティブのコードがありません。Opus と H.264 は、Android の機能（MediaCodec）を使います。
 
 ## 導入
 

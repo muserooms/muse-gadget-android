@@ -19,10 +19,9 @@ during verification and are not packaged into the AARs.
 
 ## media-rtc
 
-`libmuse_opus.so` for armeabi-v7a and arm64-v8a incorporates
-[Xiph.Org Opus 1.5.2](https://downloads.xiph.org/releases/opus/opus-1.5.2.tar.gz).
-See `media-rtc/Opus.txt` for its BSD 3-Clause terms, copyright notices and
-patent license references.
+`media-rtc` ships no native code: Opus uses Android's own codec (MediaCodec).
+The interoperability tests build [Xiph.Org Opus 1.5.2](https://downloads.xiph.org/releases/opus/opus-1.5.2.tar.gz)
+(BSD 3-Clause) for the computer's JVM; that build is not distributed.
 
 ## wakeword
 

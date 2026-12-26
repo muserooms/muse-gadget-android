@@ -431,7 +431,7 @@ class RtcMediaSession(
                     stats.decodeErrors++
                     return
                 }
-                onAudio48k(pcm48)
+                if (pcm48.isNotEmpty()) onAudio48k(pcm48)
             }
             H264_PT -> {
                 stats.rtpVideo++
@@ -467,9 +467,12 @@ class RtcMediaSession(
             if (closed.get()) return
             val enc = encoder ?: MuseOpusEncoder(32000).also { encoder = it }
             val opusPayload = enc.encode(pcm48k20ms)
-            val pkt = RtpCodec.buildRtp(OPUS_PT, txSeq, txTs, CLIENT_AUDIO_SSRC, opusPayload)
-            txSeq = (txSeq + 1) and 0xFFFF
+            val ts = txTs
             txTs = (txTs + MuseOpusEncoder.FRAME_SAMPLES) and 0xFFFFFFFFL
+            // The codec may hold the first frame back while it warms up: send nothing for it, keep time.
+            if (opusPayload.isEmpty()) return
+            val pkt = RtpCodec.buildRtp(OPUS_PT, txSeq, ts, CLIENT_AUDIO_SSRC, opusPayload)
+            txSeq = (txSeq + 1) and 0xFFFF
             val protectedPkt = srtp.protectRtp(pkt)
             selected?.send(protectedPkt)
         }

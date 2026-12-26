@@ -15,6 +15,10 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ### Changed
 
+- **Opus uses Android's own codec (MediaCodec).** `media-rtc` no longer ships `libmuse_opus.so` and has no
+  native code. A lost packet decodes to 20 ms of silence (MediaCodec has no loss concealment), and the
+  encoder may hold back its first frame, which is then not sent. The interoperability tests still use
+  libopus on the computer's JVM.
 - The interoperability tooling uses the v0.4.0 names, and `upstream/contracts.txt` lists this fork's tests.
 
 ## [0.4.0] - 2026-12-27

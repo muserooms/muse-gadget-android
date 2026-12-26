@@ -86,13 +86,14 @@ uv run --frozen --project tools/interop python tools/interop/contracts.py $env:M
 
 ## ネイティブ再生成
 
-JNI、ビルド設定、依存関係、モデルまたは推論処理の変更時は、該当するスクリプトを実行する。
-NDK r28c (28.2.13676358) で検証。ダウンロードした依存ファイルを SHA-256 で検査し、2 ABI のライブラリを各モジュールの `src/main/jniLibs` へ出力する。
+ウェイクワードの JNI、ビルド設定、依存関係、モデルまたは推論処理の変更時は、スクリプトを実行する。
+NDK r28c (28.2.13676358) で検証。ダウンロードした依存ファイルを SHA-256 で検査し、2 ABI のライブラリを `wakeword/src/main/jniLibs` へ出力する。
 
 ```powershell
-uv run --frozen --project tools/interop python scripts/build_opus.py
 uv run --frozen --project tools/interop python scripts/build_wakeword.py --commit $sha
 ```
+
+Opus は端末では Android の MediaCodec を使うので、Android 向けのライブラリはない。`scripts/build_opus.py` は、相互運用の試験でパソコンの JVM が使う libopus だけを作る（`verify_interop.py` が自動で呼ぶ）。`JAVA_HOME` に JDK の場所を入れておく。
 
 `licenses/` 内の同梱文書も比較し、モデル変更時には `esp32/components/muse_wakeword/models/ATTRIBUTION.md` の変更を反映する。
 再生成後は上の検証を再実行する。端末での録音・再生・デコード・BLE 通知と実際の検出精度は JVM テストの対象外。
@@ -104,12 +105,12 @@ uv run --frozen --project tools/interop python scripts/build_wakeword.py --commi
 ```
 
 上記のバージョンは例。別の Android プロジェクトでこのディレクトリだけから対象グループを解決し、R8 を有効にした APK を作る。
-`media-rtc` が同じバージョンの `core` を解決し、APK に両 ABI の JNI と各モジュールのライセンスが入ることを確認する。
+`media-rtc` が同じバージョンの `core` を解決し、APK に `wakeword` の両 ABI の JNI と各モジュールのライセンスが入ることを確認する。
 特に `wakeword` には推論ランタイムに加え、前処理で使う Kiss FFT の表示も必要になる。
 
 APK を `armeabi-v7a` と `arm64-v8a` でそれぞれ起動し、実際に選択された ABI を確認する。
 合成データでペアリング情報の保存と削除、公式 Pairing v5 ベクター、Noise XX の接続と送受信、
-無音入力でのウェイクワード推論、Opus の符号化と復号、MP3 再生、チャットの表示文抽出を試す。
+無音入力でのウェイクワード推論、Opus の符号化と復号（MediaCodec。端末の診断の「Opus」）、MP3 再生、チャットの表示文抽出を試す。
 検証アプリが録音権限を宣言しない場合、APK に `RECORD_AUDIO` が含まれないことも確認する。
 MP3 は再生中の重複要求、制限時間での停止、準備中と再生中の `close()`、終了後の再生拒否を確認する。
 BLE はアドバタイズ開始の通知、停止時と Bluetooth を無効にしてから停止した場合の再有効化後の名前を確認する。

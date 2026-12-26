@@ -12,7 +12,7 @@ This repository is a fork of [nuitsjp/muse-gadget-android](https://github.com/nu
 | `media-rtc` | Realtime voice, H.264 video, two-way Opus calls, avatar sync, `sound.play` | the same version of `core` |
 | `wakeword` | "Hey Muse" detection, 24 kHz to 16 kHz resampling, pre-roll | nothing |
 
-`media-rtc` and `wakeword` ship JNI libraries for `armeabi-v7a` and `arm64-v8a`.
+`wakeword` ships JNI libraries for `armeabi-v7a` and `arm64-v8a` (Meta's "Hey Muse" model). `media-rtc` has no native code: Opus and H.264 use Android's own codecs (MediaCodec).
 
 ## Install
 

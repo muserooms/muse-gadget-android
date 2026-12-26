@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Cross-compile official Xiph libopus 1.5.2 + JNI bridge for Android ARMv7 and ARM64."""
+"""Build official Xiph libopus 1.5.2 + JNI bridge for the computer's JVM (interoperability tests only).
+
+Android builds use the platform's own Opus codec (MediaCodec) and ship no libopus.
+"""
 from __future__ import annotations
 
 import argparse
@@ -242,9 +245,6 @@ def build(abi: str, target: str) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--host", action="store_true", help="Build only for local JVM interop tests")
-    if parser.parse_args().host:
-        build("host", "")
-    else:
-        build("armeabi-v7a", "armv7a-linux-androideabi30")
-        build("arm64-v8a", "aarch64-linux-android30")
+    parser.add_argument("--host", action="store_true", help="Kept for older commands; the host build is the only one")
+    parser.parse_args()
+    build("host", "")

@@ -8,7 +8,11 @@ import kotlin.math.cos
 import kotlin.math.round
 import kotlin.math.sin
 
-object MuseOpusNative {
+/**
+ * libopus through JNI, for the JVM on a computer only: the interoperability tests run the codec there,
+ * where Android's MediaCodec does not exist. Android builds do not ship this library.
+ */
+internal object MuseOpusNative {
     init {
         System.loadLibrary("muse_opus")
     }
@@ -32,6 +36,67 @@ object MuseOpusNative {
     external fun nativeDecode(handle: Long, packet: ByteArray?): ByteArray?
 }
 
+internal interface OpusEncoderEngine : Closeable {
+    /** One 20 ms frame of 48 kHz mono PCM16LE in; one Opus packet out, or empty while the codec warms up. */
+    fun encode(pcm48k20ms: ByteArray): ByteArray
+}
+
+internal interface OpusDecoderEngine : Closeable {
+    /** One Opus packet in (null for a lost one); 48 kHz mono PCM16LE out. */
+    fun decode(packet: ByteArray?): ByteArray
+}
+
+internal object OpusEngines {
+    /** True on Android; false on a computer's JVM, where the tests run. */
+    val onAndroid: Boolean = System.getProperty("java.vm.name") == "Dalvik" ||
+        System.getProperty("java.vendor")?.contains("Android") == true
+
+    fun encoder(bitrate: Int): OpusEncoderEngine =
+        if (onAndroid) MediaCodecOpusEncoder(bitrate) else NativeOpusEncoder(bitrate)
+
+    fun decoder(): OpusDecoderEngine = if (onAndroid) MediaCodecOpusDecoder() else NativeOpusDecoder()
+}
+
+private class NativeOpusEncoder(bitrate: Int) : OpusEncoderEngine {
+    private var handle: Long = MuseOpusNative.nativeCreateEncoder(bitrate)
+
+    init {
+        check(handle != 0L) { "Failed to create native Opus encoder" }
+    }
+
+    override fun encode(pcm48k20ms: ByteArray): ByteArray {
+        check(handle != 0L) { "OpusEncoder is closed" }
+        return MuseOpusNative.nativeEncode(handle, pcm48k20ms, MuseOpusEncoder.FRAME_SAMPLES)
+            ?: throw IllegalStateException("opus_encode failed")
+    }
+
+    override fun close() {
+        val h = handle
+        handle = 0L
+        if (h != 0L) MuseOpusNative.nativeDestroyEncoder(h)
+    }
+}
+
+private class NativeOpusDecoder : OpusDecoderEngine {
+    private var handle: Long = MuseOpusNative.nativeCreateDecoder()
+
+    init {
+        check(handle != 0L) { "Failed to create native Opus decoder" }
+    }
+
+    override fun decode(packet: ByteArray?): ByteArray {
+        check(handle != 0L) { "OpusDecoder is closed" }
+        return MuseOpusNative.nativeDecode(handle, packet) ?: throw IllegalStateException("opus_decode failed")
+    }
+
+    override fun close() {
+        val h = handle
+        handle = 0L
+        if (h != 0L) MuseOpusNative.nativeDestroyDecoder(h)
+    }
+}
+
+/** Opus at 48 kHz mono, 20 ms frames, voice settings. Android's own codec on a device. */
 class MuseOpusEncoder(bitrate: Int = 32000) : Closeable {
     companion object {
         const val SAMPLE_RATE = 48000
@@ -40,55 +105,34 @@ class MuseOpusEncoder(bitrate: Int = 32000) : Closeable {
     }
 
     private val lock = Any()
-    private var handle: Long = MuseOpusNative.nativeCreateEncoder(bitrate)
+    private var engine: OpusEncoderEngine? = OpusEngines.encoder(bitrate)
 
-    init {
-        if (handle == 0L) {
-            throw IllegalStateException("Failed to create native Opus encoder")
-        }
-    }
-
+    /** The Opus packet for [pcm48k20ms]; empty while the codec is still warming up (send nothing then). */
     fun encode(pcm48k20ms: ByteArray): ByteArray = synchronized(lock) {
-        check(handle != 0L) { "OpusEncoder is closed" }
-        MuseOpusNative.nativeEncode(handle, pcm48k20ms, FRAME_SAMPLES)
-            ?: throw IllegalStateException("opus_encode failed")
+        (engine ?: throw IllegalStateException("OpusEncoder is closed")).encode(pcm48k20ms)
     }
 
     override fun close() = synchronized(lock) {
-        if (handle != 0L) {
-            val h = handle
-            handle = 0L
-            MuseOpusNative.nativeDestroyEncoder(h)
-        }
+        engine?.close()
+        engine = null
     }
 }
 
 class MuseOpusDecoder : Closeable {
     private val lock = Any()
-    private var handle: Long = MuseOpusNative.nativeCreateDecoder()
+    private var engine: OpusDecoderEngine? = OpusEngines.decoder()
 
-    init {
-        if (handle == 0L) {
-            throw IllegalStateException("Failed to create native Opus decoder")
-        }
-    }
-
+    /** PCM for [packet]; a lost packet (null) gives 20 ms of silence on Android, concealment on the JVM. */
     fun decode(packet: ByteArray?): ByteArray = synchronized(lock) {
-        check(handle != 0L) { "OpusDecoder is closed" }
-        MuseOpusNative.nativeDecode(handle, packet)
-            ?: throw IllegalStateException("opus_decode failed")
+        (engine ?: throw IllegalStateException("OpusDecoder is closed")).decode(packet)
     }
 
     override fun close() = synchronized(lock) {
-        if (handle != 0L) {
-            val h = handle
-            handle = 0L
-            MuseOpusNative.nativeDestroyDecoder(h)
-        }
+        engine?.close()
+        engine = null
     }
 }
 
-/** 24 kHz -> 48 kHz linear interpolation upsampler matching muse-gadget-sdk voice_audio.py. */
 class Pcm24To48 {
     private var prevSample: Int = 0
 
