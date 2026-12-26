@@ -153,8 +153,23 @@ class GadgetStateStore(internal val dir: File) {
         HeldPairing(note.optString("node_id"), note.optLong("held_at"))
     }
 
+    // loadPairing runs on every encrypted send (25+ times a second in a call). Keep a VALID result
+    // until this store writes or deletes pairing.json or rejected.json; other states are read afresh.
+    private var validCache: SavedPairingStatus? = null
+
+    private fun forgetPairingCache() {
+        validCache = null
+    }
+
     /** Pairing state as every reader sees it; reads any removal mark before pairing.json. */
     fun pairingState(): SavedPairingStatus = synchronized(lock) {
+        validCache?.let { return it }
+        val st = readPairingState()
+        if (st.state == SavedPairingState.VALID) validCache = st
+        st
+    }
+
+    private fun readPairingState(): SavedPairingStatus {
         val mark = readRejectMark()
         if (!pairingFile.exists()) return SavedPairingStatus(SavedPairingState.GONE, null)
         val raw = try {
@@ -178,6 +193,7 @@ class GadgetStateStore(internal val dir: File) {
 
     /** Marks a pairing removed or revoked by Muse so it is never reused across restarts. */
     fun markRejected(pairing: SavedPairing) = synchronized(lock) {
+        forgetPairingCache()
         writeAtomic(rejectedFile, JSONObject().put("pairing", pairingFingerprint(pairing)).toString())
     }
 
@@ -202,6 +218,7 @@ class GadgetStateStore(internal val dir: File) {
         crashReports.clear()
         rotationFile.delete()
         if (!hold) heldFile.delete()
+        forgetPairingCache()
         if (pairingFile.delete()) {
             rejectedFile.delete()
         }
@@ -279,6 +296,7 @@ class GadgetStateStore(internal val dir: File) {
         heldFile.delete()
         crashReports.clear()
         rotationFile.delete()
+        forgetPairingCache()
         writeAtomic(pairingFile, record.toJson().toString(2))
         rejectedFile.delete()
     }
@@ -287,6 +305,7 @@ class GadgetStateStore(internal val dir: File) {
         heldFile.delete()
         crashReports.clear()
         rotationFile.delete()
+        forgetPairingCache()
         pairingFile.delete()
         rejectedFile.delete()
     }
@@ -335,6 +354,7 @@ class GadgetStateStore(internal val dir: File) {
                     refreshToken = cleanRefresh,
                     accessTokenSavedAt = System.currentTimeMillis() / 1000L,
                 )
+                forgetPairingCache()
                 try {
                     writeFile(pairingFile, updated.toJson().toString(2))
                 } catch (_: Exception) {
