@@ -179,4 +179,47 @@ class CommandsTest {
         var remaining = 2
         assertNull(moved.dispatch("stale", "job.move", JSONObject()) { remaining-- > 0 })
     }
+
+    @Test fun unknownCommandsAndOwnCancellationUseTheSkillCodes() = runBlocking {
+        val dispatcher = CommandDispatcher(device, listOf(
+            Command("a.quit", "quit") { throw CancellationException("handler gave up") },
+        ), "id")
+        val unknown = dispatcher.dispatch("i", "a.missing", JSONObject()) { true }!!
+        assertEquals(CommandCodes.UNKNOWN_SKILL, unknown.getJSONObject("error").getString("code"))
+        val quit = dispatcher.dispatch("i", "a.quit", JSONObject()) { true }!!
+        assertEquals(CommandCodes.FAILED, quit.getJSONObject("error").getString("code"))
+    }
+
+    @Test fun deviceSkillsListsEveryRegisteredCommandOutsideTheSlots() = runBlocking {
+        val oversized = Command("big.read", "あ".repeat(90_000)) { it }
+        val echo = Command("chat.echo", "Echo text.", mapOf("text" to Parameter(JsonType.STRING, "Text."))) { it }
+        val slots = CommandSlots()
+        val dispatcher = CommandDispatcher(device, listOf(echo, oversized), "id", slots)
+        repeat(4) { slots.permits.acquire() }
+        val doc = dispatcher.dispatch("i", "device.skills", JSONObject()) { true }!!.getJSONObject("payload")
+        assertEquals(1, doc.getInt("v"))
+        val skills = doc.getJSONArray("skills")
+        assertEquals(1, skills.length())
+        val skill = skills.getJSONObject(0)
+        assertEquals("chat.echo", skill.getString("name"))
+        assertEquals("Echo text.", skill.getString("description"))
+        assertEquals("string", skill.getJSONObject("required").getJSONObject("text").getString("type"))
+        assertFalse(dispatcher.registration.getJSONObject("params").getJSONObject("commands_v2").has("device.skills"))
+        assertThrows(IllegalArgumentException::class.java) { cmd("device.skills") }
+        Unit
+    }
+
+    @Test fun skillRulesAreReportedWithoutBlockingRegistration() {
+        assertTrue(Command("a." + "b".repeat(46), "d".repeat(300)) { it }.followsSkillRules)
+        assertFalse(Command("a." + "b".repeat(47), "d") { it }.followsSkillRules)
+        assertFalse(Command("a.b", "あ".repeat(101)) { it }.followsSkillRules)
+        assertTrue(Command("a.b", "あ".repeat(100)) { it }.followsSkillRules)
+    }
+
+    @Test fun failureCodesAreShortLowercaseWords() {
+        for (code in listOf("busy", "permission_required", "a1")) CommandFailure(code, "m")
+        for (code in listOf("", "Busy", "1a", "a-b", "with space", "a".repeat(33))) {
+            assertThrows(IllegalArgumentException::class.java) { CommandFailure(code, "m") }
+        }
+    }
 }

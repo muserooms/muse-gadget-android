@@ -24,16 +24,31 @@ enum class JsonType {
 
 data class Parameter(val type: JsonType, val description: String)
 
+/** Result codes the Skills rules define (protocols/README.md, Skills). Apps may add their own. */
+object CommandCodes {
+    const val UNKNOWN_SKILL = "unknown_skill"
+    const val INVALID_PARAMS = "invalid_params"
+    const val BUSY = "busy"
+    const val UNSUPPORTED = "unsupported"
+    const val FAILED = "failed"
+    const val TIMEOUT = "timeout"
+    val standard = setOf(UNKNOWN_SKILL, INVALID_PARAMS, BUSY, UNSUPPORTED, FAILED, TIMEOUT)
+}
+
 /** A command refusal safe to send to Muse. Arbitrary exception text never goes on the wire. */
 class CommandFailure(
     val code: String,
     override val message: String,
     val payload: JSONObject? = null,
-) : Exception(message)
+) : Exception(message) {
+    init {
+        require(code.matches(Regex("[a-z][a-z0-9_]{0,31}"))) { "error codes are short lowercase words" }
+    }
+}
 
 class Command(
     val name: String,
-    private val description: String,
+    val description: String,
     required: Map<String, Parameter> = emptyMap(),
     optional: Map<String, Parameter> = emptyMap(),
     val timeoutMs: Long = 30_000,
@@ -49,11 +64,27 @@ class Command(
         require(required.keys.intersect(optional.keys).isEmpty())
     }
 
+    /**
+     * Whether the command also fits the Skills rules: a name of at most 48 bytes and a description of
+     * at most 300 UTF-8 bytes. A longer one still registers (the Linux client allows 64 and no limit),
+     * but Muse may cut what it reads.
+     */
+    val followsSkillRules: Boolean
+        get() = name.length <= MAX_SKILL_NAME_BYTES &&
+            description.encodeToByteArray().size <= MAX_SKILL_DESCRIPTION_BYTES
+
+    companion object {
+        const val MAX_SKILL_NAME_BYTES = 48
+        const val MAX_SKILL_DESCRIPTION_BYTES = 300
+    }
+
     private fun schema(params: Map<String, Parameter>) = JSONObject().apply {
         for ((key, param) in params) {
             put(key, JSONObject().put("type", param.type.name.lowercase()).put("description", param.description))
         }
     }
+
+    internal fun skill() = spec().put("name", name)
 
     internal fun spec() = JSONObject().put("description", description)
         .put("required", schema(required)).put("optional", schema(optional))
@@ -64,22 +95,25 @@ class Command(
         for ((key, param) in required + optional) {
             if (!args.has(key) && key !in required) continue
             val value = args.opt(key)
-            if (!param.type.accepts(value)) return failure("invalid_params", "$key must be ${param.type.name.lowercase()}")
+            if (!param.type.accepts(value)) {
+                return failure(CommandCodes.INVALID_PARAMS, "$key must be ${param.type.name.lowercase()}")
+            }
             clean.put(key, value)
         }
         return try {
             val output = withTimeoutOrNull(timeoutMs) {
                 onStart()
                 handler(clean).also { currentCoroutineContext().ensureActive() }
-            } ?: return failure("timeout", "command timed out")
+            } ?: return failure(CommandCodes.TIMEOUT, "command timed out")
             JSONObject().put("ok", true).put("payload", output)
         } catch (e: CommandFailure) {
             failure(e.code, e.message, e.payload)
         } catch (e: CancellationException) {
+            // Only a handler's own cancellation reaches here; a cancelled session rethrows.
             currentCoroutineContext().ensureActive()
-            failure("cancelled", "command cancelled")
+            failure(CommandCodes.FAILED, "command cancelled")
         } catch (_: Exception) {
-            failure("failed", "command failed")
+            failure(CommandCodes.FAILED, "command failed")
         }
     }
 }
@@ -128,9 +162,18 @@ internal class CommandDispatcher(
         omitted = skipped
     }
 
+    /** The skills document for `device.skills`: every command this registration carries. */
+    private val skills = JSONObject().put("v", 1).put("skills", JSONArray().apply {
+        for (command in accepted.values) put(command.skill())
+    })
+
+    private companion object {
+        val BUILT_IN = setOf("device.health", "device.guide", "device.skills")
+    }
+
     suspend fun dispatch(id: String, name: String, params: Any?, owned: () -> Boolean): JSONObject? {
         // Never expose a caller-supplied name, arguments, reply bodies or request IDs to diagnostics.
-        val label = if (name in accepted || name == "device.health" || name == "device.guide") name else "unknown"
+        val label = if (name in accepted || name in BUILT_IN) name else "unknown"
         fun report(event: String) {
             try {
                 onCommandEvent(label, event)
@@ -154,13 +197,16 @@ internal class CommandDispatcher(
         fun envelope(result: JSONObject) = result.put("id", id).put("method", "link.result")
         if (id.isEmpty() || !owned()) return null
         val result = when {
-            params !is JSONObject -> failure("invalid_params", "params must be an object")
+            params !is JSONObject -> failure(CommandCodes.INVALID_PARAMS, "params must be an object")
+            // Answered at once, outside the four slots: they only read what this session registered.
             name == "device.guide" && device.guide != null -> JSONObject().put("ok", true).put("payload", device.guidePayload())
+            name == "device.skills" -> JSONObject().put("ok", true).put("payload", skills)
             else -> slots.permits.withPermit {
                 currentCoroutineContext().ensureActive()
                 if (!owned()) return null
                 if (name == "device.health") JSONObject().put("ok", true).put("payload", deviceHealth())
-                else accepted[name]?.execute(params, onStart) ?: failure("unsupported", "unsupported command")
+                else accepted[name]?.execute(params, onStart)
+                    ?: failure(CommandCodes.UNKNOWN_SKILL, "unknown command")
             }
         }
         currentCoroutineContext().ensureActive()
@@ -169,7 +215,7 @@ internal class CommandDispatcher(
         val reply = envelope(result)
         val size = runCatching { ControlFraming.encodedSize(reply) }.getOrNull()
         if (size != null && size <= 96 * 1024) return reply
-        val error = envelope(failure("failed", "command output too large or invalid"))
+        val error = envelope(failure(CommandCodes.FAILED, "command output too large or invalid"))
         return error.takeIf { ControlFraming.encodedSize(it) <= MAX_CONTROL_BYTES }
     }
 }
