@@ -1,6 +1,6 @@
 package jp.nuits.muse.audio
 
-import jp.nuits.muse.protocol.RealtimeVoiceCall.Companion.FRAME_BYTES
+import jp.nuits.muse.protocol.VoiceCall.Companion.FRAME_BYTES
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule

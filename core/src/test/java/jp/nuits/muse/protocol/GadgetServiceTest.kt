@@ -175,12 +175,12 @@ class GadgetServiceTest {
     }
 
     @Test fun delayCapsAndResetsAfterHealthyRegistration() {
-        val delays = ReconnectDelay()
-        assertEquals(listOf(2000L,4000L,8000L,16000L,32000L,60000L), List(6) { delays.take() })
-        repeat(2000) { assertEquals(60_000L, delays.take()) }
+        val delays = Backoff()
+        assertEquals(listOf(2000L,4000L,8000L,16000L,32000L,60000L), List(6) { delays.nextDelay() })
+        repeat(2000) { assertEquals(60_000L, delays.nextDelay()) }
         delays.floor = 15_000
         delays.reset()
-        assertEquals(2000L, delays.take())
+        assertEquals(2000L, delays.nextDelay())
     }
 
     @Test fun rejectedPairingPersistsAcrossRestartsAndBlocksReconnect() = runTest {

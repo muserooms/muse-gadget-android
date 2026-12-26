@@ -70,36 +70,36 @@ class RequestGatesTest {
     fun wakeHasGlobalFloorAndSeparateVmHolds() = runBlocking {
         var time = 0L
         val gate = WakeGate({ time }, { 0.0 })
-        gate.request("owner", "a") { WakeVmAnswer(429) }
+        gate.request("owner", "a") { WakeAnswer(429) }
         time = 29_999
         gate.request("owner", "b") { error("global floor") }
         time++
-        gate.request("owner", "b") { WakeVmAnswer(403) }
+        gate.request("owner", "b") { WakeAnswer(403) }
         time = 60_000
-        gate.request("owner", "a") { WakeVmAnswer(503) }
+        gate.request("owner", "a") { WakeAnswer(503) }
         time = 89_999
         gate.request("owner", "a") { error("global floor after ordinary 503") }
         time++
         var sent = 0
-        gate.request("owner", "a") { sent++; WakeVmAnswer(503, 7200.0) }
+        gate.request("owner", "a") { sent++; WakeAnswer(503, 7200.0) }
         time = 629_999
         gate.request("owner", "b") { error("refusal") }
         time++
-        gate.request("owner", "b") { sent++; WakeVmAnswer(200) }
+        gate.request("owner", "b") { sent++; WakeAnswer(200) }
         time = 3_689_999
         gate.request("owner", "a") { error("retry-after") }
         time++
-        gate.request("owner", "a") { sent++; WakeVmAnswer(200) }
+        gate.request("owner", "a") { sent++; WakeAnswer(200) }
         assertEquals(3, sent)
     }
 
     @Test
     fun newOwnerResetsBothWakeLimits() = runBlocking {
         val gate = WakeGate({ 0L }, { 0.0 })
-        gate.request("first", "vm") { WakeVmAnswer(401) }
+        gate.request("first", "vm") { WakeAnswer(401) }
         gate.request("first", "vm") { error("old owner should be held") }
         var sent = false
-        gate.request("second", "vm") { sent = true; WakeVmAnswer(200) }
+        gate.request("second", "vm") { sent = true; WakeAnswer(200) }
         assertTrue(sent)
     }
 
@@ -125,7 +125,7 @@ class RequestGatesTest {
                     firstEntered.complete(Unit)
                     runBlocking { releaseFirst.await() }
                     time = 30_000L
-                    WakeVmAnswer(200)
+                    WakeAnswer(200)
                 }
             }
             var secondJob: Job? = null
@@ -136,7 +136,7 @@ class RequestGatesTest {
                     gate.request(owner1, "vm-b") {
                         val tok = store.loadPairing()?.takeIf { it.pairingId == owner1 }?.accessToken ?: return@request null
                         observedTokens.add(tok)
-                        WakeVmAnswer(200)
+                        WakeAnswer(200)
                     }
                 }
                 // Give secondJob time to park on WakeGate's mutex before rotation finishes.
@@ -153,13 +153,13 @@ class RequestGatesTest {
 
             // Aborted send (null) neither burns the 30s floor nor resets a newer owner's hold.
             time = 60_000L
-            gate.request("owner-2", "vm-c") { WakeVmAnswer(401) }
+            gate.request("owner-2", "vm-c") { WakeAnswer(401) }
             val replacement = initial.copy(accessToken = "owner2-access", refreshToken = "s1", pairingId = "owner-2")
             store.saveNewPairing(replacement)
             // Stale owner-1 coroutine wakes up after owner-2 paired and returns null inside send.
             gate.request(owner1, "vm-a") {
                 store.loadPairing()?.takeIf { it.pairingId == owner1 } ?: return@request null
-                WakeVmAnswer(200)
+                WakeAnswer(200)
             }
             // owner-2's 401 hold on vm-c and 30s floor must still be enforced.
             gate.request("owner-2", "vm-c") { error("stale owner aborted send must not clear owner-2 hold") }

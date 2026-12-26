@@ -13,8 +13,8 @@ Copyright (c) Meta Platforms, Inc. and affiliates.
 under the Apache License 2.0 (see `Apache-2.0.txt`). Android adaptations include
 BLE pairing, Device API, Noise, Link, command validation, chat handling, RTC
 and the wake-word runner. Linux host commands and device administration are omitted.
-The conformance tests include copies of `link_pairing_v5.json` and
-`vm-select-v1.json`. Other test vectors are read from the checked-out SDK
+The conformance tests include copies of `link_pairing_v5.json`,
+`vm-select-v1.json` and `distrusted_roots.pem`. Other test vectors are read from the checked-out SDK
 during verification and are not packaged into the AARs.
 
 ## media-rtc

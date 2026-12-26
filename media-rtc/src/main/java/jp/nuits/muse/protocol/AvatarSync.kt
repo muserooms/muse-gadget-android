@@ -195,7 +195,7 @@ object AvatarSync {
                 if (offset == 0 && known != null) headers.add(NoiseHeader("If-None-Match", known))
                 var retryAfter = 0L
                 val status = withTimeoutOrNull(20_000) {
-                    val stream = session.openStreamRequest("GET", path, gadgetHeaders(headers),
+                    val stream = session.streamRequest("GET", path, gadgetHeaders(headers),
                         NoiseServiceType.GADGET, max, coalesce = true)
                     try {
                         stream.halfClose()

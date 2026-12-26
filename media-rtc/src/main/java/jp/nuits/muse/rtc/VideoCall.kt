@@ -15,7 +15,7 @@ data class VideoSummary(
     val transport: String, val stopped: Boolean, val videoDropped: Long, val playbackDropped: Long,
 )
 
-class RealtimeVideoCall(
+class VideoCall(
     private val session: LinkSession,
     private val deviceId: String,
     private val videoSink: VideoH264Sink,
@@ -63,7 +63,7 @@ class RealtimeVideoCall(
     @Volatile
     private var sinkRef: VoicePcmSink? = null
 
-    private val downsampler = Pcm48To24Downsampler()
+    private val downsampler = Pcm48To24()
     private val playbackLock = Any()
     private val playbackQueue = ArrayDeque<Pair<ByteArray, Boolean>>()
     private var playbackBytes = 0
@@ -88,7 +88,7 @@ class RealtimeVideoCall(
         }
         playingUntilMs = monotonicMs() - 300
         try {
-            sinkRef?.flushPcm()
+            sinkRef?.flush()
         } catch (_: Exception) {
         }
         onEvent(VideoCallEvent.AudioLevel(0, false))
@@ -129,7 +129,7 @@ class RealtimeVideoCall(
                 playbackBytes = 0
             }
             try {
-                sink.flushPcm()
+                sink.flush()
             } catch (e: IOException) {
                 playbackError = e
             }
@@ -272,11 +272,11 @@ class RealtimeVideoCall(
         val pcm24 = downsampler.feed(pcm48)
         var offset = 0
         while (offset < pcm24.size) {
-            val end = (offset + RealtimeVoiceCall.FRAME_BYTES).coerceAtMost(pcm24.size)
+            val end = (offset + VoiceCall.FRAME_BYTES).coerceAtMost(pcm24.size)
             val part = pcm24.copyOfRange(offset, end)
-            val audible = RealtimeVoiceCall.pcmRms(part) > 300
+            val audible = VoiceCall.pcmRms(part) > 300
             synchronized(playbackLock) {
-                while (playbackQueue.isNotEmpty() && playbackBytes + part.size > RealtimeVoiceCall.MAX_PLAYBACK_BYTES) {
+                while (playbackQueue.isNotEmpty() && playbackBytes + part.size > VoiceCall.MAX_PLAYBACK_BYTES) {
                     val dropped = playbackQueue.removeFirst()
                     playbackBytes -= dropped.first.size
                     playbackDropped++
@@ -309,10 +309,10 @@ class RealtimeVideoCall(
                 continue
             }
             val (pcm, audible) = item
-            val duration = pcm.size * 1000L / (RealtimeVoiceCall.SAMPLE_RATE * 2)
+            val duration = pcm.size * 1000L / (VoiceCall.SAMPLE_RATE * 2)
             var reportedQueued: Int? = null
             try {
-                val writtenQueued = sink.writePcm(pcm)
+                val writtenQueued = sink.write(pcm)
                 if (sink.queueCapacityBytes > 0) reportedQueued = writtenQueued
             } catch (e: IOException) {
                 if (!live) throw e
@@ -320,11 +320,11 @@ class RealtimeVideoCall(
             }
             val now = monotonicMs()
             val heldMs = if (reportedQueued != null) {
-                reportedQueued.coerceAtLeast(0).toLong() * 1000L / (RealtimeVoiceCall.SAMPLE_RATE * 2)
+                reportedQueued.coerceAtLeast(0).toLong() * 1000L / (VoiceCall.SAMPLE_RATE * 2)
             } else duration
             if (audible) {
                 val outLatency = safeDeviceLatencyMs { sink.outputLatencyMs }
-                playingUntilMs = maxOf(playingUntilMs, now + heldMs + outLatency + RealtimeVoiceCall.SETTLE_MS)
+                playingUntilMs = maxOf(playingUntilMs, now + heldMs + outLatency + VoiceCall.SETTLE_MS)
                 activityMs = now
             }
             val active = now < playingUntilMs

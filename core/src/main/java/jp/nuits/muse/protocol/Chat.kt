@@ -184,7 +184,7 @@ internal class ReplyWindow(
 /** A missing side chat can be created by posting the first message. Other failures must not send. */
 internal suspend fun LinkSession.subscription(sessionId: String?): DuplexNoiseStream? {
     require(sessionId == null || sessionId.isNotBlank())
-    val stream = openStreamRequest("POST", "/chat/subscribe", headers(json, NoiseHeader("Accept", "application/x-ndjson")),
+    val stream = streamRequest("POST", "/chat/subscribe", headers(json, NoiseHeader("Accept", "application/x-ndjson")),
         maxBufferBytes = 1024 * 1024, coalesce = true)
     try {
         stream.sendBody(JSONObject().put("session_id", sessionId).toString().toByteArray(), endBody = true)

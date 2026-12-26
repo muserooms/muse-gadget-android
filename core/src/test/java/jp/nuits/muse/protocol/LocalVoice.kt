@@ -31,17 +31,17 @@ internal fun exerciseVoice(p: JSONObject): JSONObject = runBlocking {
             val sink = object : VoicePcmSink {
                 override val queueCapacityBytes = 8192
                 override val queuedBytes get() = if (name == "flush-observer") queueCapacityBytes else 0
-                override fun writePcm(pcm: ByteArray): Int {
+                override fun write(pcm: ByteArray): Int {
                     output.put(Base64.getEncoder().encodeToString(pcm))
                     return 0
                 }
-                override fun flushPcm(): Int {
+                override fun flush(): Int {
                     flushes++
                     if (name == "sink-failure") error("sink")
                     return queuedBytes
                 }
             }
-            lateinit var call: RealtimeVoiceCall
+            lateinit var call: VoiceCall
             val input = object : VoicePcmSource {
                 override val realtime get() = name == "held"
                 private var index = 0
@@ -59,7 +59,7 @@ internal fun exerciseVoice(p: JSONObject): JSONObject = runBlocking {
                 }
             }
             val cancel = CompletableDeferred<Unit>()
-            call = RealtimeVoiceCall(
+            call = VoiceCall(
                 link, name, threadId = spec.opt("thread") as? String,
                 screen = name == "side", collectMicStats = true,
                 device = if (name == "side") "test-1" else null,

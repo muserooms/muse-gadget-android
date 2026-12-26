@@ -509,7 +509,7 @@ class LinkSession(
         }
     }
 
-    suspend fun openStreamRequest(
+    suspend fun streamRequest(
         method: String,
         path: String,
         headers: List<NoiseHeader> = emptyList(),
@@ -539,7 +539,7 @@ class LinkSession(
         maxBufferBytes: Int = 1024 * 1024,
         consume: suspend (status: Int, stream: DuplexNoiseStream) -> T,
     ): T {
-        val stream = openStreamRequest(method, path, headers + listOf(
+        val stream = streamRequest(method, path, headers + listOf(
             NoiseHeader("x-request-id", UUID.randomUUID().toString()), NoiseHeader("x-app-id", "musegadget")
         ), maxBufferBytes = maxBufferBytes, coalesce = true)
         try {

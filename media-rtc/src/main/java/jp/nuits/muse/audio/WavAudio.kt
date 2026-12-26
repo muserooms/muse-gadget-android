@@ -1,6 +1,6 @@
 package jp.nuits.muse.audio
 
-import jp.nuits.muse.protocol.RealtimeVoiceCall
+import jp.nuits.muse.protocol.VoiceCall
 import jp.nuits.muse.protocol.VoicePcmSink
 import jp.nuits.muse.protocol.VoicePcmSource
 import java.io.Closeable
@@ -56,9 +56,9 @@ class WavAudio(input: File, output: File) : VoicePcmSource, VoicePcmSink, Closea
 
     override val queueCapacityBytes = 0
     override val queuedBytes = 0
-    override fun flushPcm() = 0
+    override fun flush() = 0
 
-    override fun writePcm(pcm: ByteArray): Int {
+    override fun write(pcm: ByteArray): Int {
         check(!closed)
         require(pcm.size % 2 == 0 && written + 36 + pcm.size <= 0xffffffffL)
         writer.write(pcm)
@@ -129,7 +129,7 @@ internal class WavPcmReader(input: InputStream) {
 
     fun nextFrame(): ByteArray? {
         if (remaining == 0L) return null
-        val frame = ByteArray(minOf(RealtimeVoiceCall.FRAME_BYTES.toLong(), remaining).toInt())
+        val frame = ByteArray(minOf(VoiceCall.FRAME_BYTES.toLong(), remaining).toInt())
         require(frame.size <= riffRemaining) { "truncated input WAV" }
         var count = 0
         while (count < frame.size) {

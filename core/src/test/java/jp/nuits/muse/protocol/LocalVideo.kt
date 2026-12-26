@@ -1,6 +1,6 @@
 package jp.nuits.muse.protocol
 
-import jp.nuits.muse.rtc.RealtimeVideoCall
+import jp.nuits.muse.rtc.VideoCall
 import jp.nuits.muse.rtc.VideoCallEvent
 import jp.nuits.muse.rtc.VideoH264Sink
 import kotlinx.coroutines.*
@@ -23,7 +23,7 @@ internal suspend fun LinkSession.exerciseVideo() {
             }
         }
         var retries = 0
-        val call = RealtimeVideoCall(this, device.nodeId, video,
+        val call = VideoCall(this, device.nodeId, video,
             threadId = if (case in listOf("user_hangup", "cancel")) null else "side-映像",
             readyTimeoutSec = if (case in listOf("ice_timeout", "join_timeout")) 0.4 else 3.0,
             overallTimeoutSec = if (case in listOf("endpoint_timeout", "overall_timeout")) 0.5 else 5.0,
@@ -46,12 +46,12 @@ internal suspend fun LinkSession.exerciseVideo() {
         val sink = object : VoicePcmSink {
             override val queueCapacityBytes = 0
             override val queuedBytes = 0
-            override fun writePcm(pcm: ByteArray): Int {
+            override fun write(pcm: ByteArray): Int {
                 writes++
                 if (case.endsWith("_error")) throw IOException("Output failed")
                 return 0
             }
-            override fun flushPcm(): Int { flushes++; return 0 }
+            override fun flush(): Int { flushes++; return 0 }
         }
         withTimeout(5000) {
             val job = async { runCatching { call.run(source, sink) } }

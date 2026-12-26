@@ -101,7 +101,7 @@ internal fun exerciseLink(port: Int): JSONObject = runBlocking {
 private suspend fun LinkSession.exerciseStreamBoundaries() {
     for (error in listOf("early", "duplicate", "status")) {
         check(runCatching { request("GET", "/bad/$error") }.exceptionOrNull() is java.io.IOException)
-        val stream = openStreamRequest("GET", "/bad/$error")
+        val stream = streamRequest("GET", "/bad/$error")
         try {
             check(runCatching {
                 stream.waitResponse()
@@ -109,7 +109,7 @@ private suspend fun LinkSession.exerciseStreamBoundaries() {
             }.exceptionOrNull() is java.io.IOException)
         } finally { stream.close() }
     }
-    val stream = openStreamRequest("POST", "/half-close")
+    val stream = streamRequest("POST", "/half-close")
     stream.sendBody("one".encodeToByteArray())
     val blocked = runCatching {
         stream.sendBody("cancelled".encodeToByteArray(), endBody = true) { throw CancellationException("not published") }

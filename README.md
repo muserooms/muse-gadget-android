@@ -1,8 +1,10 @@
 # muse-gadget-android
 
+[日本語](docs/ja/README.md)
+
 A Kotlin library for building Android gadgets that connect to a Muse VM over Wi-Fi. It implements the protocol of Meta's [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk), following its Linux reference client. It targets Android 11 (API 30) and later; the app provides the UI and device control.
 
-This repository is a fork of [nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android), built from its v0.3.0 candidate, with fixes that bring it closer to the official specification and a few additions. See [docs/fork-changes.md](docs/fork-changes.md) (Japanese) for the full list.
+This repository is a fork of [nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android), built from its v0.3.0 candidate, with fixes that bring it closer to the official specification and a few additions. See [docs/ja/fork-changes.md](docs/ja/fork-changes.md) (Japanese) for the full list.
 
 | Module | What it does | Depends on |
 |---|---|---|
@@ -14,7 +16,7 @@ This repository is a fork of [nuitsjp/muse-gadget-android](https://github.com/nu
 
 ## Install
 
-Get the modules from [JitPack](https://jitpack.io/#ttsuru/muse-gadget-android), all at the same version (a tag of this fork, such as `v0.3.0-echo.1`).
+Get the modules from [JitPack](https://jitpack.io/#ttsuru/muse-gadget-android), all at the same version (a tag of this repository, such as `v0.4.0`).
 
 ```kotlin
 // settings.gradle.kts, in dependencyResolutionManagement
@@ -30,13 +32,13 @@ repositories {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val version = "v0.3.0-echo.1"
+    val version = "v0.4.0"
     implementation("com.github.ttsuru.muse-gadget-android:media-rtc:$version")
     implementation("com.github.ttsuru.muse-gadget-android:wakeword:$version")
 }
 ```
 
-For text only, depend on `com.github.ttsuru.muse-gadget-android:core:$version`. You can also check this repository out as a git submodule and substitute the same coordinates with `includeBuild`.
+For text only, depend on `com.github.ttsuru.muse-gadget-android:core:$version`. To work against a local checkout, substitute the same coordinates with `includeBuild`.
 
 ## Quick start
 
@@ -78,20 +80,20 @@ pairing.start()   // pairing.stop() when the window should close
 
 `ServicePolicy` lets an app depart from the official behaviour where it has a reason to: leave a sleeping VM alone instead of waking it, skip VMs listed as suspended, or wait while there is no network. `retryNow()` cuts a wait short (for example when Wi-Fi returns).
 
-Voice calls use `RealtimeVoiceCall` with `AndroidMic24kCapture` and `AndroidPcm24kTrack`, which measure the device's input and output latency for half-duplex gating. Video calls use `RealtimeVideoCall` with `AndroidH264SurfaceDecoder`.
+Voice calls use `VoiceCall` with `AndroidMic24kCapture` and `AndroidPcm24kTrack`, which measure the device's input and output latency for half-duplex gating. Video calls use `VideoCall` with `AndroidH264SurfaceDecoder`.
 
 ## Documentation
 
-The detailed documents are in Japanese.
+The detailed documents are in Japanese, under [docs/ja/](docs/ja/README.md).
 
 | Document | Contents |
 |---|---|
-| [docs/guide.md](docs/guide.md) | How to use the library: pairing, storage, the control link, commands, `GadgetService`, chat, calls, wake word |
-| [docs/protocol-spec.md](docs/protocol-spec.md) | The official protocol, summarised from meta/muse-gadget-sdk |
-| [docs/conformance.md](docs/conformance.md) | Where this library matches the official specification, where it differs, and why |
-| [docs/fork-changes.md](docs/fork-changes.md) | Changes from nuitsjp/muse-gadget-android, and how to take in a new upstream release |
-| [docs/migration.md](docs/migration.md) | API changes since v0.1.0, with call examples |
-| [docs/muse-protocol-scope.md](docs/muse-protocol-scope.md) | Tracking the upstream SDK, interoperability tests against the official Python, rebuilding the native libraries |
+| [docs/ja/guide.md](docs/ja/guide.md) | How to use the library: pairing, storage, the control link, commands, `GadgetService`, chat, calls, wake word |
+| [docs/ja/protocol-spec.md](docs/ja/protocol-spec.md) | The official protocol, summarised from meta/muse-gadget-sdk |
+| [docs/ja/conformance.md](docs/ja/conformance.md) | Where this library matches the official specification, where it differs, and why |
+| [docs/ja/fork-changes.md](docs/ja/fork-changes.md) | Changes from nuitsjp/muse-gadget-android, the renames in v0.4.0, and how to take in a new upstream release |
+| [docs/ja/migration.md](docs/ja/migration.md) | API changes since v0.1.0, with call examples |
+| [docs/ja/muse-protocol-scope.md](docs/ja/muse-protocol-scope.md) | Tracking the upstream SDK, interoperability tests against the official Python, rebuilding the native libraries |
 
 ## Build and test
 

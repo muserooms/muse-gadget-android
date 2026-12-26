@@ -104,7 +104,7 @@ class VideoStreamTest {
 
     @Test fun finitePcmDoesNotLoseASampleAndContinuesAfterEof() {
         val input = ByteArray(964) { (it * 3).toByte() }
-        val expected = Pcm24To48Upsampler().feed(input)
+        val expected = Pcm24To48().feed(input)
         val packets = frames(false, 1, 0, input.copyOfRange(0, 2), input.copyOfRange(2, input.size))
         assertArrayEquals(ByteArray(1920), packets.first())
         assertArrayEquals(expected.copyOf(3840), packets[1] + packets[2])

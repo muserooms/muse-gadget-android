@@ -27,7 +27,7 @@ sealed class VoiceCallEvent {
 }
 
 internal fun safeDeviceLatencyMs(read: () -> Long): Long =
-    runCatching(read).getOrDefault(0L).coerceIn(0L, RealtimeVoiceCall.MAX_DEVICE_LATENCY_MS)
+    runCatching(read).getOrDefault(0L).coerceIn(0L, VoiceCall.MAX_DEVICE_LATENCY_MS)
 
 class ReplyGate {
     companion object {
@@ -212,7 +212,7 @@ class ReplyGate {
     }
 }
 
-class RealtimeVoiceCall(
+class VoiceCall(
     private val session: LinkSession,
     private val deviceId: String,
     private val silenceTimer: CallSilenceTimer? = null,
@@ -375,7 +375,7 @@ class RealtimeVoiceCall(
     }
 
     private suspend fun receive(): String {
-        val stream = session.openStreamRequest(
+        val stream = session.streamRequest(
             "POST", "/voice/realtime?call_id=$callId",
             headers = listOf(NoiseHeader("Content-Type", "application/x-ndjson; charset=utf-8")),
         )

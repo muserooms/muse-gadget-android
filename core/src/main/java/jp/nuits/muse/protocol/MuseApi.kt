@@ -25,7 +25,7 @@ data class MuseVmEntry(
     val suspended: Boolean = false,
 )
 
-data class WakeVmAnswer(
+data class WakeAnswer(
     val status: Int?,
     val retryAfterSeconds: Double? = null,
 )
@@ -278,7 +278,7 @@ object MuseApi {
         }
     }
 
-    fun parseRetryAfterSeconds(value: String?, dateHeader: String? = null, nowEpochSec: Double = System.currentTimeMillis() / 1000.0): Double? {
+    fun retryAfterSeconds(value: String?, dateHeader: String? = null, nowEpochSec: Double = System.currentTimeMillis() / 1000.0): Double? {
         val trimmed = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         if (trimmed.all { it in '0'..'9' }) {
             val digits = trimmed.trimStart('0').ifEmpty { "0" }
@@ -313,7 +313,7 @@ object MuseApi {
         vmId: String,
         apiRoot: String = ServerHosts.DEFAULT_API_BASE,
         client: OkHttpClient = httpClient,
-    ): WakeVmAnswer {
+    ): WakeAnswer {
         val body = oneShotJsonBody(JSONObject().put("vm_id", vmId))
         val req = Request.Builder()
             .url(apiRoot.trimEnd('/') + WAKE_PATH)
@@ -325,17 +325,17 @@ object MuseApi {
         val resp = try {
             executeWithinOrigin(req, client)
         } catch (_: IOException) {
-            return WakeVmAnswer(null)
+            return WakeAnswer(null)
         } catch (_: RuntimeException) {
-            return WakeVmAnswer(null)
+            return WakeAnswer(null)
         }
         resp.use { r ->
             val retry = if (r.code == 429 || r.code == 503) {
-                parseRetryAfterSeconds(r.header("Retry-After"), r.header("Date"))
+                retryAfterSeconds(r.header("Retry-After"), r.header("Date"))
             } else {
                 null
             }
-            return WakeVmAnswer(r.code, retry)
+            return WakeAnswer(r.code, retry)
         }
     }
 

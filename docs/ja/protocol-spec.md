@@ -1,12 +1,12 @@
-# Muse Gadget SDK の仕様（Meta 公式版から）
+# Muse Gadget SDK の仕様（Meta 公式から）
 
 この SDK が実装している相手の仕様です。この SDK が公式とどこまで同じかは [conformance.md](conformance.md) にあります。
 
 Meta が公開している [meta/muse-gadget-sdk](https://github.com/meta/muse-gadget-sdk)（Apache-2.0）をもとに、ガジェットが Muse とやりとりするときの決まりをまとめました。読んだのは 2026-12-26 時点の commit `761f983` です。
 
-この SDK で作る Android のガジェットは、Linux 版の参照クライアント（`linux/src/musegadget/`）と同じく、**Wi-Fi で Muse に直接つなぐガジェット**です。この文書はその立場で関わる部分を詳しく書き、Bluetooth だけでつなぐ小型ガジェット向けの部分（`protocols/mgcommands.h`）は最後に概要だけ書きます。
+この SDK で作る Android のガジェットは、Linux の参照クライアント（`linux/src/musegadget/`）と同じく、**Wi-Fi で Muse に直接つなぐガジェット**です。この文書はその立場で関わる部分を詳しく書き、Bluetooth だけでつなぐ小型ガジェット向けの部分（`protocols/mgcommands.h`）は最後に概要だけ書きます。
 
-「必須」と書いたものは、公式の文書が MUST としている決まりです。「Linux 版では」と書いたものは、参照クライアントの作り方で、ほかの作り方も許されます。
+「必須」と書いたものは、公式の文書が MUST としている決まりです。「Linux クライアントでは」と書いたものは、参照クライアントの作り方で、ほかの作り方も許されます。
 
 出典は公式リポジトリの中の場所で書いています。`linux/…` は `linux/src/musegadget/` の下のファイルです。
 
@@ -36,7 +36,7 @@ Muse アプリの「設定 > デバイス」で「コミュニティデバイス
   - かけらの大きさは min(MTU−3, 160) − 3。1メッセージ最大 255 かけら、8192 バイト。50 ms おきに送る。
   - 組み立ては番号順のみ。番号 0 か総数の変化でやり直し。総数 0、順番違い、大きすぎはリセット（linux/ble_framing.py:24-83）。
 - 暗号化前のエラー（`error_encryption_required`、`error_pairing_invalid_hello`、`error_pairing_unavailable`、`error_pairing_decrypt`）は、分割せずにそのまま送る（linux/ble_setup.py:48-53）。
-- 広告（Linux 版）：名前 `MuseGadget` + ランダムな MAC の下 6 桁（大文字、ハイフンなし）、サービス UUID、会社 ID 0xFFFF の製造者データ（フラグ 0x00）（linux/ble_server.py:125-135）。
+- アドバタイズ（Linux クライアント）：名前 `MuseGadget` + ランダムな MAC の下 6 桁（大文字、ハイフンなし）、サービス UUID、会社 ID 0xFFFF の製造者データ（フラグ 0x00）（linux/ble_server.py:125-135）。
 
 ### 2.2 ペアリング（community pairing v5）
 
@@ -47,7 +47,7 @@ Muse アプリの「設定 > デバイス」で「コミュニティデバイス
 - 鍵：salt = SHA-256(mobile_nonce‖device_nonce‖transcript_hash)。HKDF（info `hatch-link ble setup v1`）でセッションの秘密、そこから `mobile->device` と `device->mobile` の2本の鍵。session_id = SHA-256("hatch-link session id v1"‖hash‖ecdh) の先頭 16 バイト（linux/pairing.py:159-184）。
 - 暗号化したメッセージ（`pairing_encrypted`）：AES-GCM。nonce は `向き,0,0,0‖カウンタ（8 バイト、ビッグエンディアン）`、AAD は `label|sid|m2d か d2m|カウンタ`。カウンタは順番どおりでなければ失敗。失敗したらセッションを消し、`error_pairing_decrypt` を送って 0.3 秒後に切る（linux/pairing.py:187-193、342-373）。
 - 確認：最初の暗号メッセージは `{"action":"pairing_client_finished"}` でなければならない。
-  - Linux 版（Wi-Fi ガジェット）は `confirm_app`：アプリ側の確認だけで成立し、`pairing_confirmed` を返す。
+  - Linux クライアント（Wi-Fi ガジェット）は `confirm_app`：アプリ側の確認だけで成立し、`pairing_confirmed` を返す。
   - Bluetooth ガジェットは必ず `confirm_press`：本体のボタンを1回押して成立（protocols/README.md:307-342）。
   - `pairing_confirmed` には、ガジェットが持っていれば `sdk_token` を入れる（protocols/README.md:371-377）。
 - 時間切れ：client_finished まで 60 秒、確認後 120 秒、設定の受け取り 120 秒（受け取り直すたびに延長）（linux/pairing.py:57-59）。
@@ -56,21 +56,21 @@ Muse アプリの「設定 > デバイス」で「コミュニティデバイス
 ### 2.3 `device_info`
 
 - 項目：`type:"device_info"`、`node_id`（`gadget-` + 16進6桁）、`version`、`device_id`（`hatch-link:<mac>`）、`mac`、`model:"hatch_link"`（必ずこの値）、`pairing_protocol:5`、`pairing_auth`、`pairing_auth_epoch`、`pairing_policy`、`build_sha`、`network_ready`（linux/ble_setup.py:225-234）。
-- `wifi`（`"required"`/`"optional"`/`"none"`、ない場合は required）、`mgcommands:1`、`wifi_auth` は、Bluetooth のガジェット用の項目。Linux 版は送らない（protocols/README.md:60-69）。
+- `wifi`（`"required"`/`"optional"`/`"none"`、ない場合は required）、`mgcommands:1`、`wifi_auth` は、Bluetooth のガジェット用の項目。Linux クライアントは送らない（protocols/README.md:60-69）。
 
 ### 2.4 `provision_v2`（トークンなどの受け渡し）
 
-- 必須：`access_token`、`refresh_token`、`token_type:"device"`。Linux 版は `ssid` と `password` も文字列であることを求めるが、すでにネットにつながっている前提なので使わない。足りなければ `error_missing_credentials`（linux/ble_setup.py:273-305）。
+- 必須：`access_token`、`refresh_token`、`token_type:"device"`。Linux クライアントは `ssid` と `password` も文字列であることを求めるが、すでにネットにつながっている前提なので使わない。足りなければ `error_missing_credentials`（linux/ble_setup.py:273-305）。
 - サーバーの指定：`api_url`、`api_url_v2`、`noise_host` は、空か、決められた値（`https://api.muse.ai`、`https://hatch-api.meta.ai`、`hatch.metaaivm.com`）のどれかでなければならない。違えば何も適用せず `error_invalid_host`。API の根元に使うのは `api_url_v2` だけ（既定は api.muse.ai）（linux/server_hosts.py:34-58）。
 - `preferred_vm_id`：1〜64 文字の表示できる ASCII（空白なし）。違う値は黙って無視（linux/ble_setup.py:88-104）。
 - 状態の通知：`wifi_connecting` → `wifi_failed`（同じセッションでやり直せる）か `wifi_connected` → 確認 → `auth_ok`。確認の失敗は `auth_failed` か `error_storage` を送って 0.5 秒後に切る（linux/ble_setup.py:320-345）。
-- Linux 版は保存する前に確かめる：`fetch_vms` が VM を1つ以上返さなければ `auth_failed`（linux/pair.py:105-111）。
+- Linux クライアントは保存する前に確かめる：`fetch_vms` が VM を1つ以上返さなければ `auth_failed`（linux/pair.py:105-111）。
 - `wifi_failed` には理由（`reason`）を付けてよい：`not_found`、`wrong_password`、`unsupported_security`、`no_ip`、`timeout`、`muse_unreachable`。なければ普通の失敗として扱う（protocols/README.md:132-148）。
 - 保存するもの：トークン、`token_type`、username、各 URL、noise_host、`access_token_saved_at`、`sdk_token_hint`（先頭 12 文字、記録には出さない）、`node_id`（同じ書き込みで）、`preferred_vm_id`（linux/pair.py:113-132）。
 
 ### 2.5 やり直し・解除
 
-- Linux 版は、ペアリングがないとき、解除されたとき、読めないときだけセットアップを受け付ける。それ以外は `pair --force` が必要（linux/pair.py:163-170）。
+- Linux クライアントは、ペアリングがないとき、解除されたとき、読めないときだけセットアップを受け付ける。それ以外は `pair --force` が必要（linux/pair.py:163-170）。
 - 新しいペアリングの前に、前の持ち主のファイルを消す（linux/config.py:453-458）。
 - 解除（手元の操作、リンク上の `link.unpaired`/`node.unpaired`、トークンの失効）では、状態フォルダの中を、残すと決めたもの（識別情報、SDK トークン、実行記録、ロック）以外すべて消す。あとから増えたファイルも消える。解除されたペアリングには印を残し、再起動後に使い直さない（linux/config.py:44-53、569-588）。
 - node id は、保存したものを書き換えない。id の記録がないペアリングは使わずにペアリングし直す。読めないときは、読めるまでトークンを送らない（protocols/README.md:239-273）。
@@ -92,7 +92,7 @@ Muse アプリの「設定 > デバイス」で「コミュニティデバイス
 - `GET {root}/fetch_vms`：Bearer、`X-API-Version: 1.0.0`、User-Agent、15 秒で時間切れ。`vm_list[]` の `vm_ws_url`（か `vm_url`）、`vm_auth_token`、`vm_name`、`vm_id`、`default` を読む。本文に `error_title` か `backend_error_code` があれば失敗。休止中などの状態の項目は読んでいない（linux/muse_api.py:202-253）。
 - `POST {root}/vm/wake`：本文 `{"vm_id"}`、10 秒で時間切れ（linux/muse_api.py:299-326）。
 - リダイレクト：同じスキーム・ホスト・ポートの中だけ。GET はどのリダイレクトでも、POST は 307/308 だけ。最大 5 回。`Proxy-Authorization` は外す（linux/muse_api.py:99-149）。
-- TLS：OS の信頼済み証明書を使う。Linux 版は、危険になった2つのルート証明書（emSign ECC G3、Comodo AAA）が信頼されていると起動しない。引退した2つは警告だけ（linux/tls.py:33-55）。
+- TLS：OS の信頼済み証明書を使う。Linux クライアントは、危険になった2つのルート証明書（emSign ECC G3、Comodo AAA）が信頼されていると起動しない。引退した2つは警告だけ（linux/tls.py:33-55）。
 
 ---
 
@@ -119,7 +119,7 @@ Muse アプリの「設定 > デバイス」で「コミュニティデバイス
   - 502/503/504：VM に届かない（休止中）。`POST /vm/wake` を送る。全 VM で 30 秒に1回まで（linux/AGENTS.md:280-302）。
   - VM ごとの待ち：401/403/404 のあとは 10 分。429 か Retry-After 付きの 503 は 30 秒〜1 時間。待ち時間には最大 25 % の揺らぎを足す。
 - Noise：`Noise_XX_25519_AESGCM_SHA256`。プロローグは空。毎回新しい静的鍵を作る。3番目のメッセージは空（Bearer で認証済みのため）。AES-GCM の nonce は 0 が 4 バイト + 64 ビットのカウンタ（linux/noise/noise_xx.py）。
-- Linux 版の選択：handshake は 20 秒、WebSocket の ping は 20 秒おき（20 秒で時間切れ）、受け取るメッセージは 128 KiB まで、テキストのフレームは無視。
+- Linux クライアントの選択：handshake は 20 秒、WebSocket の ping は 20 秒おき（20 秒で時間切れ）、受け取るメッセージは 128 KiB まで、テキストのフレームは無視。
 
 ### 6.2 中の分け方
 
@@ -149,7 +149,7 @@ Muse アプリの「設定 > デバイス」で「コミュニティデバイス
 
 - 名前ごとに `{description, required:{名前:{type, description}}, optional:{…}, timeout_ms?}`。type は string、integer、number、boolean、object、array。
 - Skills の決まり（protocols/README.md:434-482）：名前は小文字の `<分野>.<動作>` で **48 バイトまで**、説明は **300 バイトまで**、`timeout_ms` の既定は 10000。Muse は説明を読むので、何をするか、値の範囲、何を返すかを書く。
-- Linux 版の決まり：`system.`、`file.`、`device.`、`link.` で始まる名前は予約。時間切れは既定 30 秒、最大 600 秒。
+- Linux クライアントの決まり：`system.`、`file.`、`device.`、`link.` で始まる名前は予約。時間切れは既定 30 秒、最大 600 秒。
 - 特権のあるコマンドはないので、安全なものだけを載せる。
 
 ### 7.3 端末の説明（`device.guide`）
@@ -167,11 +167,11 @@ Muse アプリの「設定 > デバイス」で「コミュニティデバイス
 - Muse から：`{"method":"link.invoke","id","command","params","timeout_ms"?}`。
 - ガジェットから：`{"method":"link.result","id", …結果}`。
 - 結果の形は、公式の中で2通りある。
-  - Linux 版：`{"ok":true,"payload":{…}}` か `{"ok":false,"error":"<文字列>"}`（linux/AGENTS.md:544-547）。
+  - Linux クライアント：`{"ok":true,"payload":{…}}` か `{"ok":false,"error":"<文字列>"}`（linux/AGENTS.md:544-547）。
   - Skills の決まり：`error:{code, message}`。code は `unknown_skill`、`invalid_params`、`busy`、`unsupported`、`failed`、`timeout`（protocols/README.md:465-469）。
-- Linux 版の扱い：同時に 4 件まで。`device.guide` は枠の外ですぐ答える。`id` がなければ答えない。例外が出たら `"command failed"` とだけ返し、記録には例外の種類だけ残す。
-- Linux 版の組み込みコマンド：`system.run`、`file.read`、`file.write`、`device.health`。出力は 1 本 96 KB まで。
-- Wi-Fi ガジェットは `device.skills` に `{"v":1,"skills":[…],"manifest":…}` で答える、と Skills の決まりにある（Linux 版は未実装）。
+- Linux クライアントの扱い：同時に 4 件まで。`device.guide` は枠の外ですぐ答える。`id` がなければ答えない。例外が出たら `"command failed"` とだけ返し、記録には例外の種類だけ残す。
+- Linux クライアントの組み込みコマンド：`system.run`、`file.read`、`file.write`、`device.health`。出力は 1 本 96 KB まで。
+- Wi-Fi ガジェットは `device.skills` に `{"v":1,"skills":[…],"manifest":…}` で答える、と Skills の決まりにある（Linux クライアントは未実装）。
 
 ---
 
@@ -182,7 +182,7 @@ Muse アプリの「設定 > デバイス」で「コミュニティデバイス
 
 ---
 
-## 10. 再接続と VM の起こし方（Linux 版）
+## 10. 再接続と VM の起こし方（Linux クライアント）
 
 - 待ち時間は 2 秒から倍々で 60 秒まで。401/403 か拒否のあとは最低 15 秒。
 - **登録してから 30 秒以上続いた**セッションが閉じたら、待ち時間を戻して 1 秒後につなぎ直す。
@@ -194,10 +194,10 @@ Muse アプリの「設定 > デバイス」で「コミュニティデバイス
 ## 11. エラー報告（`link.error_report`）
 
 - 形：`{"method":"link.error_report","report":{schema_version:1, kind:"crash", reason, consecutive_count(1以上), version?(1〜31文字), build_sha?, uptime_seconds?, fault?{address?, return_address?, cause?(1〜47文字), detail?(1〜95文字)}}}`。`id` なし、返事なし、全体で 512 バイト未満（ERROR_REPORT.md:29-54）。
-- Linux 版の reason：`unhandled_exception`、`unclean_exit`。
+- Linux クライアントの reason：`unhandled_exception`、`unclean_exit`。
 - **必須（プライバシー）**：記録の中身、例外のメッセージ、パス、URL、引数や出力、ネットワークのデータ、識別子を入れない。cause と detail は、プログラム自身のソースにある文字列だけ（ERROR_REPORT.md:70-82）。
 - 送り方：落ちた1回につき1回、登録の返事のあと。送れるまで持っておき、新しいものが来たら置き換える。Muse は1台につき1分に1件まで受け付ける。決まりに合わない項目がある報告は、丸ごと捨てられる。
-- Linux 版は `MUSEGADGET_ERROR_REPORT=0` で止められる。
+- Linux クライアントは `MUSEGADGET_ERROR_REPORT=0` で止められる。
 
 ---
 
@@ -205,7 +205,7 @@ Muse アプリの「設定 > デバイス」で「コミュニティデバイス
 
 ### 12.1 始め方
 
-- Linux 版は通話ごとに、登録しない（`register_device=False`）音声用の Noise の通路を開く（app_id `hatch-web`）。
+- Linux クライアントは通話ごとに、登録しない（`register_device=False`）音声用の Noise の通路を開く（app_id `hatch-web`）。
 - 時間切れ：VM の問い合わせ 15 秒、通路の準備 35 秒、通話の準備 35 秒。
 - `POST /voice/realtime?call_id=<uuid4>`、`Content-Type: application/x-ndjson; charset=utf-8`。
 - 1行目：`{"type":"hatch.voice.call.start","call_id","device_id","call_media_type":"audio","proactive_greeting_enabled":false}`、任意で `thread_id`。
@@ -230,12 +230,12 @@ Muse アプリの「設定 > デバイス」で「コミュニティデバイス
 - `hatch.voice.turn_started`/`turn_settled`：会話のターンを追う。`async_handoffs_pending` で「考え中」を表す。
 - 割り込み：`input_audio_buffer.speech_started` か、こちらからの割り込みで、再生を止めて古い返事を捨てる。こちらから割り込むときは `response.cancel {response_id}` を送る（1 秒で諦める）。
 - `hatch.voice.input_suppressed`：今の発話が抑えられた印。
-- 利用者の発話の文字起こし（`conversation.item.input_audio_transcription.completed`）：Linux 版は使わない。ESP32 版は読む。
+- 利用者の発話の文字起こし（`conversation.item.input_audio_transcription.completed`）：Linux クライアントは使わない。ESP32 のファームウェアは読む。
 - 小声の特別扱いはない。声とみなすのは音量（RMS）が max(300, `mic_threshold`) 以上のとき。
 
 ### 12.4 半二重と遅れの補正
 
-- Linux 版の既定は半二重（全二重は選択）。
+- Linux クライアントの既定は半二重（全二重は選択）。
 - 再生中（RMS 300 以上の音が残っている間）は、マイクの音を送らない。再生が終わってからも、出力の遅れ + 0.2 秒 + 入力の遅れの間は止めておく。遅れはそれぞれ 2 秒まで。遅れの値は、音声デバイスが報告するものを使う。
 - 止めている間の音は、あとで送らずに捨てる。
 
@@ -243,7 +243,7 @@ Muse アプリの「設定 > デバイス」で「コミュニティデバイス
 
 - 無音：45 秒（ターンが進んでいる間は止まり、聞こえる再生で延びる）。通話全体：300 秒。
 - ウェイクワードで始めた音声通話は、pre-roll のあと 5 秒間声がなければ `no_speech` で終える。
-- 切る前の秒読みは、Linux 版にはない。
+- 切る前の秒読みは、Linux クライアントにはない。
 - Muse からの終了（`conversation.item.added` の `session_control`、`name:"stop"`）か、送り終えたときは、残りの音を最大 5.2 秒 + 出力の遅れだけ流してから終える。
 
 ### 12.6 終わり方
@@ -251,8 +251,8 @@ Muse アプリの「設定 > デバイス」で「コミュニティデバイス
 - **必須**：どの終わり方でも、`POST /voice/end-call` を送る。`call_id`、`call_started_at`、`call_ended_at`（ISO 形式、ミリ秒まで、終わりは始まりより後）、受け付けられた `thread_id`。
 - 受け取られたとみなすのは、`ok`、`response.ok`、`response.result.ok` がすべて true のとき。後片付けは 10 秒まで。
 - 確認できなかったとき：
-  - Linux 版：後片付けの失敗として扱い、ウェイクワードの待ち受けに戻らない。
-  - ESP32 版：未確認の終了を1つ持ち、つなぎ直したときに同じ本文を送り直す（新しい通話の前、10 秒まで）。10 分の間に 3 回まで。4xx は送り直さない。それでも駄目なら接続を切る。
+  - Linux クライアント：後片付けの失敗として扱い、ウェイクワードの待ち受けに戻らない。
+  - ESP32 のファームウェア：未確認の終了を1つ持ち、つなぎ直したときに同じ本文を送り直す（新しい通話の前、10 秒まで）。10 分の間に 3 回まで。4xx は送り直さない。それでも駄目なら接続を切る。
 
 ---
 
@@ -284,7 +284,7 @@ ESP32、Zephyr、Beken の小型ガジェットは、スマホの Muse アプリ
 - 押して話す、音の形式と再生、映像・UI・静止画の流し込み（UI.md、VIDEO.md）、タッチの戻し
 - トークンの証明（token proof）、回復モード、デバイスセッション（スマホ経由で自分の VM セッションを持つ）、時計、振動、リンクの種類、オフラインのクリップ、古い形のスキル
 - ピクセルのアバター（PIXEL_AVATAR.md）、ミラー（MIRROR.md）
-- セットアップは必ず本体のボタンを1回押して確認する。広告のフラグの bit 1 は「Bluetooth のガジェット」を表す
+- セットアップは必ず本体のボタンを1回押して確認する。アドバタイズのフラグの bit 1 は「Bluetooth のガジェット」を表す
 
 ---
 

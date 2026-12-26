@@ -94,7 +94,7 @@ class CrashReportsTest {
     @Test fun faultCauseIsPrintableAsciiWithinTheLimit() = runBlocking {
         val store = GadgetStateStore(temp.newFolder())
         store.saveNewPairing(pairing)
-        val run = store.crashReports.startRun("boot")
+        val run = store.crashReports.watchRun("boot")
         run.fail(Intentionally_Very_Long_Exception_Name_That_Goes_Past_The_Limit())
         run.close()
         store.crashReports.sendPending {
@@ -113,12 +113,12 @@ class CrashReportsTest {
     @Test fun startedRunClosesNormallyAndHoldsTheLeaseUntilThen() = runBlocking {
         val store = GadgetStateStore(temp.newFolder())
         store.saveNewPairing(pairing)
-        val run = store.crashReports.startRun("boot")
-        assertThrows(IllegalStateException::class.java) { store.crashReports.startRun("boot") }
+        val run = store.crashReports.watchRun("boot")
+        assertThrows(IllegalStateException::class.java) { store.crashReports.watchRun("boot") }
         run.close()
         run.fail(IllegalStateException())
         store.crashReports.sendPending { fail() }
-        store.crashReports.startRun("boot").close()
+        store.crashReports.watchRun("boot").close()
         store.crashReports.sendPending { fail() }
     }
 
@@ -126,12 +126,12 @@ class CrashReportsTest {
         val dir = temp.newFolder()
         val store = GadgetStateStore(dir)
         store.saveNewPairing(pairing)
-        val killed = store.crashReports.startRun("boot")
+        val killed = store.crashReports.watchRun("boot")
         // The process dies here: the lease goes with it, the marker stays.
         killed.javaClass.getDeclaredField("lease").apply { isAccessible = true }
             .let { (it.get(killed) as java.nio.channels.FileLock).release() }
         val next = GadgetStateStore(dir).crashReports
-        next.startRun("boot").use {
+        next.watchRun("boot").use {
             var reason: String? = null
             next.sendPending { reason = it.getJSONObject("report").getString("reason") }
             assertEquals("unclean_exit", reason)
@@ -146,7 +146,7 @@ class CrashReportsTest {
         try {
             Thread.setDefaultUncaughtExceptionHandler { _, e -> passed = e }
             store.crashReports.installUncaughtHandler()
-            store.crashReports.startRun("boot")
+            store.crashReports.watchRun("boot")
             val error = IllegalStateException("private")
             Thread { throw error }.apply { start(); join() }
             assertSame(error, passed)

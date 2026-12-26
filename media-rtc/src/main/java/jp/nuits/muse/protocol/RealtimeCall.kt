@@ -30,7 +30,7 @@ interface VoicePcmSink {
     /** Playback latency in ms after queuedBytes stops counting audio; capped at MAX_DEVICE_LATENCY_MS. */
     val outputLatencyMs: Long get() = 0L
     /** Enqueues 24 kHz mono PCM16LE bytes and returns total bytes currently queued. */
-    fun writePcm(pcm: ByteArray): Int
+    fun write(pcm: ByteArray): Int
     /** Immediately stops and discards queued audio, returning discarded byte count. */
-    fun flushPcm(): Int
+    fun flush(): Int
 }

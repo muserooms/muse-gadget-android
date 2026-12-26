@@ -33,7 +33,7 @@ object MuseWakeWordNative {
 
 interface WakeDetector {
     fun reset()
-    fun feed24k(pcm24k: ShortArray, frames: Int = pcm24k.size): Boolean
+    fun feed(pcm24k: ShortArray, frames: Int = pcm24k.size): Boolean
 }
 
 class WakeWordDetector(
@@ -49,7 +49,7 @@ class WakeWordDetector(
         }
     }
 
-    override fun feed24k(pcm24k: ShortArray, frames: Int): Boolean {
+    override fun feed(pcm24k: ShortArray, frames: Int): Boolean {
         synchronized(lock) {
             check(handle != 0L) { "WakeWordDetector is closed" }
             require(frames in 0..pcm24k.size) { "Invalid PCM sample count" }
@@ -90,7 +90,7 @@ class WakeWordDetector(
                     reset()
                     for (start in audio.indices step step) {
                         val frame = audio.copyOfRange(start, minOf(start + step, audio.size))
-                        check(!feed24k(frame)) { "Wake signal detected on self-test tones" }
+                        check(!feed(frame)) { "Wake signal detected on self-test tones" }
                     }
                 }
             } finally {

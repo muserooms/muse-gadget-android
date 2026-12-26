@@ -1,10 +1,10 @@
 package jp.nuits.muse.protocol
 
-import jp.nuits.muse.protocol.RealtimeVoiceCall.Companion.FRAME_BYTES
-import jp.nuits.muse.protocol.RealtimeVoiceCall.Companion.FRAME_MS
-import jp.nuits.muse.protocol.RealtimeVoiceCall.Companion.MAX_PLAYBACK_BYTES
-import jp.nuits.muse.protocol.RealtimeVoiceCall.Companion.SETTLE_MS
-import jp.nuits.muse.protocol.RealtimeVoiceCall.Companion.pcmRms
+import jp.nuits.muse.protocol.VoiceCall.Companion.FRAME_BYTES
+import jp.nuits.muse.protocol.VoiceCall.Companion.FRAME_MS
+import jp.nuits.muse.protocol.VoiceCall.Companion.MAX_PLAYBACK_BYTES
+import jp.nuits.muse.protocol.VoiceCall.Companion.SETTLE_MS
+import jp.nuits.muse.protocol.VoiceCall.Companion.pcmRms
 import kotlinx.coroutines.delay
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -226,7 +226,7 @@ internal class VoicePlayback(
         playingUntil = flushedPlayingUntil
         outputUntil = 0
         waited = 0
-        val discarded = runCatching { sink.flushPcm() }
+        val discarded = runCatching { sink.flush() }
         if (failure == null) failure = discarded.exceptionOrNull()
         trimOutput(discarded.getOrDefault(0))
         val ids = (remaining.map { it.second } + queued).distinct()
@@ -252,7 +252,7 @@ internal class VoicePlayback(
             }
         }
         waited = 0
-        val pending = sink.writePcm(next.pcm).coerceAtLeast(0)
+        val pending = sink.write(next.pcm).coerceAtLeast(0)
         queue.removeFirst()
         queuedBytes -= next.pcm.size
         remaining.addLast(next.pcm.size to next.id)

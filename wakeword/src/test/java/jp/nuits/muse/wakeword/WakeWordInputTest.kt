@@ -9,7 +9,7 @@ class WakeWordInputTest {
         var resets = 0
         var count = 0
         override fun reset() { resets++; count = 0 }
-        override fun feed24k(pcm24k: ShortArray, frames: Int): Boolean {
+        override fun feed(pcm24k: ShortArray, frames: Int): Boolean {
             assertEquals(pcm24k.size, frames)
             count++
             return count == fireAt
@@ -98,7 +98,7 @@ class WakeWordInputTest {
     @Test fun detectorFailureDuringAdmissionNeverStartsCall() = runBlocking {
         val broken = object : WakeDetector {
             override fun reset() {}
-            override fun feed24k(pcm24k: ShortArray, frames: Int): Boolean = error("detector unavailable")
+            override fun feed(pcm24k: ShortArray, frames: Int): Boolean = error("detector unavailable")
         }
         val failure = runCatching { broken.listenForCalls({ ByteArray(2) }, true) { error("admitted") } }.exceptionOrNull()
         assertEquals("detector unavailable", failure?.message)

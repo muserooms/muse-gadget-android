@@ -1,6 +1,6 @@
 # v0.1.0 からの移行
 
-このブランチの API と既定値を記載する。取得するタグはこの fork のタグ（例：`v0.3.0-echo.1`）で、使用する全モジュールを同じ版にそろえる。fork で足した API は [fork-changes.md](fork-changes.md) を参照。
+このブランチの API と既定値を記載する。取得するタグはこの repo のタグ（例：`v0.4.0`）で、使用する全モジュールを同じバージョンにそろえる。fork で足した API は [fork-changes.md](fork-changes.md) を参照。v0.4.0 でクラスとメソッドの名前を公式に合わせて変えた。前の名前との対応は [fork-changes.md の「名前を公式に合わせた」](fork-changes.md#名前を公式に合わせた) を参照。
 
 ## サイドチャットで通話する
 
@@ -10,7 +10,7 @@
 import jp.nuits.muse.audio.AndroidMic24kCapture
 import jp.nuits.muse.audio.AndroidPcm24kTrack
 import jp.nuits.muse.protocol.GadgetStateStore
-import jp.nuits.muse.protocol.RealtimeVoiceCall
+import jp.nuits.muse.protocol.VoiceCall
 import jp.nuits.muse.protocol.withCallSession
 
 // アプリで録音の許可を取得してから呼ぶ。
@@ -18,7 +18,7 @@ suspend fun talk(store: GadgetStateStore, vmId: String, threadId: String?): Stri
     store.withCallSession(vmId) { link ->
         AndroidMic24kCapture().use { mic ->
             AndroidPcm24kTrack().use { speaker ->
-                val call = RealtimeVoiceCall(
+                val call = VoiceCall(
                     session = link,
                     deviceId = link.device.nodeId,
                     threadId = threadId,
@@ -32,7 +32,7 @@ suspend fun talk(store: GadgetStateStore, vmId: String, threadId: String?): Stri
 
 - `withCallSession` は現在のペアリングを読み直し、VM が1件だけ一致した場合に通話用の接続を開く。通常のデバイス登録は行わない。通話用の `appId` は既定で `hatch-web`。指定する数値は正の符号付き64ビット整数の10進表記とする。
 - 音声は指定先と準備応答の `thread_id` が一致してから `VoiceCallEvent.Ready` を通知する。未指定なら相手が割り当てた `thread_id` を `call.threadId` と終了本文に反映する。指定先が異なる場合は失敗し、別チャットへ発信しない。
-- 映像は `RealtimeVideoCall(session = link, deviceId = link.device.nodeId, videoSink = decoder, threadId = threadId)` を使う。JOIN の内部、HTTP の本文、終了要求に同じ指定を使う。表示には `AndroidH264SurfaceDecoder`、Annex B 保存には `VideoStream`、同時出力には `VideoOutputs` を使う。保存完了と `error`、`dropped` を確認し、デコーダーやファイルはアプリで解放する。
+- 映像は `VideoCall(session = link, deviceId = link.device.nodeId, videoSink = decoder, threadId = threadId)` を使う。JOIN の内部、HTTP の本文、終了要求に同じ指定を使う。表示には `AndroidH264SurfaceDecoder`、Annex B 保存には `VideoStream`、同時出力には `VideoOutputs` を使う。保存完了と `error`、`dropped` を確認し、デコーダーやファイルはアプリで解放する。
 
 ## 入力と既定値
 
@@ -40,7 +40,7 @@ suspend fun talk(store: GadgetStateStore, vmId: String, threadId: String?): Stri
 |---|---|
 | 画面と無音終了 | 音声の `screen` は既定で false。画面付き端末は true を明示する。アプリ独自の短いカウントダウンには `silenceTimer` を渡す。 |
 | 期限 | 無音45秒、全体300秒、準備35秒、終了10秒。映像通話はメディア未着10秒。引数名は順に `idleTimeoutSec`、`overallTimeoutSec`、`readyTimeoutSec`、`cleanupTimeoutSec`、`mediaTimeoutSec`。 |
-| PCM 入力 | 24 kHz モノラル PCM16LE。自作のマイクは `VoicePcmSource.realtime = true` を明示する。保留中のライブ音声を捨て、有限入力では待機する。入力をキューで渡す場合は残量ゼロも `backlogBytes()` で報告する。 `null` はキューなしを表す。入出力の遅延は `VoicePcmSource.inputLatencyMs` / `VoicePcmSink.outputLatencyMs`（最大 2000 ms）で報告し、半二重の抑止と通話終了時の再生待ちに反映される。`AndroidPcm24kTrack` と `AndroidMic24kCapture` は `AudioTimestamp` から測って報告する（測れないあいだは 0）。固定の値は `AndroidPcm24kTrack(fixedOutputLatencyMs = ...)` / `AndroidMic24kCapture(fixedInputLatencyMs = ...)` で渡す（v0.3.0-echo.1 で引数名が変わった）。 |
+| PCM 入力 | 24 kHz モノラル PCM16LE。自作のマイクは `VoicePcmSource.realtime = true` を明示する。保留中のライブ音声を捨て、有限入力では待機する。入力をキューで渡す場合は残量ゼロも `backlogBytes()` で報告する。 `null` はキューなしを表す。入出力の遅延は `VoicePcmSource.inputLatencyMs` / `VoicePcmSink.outputLatencyMs`（最大 2000 ms）で報告し、半二重の抑止と通話終了時の再生待ちに反映される。`AndroidPcm24kTrack` と `AndroidMic24kCapture` は `AudioTimestamp` から測って報告する（測れないあいだは 0）。固定の値は `AndroidPcm24kTrack(fixedOutputLatencyMs = ...)` / `AndroidMic24kCapture(fixedInputLatencyMs = ...)` で渡す（v0.4.0 で引数名が変わった）。 |
 | ペアリング状態 | `GadgetStateStore.pairingState()` で `GONE` / `VALID` / `INVALID` / `UNCLEAR` / `REJECTED` を区別できる。Muse 側で削除・失効されたペアリングは `reject()` により `rejected.json` へ記録され、再起動後も再接続しない。`LinkSession` の `onUnpaired` で解除通知直後に処理できる。 |
 | マイク | 既定は半二重。ヘッドホン等で全二重を使う場合は `halfDuplex = false`。 `micThreshold` は 0〜32767、0 で無効。閾値を設定した場合、送信した発話の収録時点から400ミリ秒は小声も通す。保留などで送信前に破棄した発話はこの期間を延ばさない。音声の `collectMicStats = true` で `micStats` を参照できる。 |
 | WAV 入力 | `WavAudio` は `data` の長さが `0xffffffff` または `0x7fffffff` の場合、入力の終端まで読み取る。このとき最後のサンプルが1バイトしかない場合や、長さが確定している入力で必要なサンプルが不足する場合、`nextFrame()` が `IllegalArgumentException` を送出する。通話中の読み取りエラーも扱う。 |
@@ -54,7 +54,7 @@ suspend fun talk(store: GadgetStateStore, vmId: String, threadId: String?): Stri
 
 ## 終了と接続の扱い
 
-- 音声通話と映像通話の共通操作は `RealtimeCall` で扱える。`RealtimeVideoCall.bargeIn()` は音声通話と同じ suspend 関数になった。従来の同期呼び出しは通話に紐づくコルーチン内へ移す。映像固有の `requestKeyframe()` は引き続き `RealtimeVideoCall` で呼び出す。
+- 音声通話と映像通話の共通操作は `RealtimeCall` で扱える。`VideoCall.bargeIn()` は音声通話と同じ suspend 関数になった。従来の同期呼び出しは通話に紐づくコルーチン内へ移す。映像固有の `requestKeyframe()` は引き続き `VideoCall` で呼び出す。
 - 通話インスタンスは1回限り。利用者が終了を選んだら `requestHangup()` を呼ぶ。`run` の戻り値は終了理由。準備失敗や終了未確認は例外になる。外側からキャンセルされたらキャンセルを伝播させる。
 - `admissionSent` は開始要求の送信を試みたことを表す。準備通知を受け取れなかった場合も新しい通話を自動で発信しない。`endCallAcknowledged` と音声の `mediaDrainIncomplete` は別に確認する。処理中の例外に加えて終了も失敗した場合は、元の例外が送出され、`cleanupError` に終了失敗が残る。
 - `onRemoteCleanupFailed` で受け取った終了本文を再送する場合は、同じ所有者と同じ VM にだけ、元のバイト列を変更せずに送る。`LinkSession.sendEndCall(body, timeoutMs)` の戻り値が `EndCallResult.ACKNOWLEDGED` のときだけ終了が確認できたと判断する。`REJECTED` は HTTP 4xx、`UNCONFIRMED` はそれ以外の確認できない応答を示す。通信失敗やキャンセルは例外として伝わる。本文や認証情報はログに残さない。

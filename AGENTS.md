@@ -1,0 +1,55 @@
+# AGENTS.md
+
+Rules for anyone (people or coding agents) changing this repository.
+
+## What this is
+
+A Kotlin library for Android Muse gadgets, implementing Meta's Muse Gadget SDK protocol
+(https://github.com/meta/muse-gadget-sdk). It is a fork of nuitsjp/muse-gadget-android.
+
+- `main` is the working branch. `upstream` mirrors nuitsjp's `main`; never commit to it.
+- The official Linux client (`linux/src/musegadget/`) is the reference for behaviour and names.
+
+## Matching the official SDK
+
+- Behaviour follows the official documents (`protocols/`) and the Linux client. When this library
+  differs, record the difference and the reason in `docs/ja/conformance.md`.
+- Names follow the Linux client, written the Kotlin way: `voice_call.VoiceCall` becomes `VoiceCall`,
+  `retry_after_s` becomes `retryAfterSeconds`. Exceptions end in `Exception`, not `Error`. Keep the
+  official name unless it would clash or mislead on Android (`GadgetService`, not `Service`), and list
+  each exception in `docs/ja/conformance.md`.
+- Additions the official client lacks are fine when an app needs them. The default must stay the
+  official behaviour; put the choice in `ServicePolicy` or a parameter, and list it in
+  `docs/ja/fork-changes.md`.
+- Crash reports stay off unless the app turns them on.
+
+## Documents
+
+- `README.md` is English. Every other document is Japanese and lives in `docs/ja/`, with
+  `docs/ja/README.md` as the Japanese README.
+- Write Japanese plainly, for people: short sentences, who does what. Say "バージョン", not "版", and "アドバタイズ" for BLE advertising, not "広告".
+- When a public API or a default changes, update `docs/ja/guide.md`, `docs/ja/migration.md` and
+  `docs/ja/fork-changes.md` in the same change.
+
+## Code and commits
+
+- Code, comments, KDoc and commit messages are in English.
+- Add or update unit tests with each change. Tests that need a temporary folder delete it at the end.
+- Run before committing:
+
+  ```sh
+  ./gradlew test
+  ```
+
+## Releases
+
+- A release is a tag `vX.Y.Z` on `main` (no suffix). JitPack builds it as
+  `com.github.ttsuru.muse-gadget-android:<module>:vX.Y.Z`.
+- After pushing a tag, check `https://jitpack.io/api/builds/com.github.ttsuru/muse-gadget-android/<tag>`
+  reports `ok` before an app moves to it.
+
+## Public repository
+
+This repository is public. Never commit tokens (`mgst_…`, access or refresh tokens), Wi-Fi names or
+passwords, device serial numbers, local IP addresses, or e-mail addresses. Use synthetic values in tests.
+Check the diff for these before every commit.

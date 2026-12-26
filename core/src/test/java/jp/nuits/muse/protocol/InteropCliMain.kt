@@ -76,9 +76,9 @@ private class Interop {
                         while (true) {
                             val frame = wav.nextFrame() ?: break
                             sizes.add(frame.size)
-                            wav.writePcm(frame)
+                            wav.write(frame)
                         }
-                        wav.flushPcm()
+                        wav.flush()
                     }
                     result("output" to out.readBytes().b64(), "sizes" to sizes)
                 } catch (_: IllegalArgumentException) {
@@ -210,18 +210,18 @@ private class Interop {
                     current = row.getLong(0) * 1000
                     gate.request(row.getString(1), row.getString(2)) {
                         sent.add(i)
-                        WakeVmAnswer(row.getInt(3), (row.opt(4) as? Number)?.toDouble())
+                        WakeAnswer(row.getInt(3), (row.opt(4) as? Number)?.toDouble())
                     }
                 }
                 val policy = p.getJSONArray("policy")
-                val backoff = ReconnectDelay()
+                val backoff = Backoff()
                 val delays = mutableListOf<Long>()
                 for (index in 0 until policy.length()) {
                     when (policy.getString(index)) {
                         "reset" -> { backoff.reset(); continue }
                         "auth" -> backoff.floor = 15_000
                     }
-                    delays.add(backoff.take())
+                    delays.add(backoff.nextDelay())
                 }
                 result("apps" to values, "sent" to sent, "delays" to delays)
             }
@@ -244,8 +244,8 @@ private class Interop {
             }
             "resample" -> {
                 val pcm = p.bytes("pcm")
-                val down = Pcm48To24Downsampler()
-                val up = Pcm24To48Upsampler()
+                val down = Pcm48To24()
+                val up = Pcm24To48()
                 val first = pcm.copyOfRange(0, 246)
                 val rest = pcm.copyOfRange(first.size, pcm.size)
                 result("down" to (down.feed(first) + down.feed(rest)).b64(),
@@ -266,7 +266,7 @@ private class Interop {
                     flushes.add(listOf(fp, fw))
                 }
                 result(
-                    "rate" to RealtimeVoiceCall.SAMPLE_RATE,
+                    "rate" to VoiceCall.SAMPLE_RATE,
                     "words" to words,
                     "audio" to audio,
                     "flushes" to flushes,

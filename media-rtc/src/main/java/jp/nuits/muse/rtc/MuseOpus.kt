@@ -89,7 +89,7 @@ class MuseOpusDecoder : Closeable {
 }
 
 /** 24 kHz -> 48 kHz linear interpolation upsampler matching muse-gadget-sdk voice_audio.py. */
-class Pcm24To48Upsampler {
+class Pcm24To48 {
     private var prevSample: Int = 0
 
     fun feed(pcm24kLe: ByteArray): ByteArray {
@@ -112,7 +112,7 @@ class Pcm24To48Upsampler {
 }
 
 /** 48 kHz -> 24 kHz Hann-windowed low-pass FIR decimator matching muse-gadget-sdk voice_audio.py. */
-class Pcm48To24Downsampler {
+class Pcm48To24 {
     companion object {
         private val TAPS: DoubleArray = run {
             val count = 64

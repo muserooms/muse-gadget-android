@@ -118,7 +118,7 @@ class CrashReports internal constructor(private val store: GadgetStateStore) {
     }
 
     /** Starts a [Run]. Pass Android's boot count if boot_id cannot be read. Fails if a run is already active. */
-    fun startRun(bootId: String? = defaultBootId()): Run {
+    fun watchRun(bootId: String? = defaultBootId()): Run {
         // An unfinished marker belongs to a dead process only if no service still holds this file.
         val handle = RandomAccessFile(File(store.dir, ".report.lock"), "rw")
         val lease: FileLock? = try {
@@ -140,7 +140,7 @@ class CrashReports internal constructor(private val store: GadgetStateStore) {
 
     /**
      * Records an uncaught exception as the active run's fault, then hands it to the handler that was
-     * installed before. Call once, after [startRun]; without an active run it only passes the exception on.
+     * installed before. Call once, after [watchRun]; without an active run it only passes the exception on.
      */
     fun installUncaughtHandler() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
@@ -155,7 +155,7 @@ class CrashReports internal constructor(private val store: GadgetStateStore) {
         bootId: String? = defaultBootId(),
         block: suspend () -> T,
     ): T {
-        val tracked = startRun(bootId)
+        val tracked = watchRun(bootId)
         var fault: Exception? = null
         try {
             return block()

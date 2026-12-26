@@ -9,13 +9,13 @@ import android.media.AudioTrack
 import android.media.MediaRecorder
 import jp.nuits.muse.protocol.CheckStatus
 import jp.nuits.muse.protocol.DeviceCheck
-import jp.nuits.muse.protocol.RealtimeVoiceCall
+import jp.nuits.muse.protocol.VoiceCall
 import jp.nuits.muse.rtc.MuseOpusDecoder
 import jp.nuits.muse.rtc.MuseOpusEncoder
 import jp.nuits.muse.protocol.VoicePcmSink
 import jp.nuits.muse.protocol.VoicePcmSource
-import jp.nuits.muse.rtc.Pcm24To48Upsampler
-import jp.nuits.muse.rtc.Pcm48To24Downsampler
+import jp.nuits.muse.rtc.Pcm24To48
+import jp.nuits.muse.rtc.Pcm48To24
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -40,7 +40,7 @@ fun checkAudio(deviceRate: Int = 24000): List<DeviceCheck> {
     )
 }
 
-private const val FRAME = RealtimeVoiceCall.FRAME_BYTES
+private const val FRAME = VoiceCall.FRAME_BYTES
 private const val QUEUE = FRAME * 8
 
 /**
@@ -57,7 +57,7 @@ internal class LatencyMeter(private val fallbackMs: Long, private val everyMs: L
         if (lastReadNanos == Long.MIN_VALUE || now - lastReadNanos >= everyMs * 1_000_000) {
             lastReadNanos = now
             runCatching(read).getOrNull()?.let {
-                measured = it.coerceIn(0L, RealtimeVoiceCall.MAX_DEVICE_LATENCY_MS)
+                measured = it.coerceIn(0L, VoiceCall.MAX_DEVICE_LATENCY_MS)
             }
         }
         return measured ?: fallbackMs
@@ -83,7 +83,7 @@ class AndroidPcm24kTrack(
     init {
         require(deviceRate == 24000 || deviceRate == 48000)
         require(queueFrames in 8..125)
-        require(fixedOutputLatencyMs == null || fixedOutputLatencyMs in 0L..RealtimeVoiceCall.MAX_DEVICE_LATENCY_MS)
+        require(fixedOutputLatencyMs == null || fixedOutputLatencyMs in 0L..VoiceCall.MAX_DEVICE_LATENCY_MS)
     }
     private val latency = LatencyMeter(fallbackMs = 0L)
     private val stamp = AudioTimestamp()
@@ -102,7 +102,7 @@ class AndroidPcm24kTrack(
         return LatencyMeter.framesMs(head, heard, deviceRate).takeIf { it >= 0 }
     }
     private val ratio = deviceRate / 24000
-    private var upsampler = Pcm24To48Upsampler()
+    private var upsampler = Pcm24To48()
     private var released = false
     override val queueCapacityBytes = FRAME * queueFrames
     private val minBuf = AudioTrack.getMinBufferSize(deviceRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
@@ -131,7 +131,7 @@ class AndroidPcm24kTrack(
         }
 
     @Synchronized
-    override fun writePcm(pcm: ByteArray): Int {
+    override fun write(pcm: ByteArray): Int {
         require(pcm.size in 2..FRAME && pcm.size % 2 == 0)
         if (queuedBytes + pcm.size > queueCapacityBytes) throw IOException("Audio playback queue full")
         val bytes = if (ratio == 2) upsampler.feed(pcm) else pcm
@@ -142,7 +142,7 @@ class AndroidPcm24kTrack(
     }
 
     @Synchronized
-    override fun flushPcm(): Int {
+    override fun flush(): Int {
         if (released) return 0
         val discarded = queuedBytes
         track.pause()
@@ -150,7 +150,7 @@ class AndroidPcm24kTrack(
         written = 0
         lastHead = 0
         headWrap = 0
-        upsampler = Pcm24To48Upsampler()
+        upsampler = Pcm24To48()
         track.play()
         return discarded
     }
@@ -181,7 +181,7 @@ class AndroidMic24kCapture(
 ) : VoicePcmSource, java.io.Closeable {
     init {
         require(deviceRate == 24000 || deviceRate == 48000)
-        require(fixedInputLatencyMs == null || fixedInputLatencyMs in 0L..RealtimeVoiceCall.MAX_DEVICE_LATENCY_MS)
+        require(fixedInputLatencyMs == null || fixedInputLatencyMs in 0L..VoiceCall.MAX_DEVICE_LATENCY_MS)
     }
     private val latency = LatencyMeter(fallbackMs = 0L)
     private val stamp = AudioTimestamp()
@@ -199,7 +199,7 @@ class AndroidMic24kCapture(
     }
     override val realtime = true
     private val ratio = deviceRate / 24000
-    private val decimator = if (ratio == 2) Pcm48To24Downsampler() else null
+    private val decimator = if (ratio == 2) Pcm48To24() else null
     private val minBuf = AudioRecord.getMinBufferSize(deviceRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
     @SuppressLint("MissingPermission")
     private val record = AudioRecord(

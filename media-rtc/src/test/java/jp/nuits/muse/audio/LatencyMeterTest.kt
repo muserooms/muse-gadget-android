@@ -1,6 +1,6 @@
 package jp.nuits.muse.audio
 
-import jp.nuits.muse.protocol.RealtimeVoiceCall
+import jp.nuits.muse.protocol.VoiceCall
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -15,7 +15,7 @@ class LatencyMeterTest {
 
     @Test fun clampsToTheDeviceLatencyCap() {
         val meter = LatencyMeter(fallbackMs = 0L, everyMs = 0L)
-        assertEquals(RealtimeVoiceCall.MAX_DEVICE_LATENCY_MS, meter.value { 99_999L })
+        assertEquals(VoiceCall.MAX_DEVICE_LATENCY_MS, meter.value { 99_999L })
         assertEquals(0L, meter.value { -5L })
     }
 

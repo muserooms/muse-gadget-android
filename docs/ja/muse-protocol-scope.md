@@ -20,15 +20,15 @@
 
 ## Linux の操作と Android の対応
 
-公開 API と既定値の変更は[移行手順](migration.md)も更新する。試験ファイルと Android 側の実装・試験の対応は [FEATURES](../tools/interop/contracts.py) の同じ行で管理する。ひとつの行は同じ機能を扱う複数のファイルを含み、Linux で実施する全テストが Android でも同名で動くという意味は持たない。
+公開 API と既定値の変更は[移行手順](migration.md)も更新する。試験ファイルと Android 側の実装・試験の対応は [FEATURES](../../tools/interop/contracts.py) の同じ行で管理する。ひとつの行は同じ機能を扱う複数のファイルを含み、Linux で実施する全テストが Android でも同名で動くという意味は持たない。
 
 | 操作・オプション | Android で利用する機能と相違点 |
 |---|---|
-| `pair`、`--timeout`、`--force`、`info`、`unpair` | `AndroidBlePairingServer.start`、`GadgetStateStore.loadOrCreateIdentity`、`loadPairing`、`unpairIfOwner`。広告・権限・名前の復元は Android の制約を受ける。 |
+| `pair`、`--timeout`、`--force`、`info`、`unpair` | `AndroidBlePairingServer.start`、`GadgetStateStore.loadOrCreateIdentity`、`loadPairing`、`unpairIfOwner`。アドバタイズ・権限・名前の復元は Android の制約を受ける。 |
 | `run`、`--run-as`、`--verbose` | `GadgetService` と登録した `Command`。実行権限はアプリの UID。プロセスのユーザー変更や Linux サービス起動は行わない。状態は `ServiceEvent` で受け取る。 |
 | `doctor` | `checkCredentials`、`diagnose`、`checkAudio`、`WakeWordDetector.selfCheck`。OS のサービスマネージャーの代わりにアプリでサービスの稼働を確認する。 |
 | `chat`、`send-user-msg`、`--session-id`、`--wait`、`--image` | `subscribeChat`、`LiveUsers`、`LiveReplies`、`MuseTurn`、`sendAndWait`。端末の編集・描画・履歴スクロールは利用アプリで実装する。 |
-| `voice-call`、`--vm-id`、`--app-id`、`--thread-id` | `withCallSession`、`RealtimeVoiceCall`、`RealtimeVideoCall`。VM は完全一致で選ぶ。 |
+| `voice-call`、`--vm-id`、`--app-id`、`--thread-id` | `withCallSession`、`VoiceCall`、`VideoCall`。VM は完全一致で選ぶ。 |
 | `--live`、`--in-wav`、`--out-wav`、`--full-duplex`、`--mic-threshold`、`--mic-stats`、`--idle-timeout`、`--overall-timeout` | `AndroidMic24kCapture`、`AndroidPcm24kTrack`、`WavAudio`、各通話の引数。閾値の統計は音声通話で取得する。 |
 | `--wake-word`、`--wake-model`、`--wake-sensitivity`、`--wake-timeout` | `WakeWordDetector`、`listenForCalls`。起動語を使わない場合は検出器を起動しない。 |
 | `--video-out`、`--video-player` | `VideoStream`、`VideoOutputs`、`AndroidH264SurfaceDecoder`。外部プレイヤーの生成・回収は行わない。 |
@@ -104,7 +104,7 @@ uv run --frozen --project tools/interop python scripts/build_wakeword.py --commi
 ```
 
 上記のバージョンは例。別の Android プロジェクトでこのディレクトリだけから対象グループを解決し、R8 を有効にした APK を作る。
-`media-rtc` が同じ版の `core` を解決し、APK に両 ABI の JNI と各モジュールのライセンスが入ることを確認する。
+`media-rtc` が同じバージョンの `core` を解決し、APK に両 ABI の JNI と各モジュールのライセンスが入ることを確認する。
 特に `wakeword` には推論ランタイムに加え、前処理で使う Kiss FFT の表示も必要になる。
 
 APK を `armeabi-v7a` と `arm64-v8a` でそれぞれ起動し、実際に選択された ABI を確認する。
@@ -112,8 +112,8 @@ APK を `armeabi-v7a` と `arm64-v8a` でそれぞれ起動し、実際に選択
 無音入力でのウェイクワード推論、Opus の符号化と復号、MP3 再生、チャットの表示文抽出を試す。
 検証アプリが録音権限を宣言しない場合、APK に `RECORD_AUDIO` が含まれないことも確認する。
 MP3 は再生中の重複要求、制限時間での停止、準備中と再生中の `close()`、終了後の再生拒否を確認する。
-BLE は広告開始の通知、停止時と Bluetooth を無効にしてから停止した場合の再有効化後の名前を確認する。
-[エミュレーターの BLE 対応](https://developer.android.com/studio/run/emulator-networking)は API 31 以降。2 台で確認する場合は、受信側でサービス UUID とメーカー情報を照合し、GATT 通知から `get_device_info` の応答を復元する。送信側の初期名が空白なら広告に端末名が含まれないことも確認する。
+BLE はアドバタイズ開始の通知、停止時と Bluetooth を無効にしてから停止した場合の再有効化後の名前を確認する。
+[エミュレーターの BLE 対応](https://developer.android.com/studio/run/emulator-networking)は API 31 以降。2 台で確認する場合は、受信側でサービス UUID とメーカー情報を照合し、GATT 通知から `get_device_info` の応答を復元する。送信側の初期名が空白ならアドバタイズに端末名が含まれないことも確認する。
 H.264 は 3 バイトと 4 バイトの開始コードを含む Annex B の映像を Surface に渡し、復号されたフレーム数を確認する。
 実機の BLE 通知、録音、検出精度や実際の VM への接続は合成データの試験では確認できない。
 

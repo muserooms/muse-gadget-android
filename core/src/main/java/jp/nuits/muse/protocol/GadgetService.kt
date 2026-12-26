@@ -56,7 +56,7 @@ class ServiceConnection internal constructor(
  * @param wakeUnreachableVm wake a VM that does not answer (HTTP 502-504) with `POST /vm/wake`. False lets
  *   it rest: the service only looks again, from [restingPollMs] doubling to [restingPollMaxMs].
  * @param skipSuspendedVm do not connect to a VM that fetch_vms lists as `vm_state: SUSPENDED`; look again
- *   on the resting schedule instead. The official clients do not read that field.
+ *   on the resting schedule instead. The server sends it (RUNNING seen); the official docs and clients do not mention it.
  * @param isNetworkAvailable while false, the service makes no requests and looks again after [offlinePollMs]
  *   (or at [GadgetService.retryNow]).
  */
@@ -87,10 +87,10 @@ internal open class ServiceIO {
     open suspend fun serve(link: LinkSession, stop: CompletableDeferred<Unit>) = link.run(stop)
 }
 
-internal class ReconnectDelay(private val first: Long = 2000L, private val max: Long = 60_000L) {
+internal class Backoff(private val first: Long = 2000L, private val max: Long = 60_000L) {
     private var next = first
     var floor = 0L
-    fun take(): Long = maxOf(floor, next).also { next = minOf(max, next * 2) }
+    fun nextDelay(): Long = maxOf(floor, next).also { next = minOf(max, next * 2) }
     fun reset() { next = first; floor = 0L }
 }
 
@@ -210,8 +210,8 @@ class GadgetService(
     }
 
     private suspend fun keepConnected() = coroutineScope {
-        val backoff = ReconnectDelay()
-        val resting = ReconnectDelay(policy.restingPollMs, policy.restingPollMaxMs)
+        val backoff = Backoff()
+        val resting = Backoff(policy.restingPollMs, policy.restingPollMaxMs)
         var tokenRejected = false
         var owner: String? = null
         try {
@@ -282,7 +282,7 @@ class GadgetService(
                         if (store.loadPairing() == fresh) waitForRetry(300_000, owner, WaitReason.TOKEN)
                     } else if (tokenRejected) {
                         backoff.floor = 15_000
-                        waitForRetry(backoff.take(), owner)
+                        waitForRetry(backoff.nextDelay(), owner)
                     }
                     tokenRejected = true
                     continue
@@ -291,12 +291,12 @@ class GadgetService(
                 val vm = MuseApi.selectVm(vms, fresh.preferredVmId)
                 val id = vm?.let(MuseApi::vmSessionId)
                 if (vm == null || id.isNullOrEmpty()) {
-                    waitForRetry(backoff.take(), owner, WaitReason.NO_VM)
+                    waitForRetry(backoff.nextDelay(), owner, WaitReason.NO_VM)
                     continue
                 }
                 onEvent(ServiceEvent.VmChosen(id, vm.suspended))
                 if (vm.suspended && policy.skipSuspendedVm) {
-                    waitForRetry(resting.take(), owner, WaitReason.VM_RESTING)
+                    waitForRetry(resting.nextDelay(), owner, WaitReason.VM_RESTING)
                     continue
                 }
                 val (outcome, healthy, registered) = connect(fresh, vm, id)
@@ -317,14 +317,14 @@ class GadgetService(
                     }
                     LinkOutcome.AUTH_REJECTED, LinkOutcome.FORBIDDEN -> backoff.floor = 15_000
                     LinkOutcome.UNREACHABLE -> if (!policy.wakeUnreachableVm) {
-                        waitForRetry(resting.take(), owner, WaitReason.VM_RESTING)
+                        waitForRetry(resting.nextDelay(), owner, WaitReason.VM_RESTING)
                         continue
                     } else if (wake?.isActive != true) {
                         wake = launch { io.wake(store, fresh, id) }
                     }
                     else -> Unit
                 }
-                waitForRetry(if (healthy && outcome == LinkOutcome.CLOSED) 1000 else backoff.take(), owner)
+                waitForRetry(if (healthy && outcome == LinkOutcome.CLOSED) 1000 else backoff.nextDelay(), owner)
             }
         } finally {
             wake?.cancel()

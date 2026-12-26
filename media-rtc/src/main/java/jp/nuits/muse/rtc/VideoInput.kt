@@ -2,7 +2,7 @@ package jp.nuits.muse.rtc
 
 import jp.nuits.muse.protocol.MicInput
 import jp.nuits.muse.protocol.SpeechActivity
-import jp.nuits.muse.protocol.RealtimeVoiceCall
+import jp.nuits.muse.protocol.VoiceCall
 import jp.nuits.muse.protocol.VoicePcmSource
 import jp.nuits.muse.protocol.monotonicMs
 import kotlinx.coroutines.currentCoroutineContext
@@ -21,7 +21,7 @@ internal class VideoInput(threshold: Int) {
         send: (ByteArray) -> Unit,
     ): Nothing {
         val activity = SpeechActivity()
-        val upsampler = Pcm24To48Upsampler()
+        val upsampler = Pcm24To48()
         val silence = ByteArray(MuseOpusEncoder.FRAME_BYTES)
         val pending = ByteArray(silence.size)
         var filled = 0
@@ -32,8 +32,8 @@ internal class VideoInput(threshold: Int) {
             send(frame)
             val backlog = if (realtime && !eof) source.backlogBytes() else null
             if (realtime && !eof && backlog == null) return
-            val step = if (backlog != null && backlog > RealtimeVoiceCall.FRAME_BYTES) {
-                20.0 / RealtimeVoiceCall.CATCH_UP_RATE
+            val step = if (backlog != null && backlog > VoiceCall.FRAME_BYTES) {
+                20.0 / VoiceCall.CATCH_UP_RATE
             } else 20.0
             deadline += step
             if (backlog != null) deadline = maxOf(deadline, monotonicMs() - 20.0)
@@ -59,7 +59,7 @@ internal class VideoInput(threshold: Int) {
         while (true) {
             currentCoroutineContext().ensureActive()
             val pcm = source.nextFrame() ?: break
-            require(pcm.size in 2..RealtimeVoiceCall.FRAME_BYTES && pcm.size % 2 == 0) { "Expected a 24 kHz PCM16 frame" }
+            require(pcm.size in 2..VoiceCall.FRAME_BYTES && pcm.size % 2 == 0) { "Expected a 24 kHz PCM16 frame" }
             val upsampled = upsampler.feed(pcm)
             var at = 0
             while (at < upsampled.size) {

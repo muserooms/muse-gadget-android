@@ -42,7 +42,7 @@ internal class MicInput(
     data class Frame(val pcm: ByteArray, val rms: Int, val active: Boolean, val muted: Boolean, val capturedMs: Long)
 
     fun prepare(pcm: ByteArray, eof: Boolean, now: Long): Frame {
-        val rms = RealtimeVoiceCall.pcmRms(pcm)
+        val rms = VoiceCall.pcmRms(pcm)
         val active = rms >= maxOf(300, threshold)
         val muted = eof || rms < threshold && lastSpeech?.let { now - it <= 400 } != true
         return Frame(if (muted && !eof) ByteArray(pcm.size) else pcm, rms, active, muted, now)

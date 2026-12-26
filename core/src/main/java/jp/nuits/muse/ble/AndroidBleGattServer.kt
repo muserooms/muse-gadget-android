@@ -406,16 +406,18 @@ class AndroidBlePairingServer(
 
         // Never broadcast the user's own name or let a long local name overflow a legacy packet.
         if (!includeName) onStatusUpdate("Bluetooth の端末名を含めずにペアリングを開始します")
+        // As protocols/README.md lays it out: the advertisement is the flags, the setup service UUID and
+        // manufacturer data FF FF <flags> (26 of 31 bytes); the scan response carries the name.
         val advData = AdvertiseData.Builder()
-            .setIncludeDeviceName(includeName)
+            .setIncludeDeviceName(false)
             .setIncludeTxPowerLevel(false)
+            .addServiceUuid(ParcelUuid.fromString(BleSetupController.SERVICE_UUID))
             .addManufacturerData(BleSetupController.PAIRED_FLAG_COMPANY_ID, byteArrayOf(0x00))
             .build()
 
         val scanResp = AdvertiseData.Builder()
-            .setIncludeDeviceName(false)
+            .setIncludeDeviceName(includeName)
             .setIncludeTxPowerLevel(false)
-            .addServiceUuid(ParcelUuid.fromString(BleSetupController.SERVICE_UUID))
             .build()
 
         adv.startAdvertising(settings, advData, scanResp, advertiseCallback)

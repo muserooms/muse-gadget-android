@@ -59,7 +59,7 @@ class LinkLifecycleTest {
         for (throwError in listOf(true, false)) {
             val socket = Socket().apply { throws = throwError }
             val link = session(socket)
-            val stream = link.openStreamRequest("POST", "/stream")
+            val stream = link.streamRequest("POST", "/stream")
             val pending = async(start = CoroutineStart.UNDISPATCHED) {
                 runCatching { link.request("GET", "/pending") }.exceptionOrNull()
             }
@@ -73,7 +73,7 @@ class LinkLifecycleTest {
                 assertTrue(socket.aborted)
                 assertTrue(withTimeout(500) { pending.await() } is IOException)
                 assertTrue(runCatching { withTimeout(500) { stream.waitResponse() } }.exceptionOrNull() is IOException)
-                assertTrue(runCatching { link.openStreamRequest("GET", "/again") }.isFailure)
+                assertTrue(runCatching { link.streamRequest("GET", "/again") }.isFailure)
                 assertEquals(socket.rejectAt, socket.sends)
             } finally {
                 pending.cancelAndJoin()
@@ -83,7 +83,7 @@ class LinkLifecycleTest {
 
     @Test fun preEncryptionRejectionDoesNotBreakSessionAndCloseResumesWaiter() = runBlocking {
         val socket = Socket()
-        val stream = session(socket).openStreamRequest("POST", "/stream")
+        val stream = session(socket).streamRequest("POST", "/stream")
         val pending = async(start = CoroutineStart.UNDISPATCHED) { runCatching { stream.waitResponse() }.exceptionOrNull() }
         assertTrue(runCatching { stream.sendBody(byteArrayOf(1)) { error("stale frame") } }.isFailure)
         stream.sendBody(byteArrayOf(2))
@@ -142,7 +142,7 @@ class LinkLifecycleTest {
         uploading.join()
         assertTrue(uploading.isCancelled)
         assertEquals(3, socket.sends) // Request head, first body chunk, reset.
-        link.openStreamRequest("GET", "/after").close()
+        link.streamRequest("GET", "/after").close()
         assertEquals(5, socket.sends)
         assertFalse(socket.aborted)
     }

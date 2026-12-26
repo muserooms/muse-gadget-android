@@ -379,7 +379,7 @@ class PairingSession(
         resetLocked()
     }
 
-    fun deviceInfoFields(): Map<String, Any> = mapOf(
+    fun deviceInfo(): Map<String, Any> = mapOf(
         "device_id" to deviceId,
         "mac" to mac,
         "model" to PairingV5.PAIRING_MODEL,
@@ -560,10 +560,11 @@ class PairingSession(
         }
     }
 
-    fun encryptStatus(status: String, gen: Int = 0): JSONObject? {
+    fun encryptStatus(status: String, gen: Int = 0, reason: String? = null): JSONObject? {
         val msg = JSONObject().apply {
             put("type", "status")
             put("status", status)
+            if (reason != null) put("reason", reason)
             if (!sdkToken.isNullOrBlank() && status == "pairing_confirmed") {
                 put("sdk_token", sdkToken)
             }
@@ -621,6 +622,22 @@ enum class ProvisioningMode { CURRENT_CONNECTION, CONFIGURE_WIFI, TOKENS_ONLY }
 /** Called on the provisioning worker after encrypted pairing confirmation. */
 fun interface WifiSetup {
     fun connect(ssid: String, password: String, auth: String?): Boolean
+
+    /**
+     * Why the last [connect] failed, as `wifi_failed` reports it: a [WifiFailure] value such as
+     * [WifiFailure.NOT_FOUND] or [WifiFailure.WRONG_PASSWORD]. Null when unknown.
+     */
+    fun failureReason(): String? = null
+}
+
+/** The `reason` values of a `wifi_failed` status (protocols/README.md). */
+object WifiFailure {
+    const val NOT_FOUND = "not_found"
+    const val WRONG_PASSWORD = "wrong_password"
+    const val UNSUPPORTED_SECURITY = "unsupported_security"
+    const val NO_IP = "no_ip"
+    const val TIMEOUT = "timeout"
+    const val MUSE_UNREACHABLE = "muse_unreachable"
 }
 
 interface BleSetupNetwork {
@@ -726,7 +743,7 @@ class BleSetupController(
         put("type", "device_info")
         put("node_id", identity.setupNodeId)
         put("version", version)
-        for ((k, v) in pairing.deviceInfoFields()) {
+        for ((k, v) in pairing.deviceInfo()) {
             put(k, v)
         }
         put("build_sha", "")
@@ -836,6 +853,7 @@ class BleSetupController(
                 if (!pairing.extendProvisioning(gen)) return@Thread
                 if (!creds.tokenOnly) {
                     sendStatus("wifi_connecting", gen)
+                    var reason: String? = null
                     val joined = mode == ProvisioningMode.CURRENT_CONNECTION || try {
                         val auth = command.opt("auth")
                         val compatible = when (auth) {
@@ -844,14 +862,19 @@ class BleSetupController(
                             "psk", "sae" -> password.isNotEmpty()
                             else -> false
                         }
-                        compatible && wifiSetup!!.connect(ssid, password, auth as? String)
+                        if (!compatible) reason = WifiFailure.UNSUPPORTED_SECURITY
+                        compatible && wifiSetup!!.connect(ssid, password, auth as? String).also { ok ->
+                            if (!ok) reason = runCatching { wifiSetup?.failureReason() }.getOrNull()
+                        }
                     } catch (_: Exception) {
                         false
                     }
                     if (!joined || !runCatching { network.isOnlineNow() }.getOrDefault(false)) {
                         if (!pairing.extendProvisioning(gen)) return@Thread
                         if (joined) network.failureDetail()?.let(onStatusLog)
-                        sendStatus("wifi_failed", gen)
+                        // Joined the network the app sent, but nothing answers over it (a captive portal's).
+                        if (joined && mode == ProvisioningMode.CONFIGURE_WIFI) reason = WifiFailure.MUSE_UNREACHABLE
+                        sendStatus("wifi_failed", gen, reason)
                         return@Thread
                     }
                     sendStatus("wifi_connected", gen)
@@ -879,9 +902,9 @@ class BleSetupController(
         }
     }
 
-    fun sendStatus(status: String, gen: Int = 0) {
+    fun sendStatus(status: String, gen: Int = 0, reason: String? = null) {
         txLock.withLock {
-            val env = pairing.encryptStatus(status, gen)
+            val env = pairing.encryptStatus(status, gen, reason)
             if (env != null) {
                 sendLocked(env.toString())
                 return

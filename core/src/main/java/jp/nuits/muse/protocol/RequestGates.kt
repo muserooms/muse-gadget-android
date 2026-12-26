@@ -33,7 +33,7 @@ class WakeGate(
     private val mutex = Mutex()
     private fun deadline(seconds: Double) = now() + (seconds * 1000 * (1 + jitter())).toLong()
 
-    suspend fun request(ownerKey: String, vm: String, send: () -> WakeVmAnswer?) = mutex.withLock {
+    suspend fun request(ownerKey: String, vm: String, send: () -> WakeAnswer?) = mutex.withLock {
         if (owner == ownerKey && (now() < next || now() < (holds[vm]?.until ?: 0))) return@withLock
         val plannedNext = deadline(30.0)
         val answer = send() ?: return@withLock

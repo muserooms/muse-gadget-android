@@ -11,8 +11,8 @@ import org.junit.Assert.fail
 import org.junit.Test
 import jp.nuits.muse.rtc.H264Depacketizer
 import jp.nuits.muse.rtc.JoinAnswer
-import jp.nuits.muse.rtc.Pcm24To48Upsampler
-import jp.nuits.muse.rtc.Pcm48To24Downsampler
+import jp.nuits.muse.rtc.Pcm24To48
+import jp.nuits.muse.rtc.Pcm48To24
 import jp.nuits.muse.rtc.RtcJoin
 import jp.nuits.muse.rtc.RtcMediaSession
 import jp.nuits.muse.rtc.RtcStun
@@ -366,9 +366,9 @@ class ProtocolConformanceTest {
 
         // 24k <-> 48k audio resampler roundtrip shape
         val pcm24 = ByteArray(1920)
-        val up = Pcm24To48Upsampler().feed(pcm24)
+        val up = Pcm24To48().feed(pcm24)
         assertEquals(3840, up.size)
-        val down = Pcm48To24Downsampler().feed(up)
+        val down = Pcm48To24().feed(up)
         assertEquals(1920, down.size)
     }
 

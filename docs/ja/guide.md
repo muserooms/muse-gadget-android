@@ -1,10 +1,10 @@
 # 使い方
 
-[muse-gadget-android](../README.md) の使い方です。公式の仕様のまとめは [protocol-spec.md](protocol-spec.md)、公式との違いは [conformance.md](conformance.md)、本家（nuitsjp/muse-gadget-android）からの変更は [fork-changes.md](fork-changes.md) にあります。v0.1.0 からの API の変更と通話の例は [migration.md](migration.md)、検証の手順は [muse-protocol-scope.md](muse-protocol-scope.md) にあります。
+[muse-gadget-android](../../README.md) の使い方です。公式の仕様のまとめは [protocol-spec.md](protocol-spec.md)、公式との違いは [conformance.md](conformance.md)、本家（nuitsjp/muse-gadget-android）からの変更は [fork-changes.md](fork-changes.md) にあります。v0.1.0 からの API の変更と通話の例は [migration.md](migration.md)、検証の手順は [muse-protocol-scope.md](muse-protocol-scope.md) にあります。
 
 ## 導入
 
-[JitPack](https://jitpack.io/#ttsuru/muse-gadget-android) から、必要なモジュールを同じ版で取得します。版は fork のタグ（例：`v0.3.0-echo.1`）です。
+[JitPack](https://jitpack.io/#ttsuru/muse-gadget-android) から、必要なモジュールを同じバージョンで取得します。バージョンはこの repo のタグ（例：`v0.4.0`）です。
 
 ```kotlin
 // settings.gradle.kts の dependencyResolutionManagement 内
@@ -20,7 +20,7 @@ repositories {
 ```kotlin
 // アプリの build.gradle.kts
 dependencies {
-    val version = "v0.3.0-echo.1"
+    val version = "v0.4.0"
     implementation("com.github.ttsuru.muse-gadget-android:media-rtc:$version")
     implementation("com.github.ttsuru.muse-gadget-android:wakeword:$version")
 }
@@ -31,12 +31,12 @@ dependencies {
 ## ペアリングと保存
 
 - アプリ専用のバックアップ対象外ディレクトリを `GadgetStateStore` に渡します。例は `GadgetStateStore(File(context.noBackupFilesDir, "muse"))` です。保存内容は平文なので、利用者間で共有したりログに出力したりしないでください。保存先ごとに同じインスタンスを使います。
-- `AndroidBlePairingServer` には Bluetooth が有効で BLE Peripheral として機能する端末が必要です。Android 12 以降では `BLUETOOTH_CONNECT` と `BLUETOOTH_ADVERTISE` をアプリから実行時に要求します。ペアリングごとにインスタンスを作成して `start()` を呼びます。読み込める登録があれば `AlreadyPairedException` になります。`store.hasUnreadablePairing()` が真なら以前の登録を読み込めないことを画面に示し、利用者の操作で `start()` を呼びます。開始時点で以前の登録は消えず、新しい登録が保存された時点で置き換わります。利用者が再設定を選択したときだけ `start(force = true)` を使用します。受付中は Bluetooth 名を一時変更します。元の名前が空の場合や変更できない場合は端末名を含めずに広告するため、アプリでの検出可否は端末とスキャン条件に依存します。終了時は `stop()` を呼びます。Bluetooth がオフなら、同じプロセスが次の有効化を受け取った時に名前を戻します。復元前のプロセス終了や権限の取り消しがあると復元できません。
+- `AndroidBlePairingServer` には Bluetooth が有効で BLE Peripheral として機能する端末が必要です。Android 12 以降では `BLUETOOTH_CONNECT` と `BLUETOOTH_ADVERTISE` をアプリから実行時に要求します。ペアリングごとにインスタンスを作成して `start()` を呼びます。読み込める登録があれば `AlreadyPairedException` になります。`store.hasUnreadablePairing()` が真なら以前の登録を読み込めないことを画面に示し、利用者の操作で `start()` を呼びます。開始時点で以前の登録は消えず、新しい登録が保存された時点で置き換わります。利用者が再設定を選択したときだけ `start(force = true)` を使用します。受付中は Bluetooth 名を一時変更します。元の名前が空の場合や変更できない場合は端末名を含めずにアドバタイズするため、アプリでの検出可否は端末とスキャン条件に依存します。終了時は `stop()` を呼びます。Bluetooth がオフなら、同じプロセスが次の有効化を受け取った時に名前を戻します。復元前のプロセス終了や権限の取り消しがあると復元できません。
 - SDK トークンを使う場合は `store.saveSdkToken(...)` をペアリング開始前に実行します。トークンは `confirm_app` の確認後の暗号化ステータスに含めます。
 - 直接接続の到達判定は DNS が返した IPv4・IPv6 アドレスを順に試し、成功した時点で終了します。既定の 5 秒を名前解決と候補への接続で分けます。HTTP プロキシ利用時は CONNECT の結果に従います。端末側では `onStatusUpdate` で接続、名前解決、VM 取得、認証拒否などの失敗箇所を確認できます。
-- 既定の `ProvisioningMode.CURRENT_CONNECTION` は現在のネットワークで API 到達と VM 一覧を確認します。`ssid` と `password` は文字列が必須で、値は接続に使用しません。トークンだけを保存する場合は `TOKENS_ONLY` を指定し、両方とも空文字か省略とします。新しいネットワークに接続する場合は `CONFIGURE_WIFI` と `WifiSetup` を渡し、指定の認証方式を守って接続できた場合だけ `true` を返します。アプリ側で必要な権限と利用者の同意を取得してください。
+- 既定の `ProvisioningMode.CURRENT_CONNECTION` は現在のネットワークで API 到達と VM 一覧を確認します。`ssid` と `password` は文字列が必須で、値は接続に使用しません。トークンだけを保存する場合は `TOKENS_ONLY` を指定し、両方とも空文字か省略とします。新しいネットワークに接続する場合は `CONFIGURE_WIFI` と `WifiSetup` を渡し、指定の認証方式を守って接続できた場合だけ `true` を返します。失敗したときは `failureReason()` で理由（`WifiFailure.NOT_FOUND`、`WRONG_PASSWORD` など）を返すと、Muse アプリに `wifi_failed` の理由として届きます。アプリ側で必要な権限と利用者の同意を取得してください。
 - 単回使用トークンの更新には `store.refresh(pairing)`、VM 起動には `store.wake(pairing, vmId)` を使います。更新後はペアリング情報を読み直します。別プロセスや複製した保存先から同じトークンを同時に更新しないでください。
-- 持ち主のものとして消すアプリのファイルやフォルダ（Muse が作った画面、保存した設定など）は、`GadgetStateStore(dir, ownerData = listOf(...), onOwnerGone = { ... })` で渡します。ペアリングがなくなったとき（解除、Muse からの拒否、トークンの失効、新しいペアリングでの置き換え）に消え、そのあと `onOwnerGone` が呼ばれます。公式の Linux 版が、前の持ち主のファイルを次の持ち主に残さないのと同じです。`onOwnerGone` は保存先のロックの中で呼ばれるので、短く終えてください。保存先のフォルダそのものや、それを含むフォルダは渡せません。
+- 持ち主のものとして消すアプリのファイルやフォルダ（Muse が作った画面、保存した設定など）は、`GadgetStateStore(dir, ownerData = listOf(...), onOwnerGone = { ... })` で渡します。ペアリングがなくなったとき（解除、Muse からの拒否、トークンの失効、新しいペアリングでの置き換え）に消え、そのあと `onOwnerGone` が呼ばれます。公式の Linux クライアントが、前の持ち主のファイルを次の持ち主に残さないのと同じです。`onOwnerGone` は保存先のロックの中で呼ばれるので、短く終えてください。保存先のフォルダそのものや、それを含むフォルダは渡せません。
 
 ## Link での対話例
 
@@ -89,25 +89,25 @@ suspend fun ask(store: GadgetStateStore, thread: String, message: String): Strin
 
 - `Command` のハンドラーは成功時のペイロードを返します。Muse に理由を伝える場合は `throw CommandFailure("busy", "Wait for playback to finish", JSONObject().put("retry_ms", 500))` のように指定します。`ok` が `false` の応答に `error.code`、`error.message` と任意の `payload` が入ります。これらには公開できる情報だけを含めてください。その他の例外の本文は送信しません。キャンセル可能な処理を使い、ブロッキング処理は適切なディスパッチャーで実行してください。
 - 名前はドット区切りの小文字英数字と下線で、各部分は英字から始めます。全体で64文字以内です。`system.`、`file.`、`device.`、`link.` は予約されています。SDK は `device.health` を登録し、`guide` があるときに `device.guide` も登録します。
-- 公式の Skills の決まりでは、名前は48バイト、説明は300バイトまでです。`Command.followsSkillRules` で合うかを確かめられます。合わなくても登録はします（公式の Linux 版も止めません）が、Muse が説明を切り詰めるおそれがあります。
+- 公式の Skills の決まりでは、名前は48バイト、説明は300バイトまでです。`Command.followsSkillRules` で合うかを確かめられます。合わなくても登録はします（公式の Linux クライアントも止めません）が、Muse が説明を切り詰めるおそれがあります。
 - `device.skills` には、登録したコマンドの一覧（`{"v":1,"skills":[...]}`）で SDK が答えます。`device.guide` と同じく、同時4件の枠の外ですぐ返します。
 - 結果のコードは、公式の `unknown_skill`、`invalid_params`、`busy`、`unsupported`、`failed`、`timeout` を `CommandCodes` にまとめています。登録していないコマンドには `unknown_skill` を返します。`CommandFailure` のコードは、英小文字で始まる32文字までの小文字・数字・下線でなければ作れません。
 - 実行制限は1〜600,000 ms、既定30,000 ms です。登録時のみ5,000 ms を加えます。登録全体が256 KiB を超える定義は実行対象からも外し、`onCommandsOmitted` で通知します。応答全体が96 KiB を超えた場合はエラーを返します。引数は必須・任意の型を確認し、宣言した項目だけを渡します。
 - `LinkSession.run` はインスタンスごとに1回だけ呼びます。送信失敗時は接続を破棄するため、再接続には新しいインスタンスを作ります。
 - `LinkSession` の任意の `onCommandEvent` では操作名と結果を確認できます。要求受信時は `received`、引数の検査後にアプリの処理を呼ぶときは `started`、処理後は `ok`、応答を破棄した場合は `dropped`、拒否時はエラーコードです。登録外の操作名は `unknown` です。引数と応答本文は通知しません。独自のエラーコードには個人情報を含めず、コールバックは短時間で終了してください。
 - 常時接続は `GadgetService(store, device, commands = { owner -> listOf(read) })` をアプリのコルーチンで `run()` し、終了時に `stop()` を呼びます。`commands` には、その登録のペアリング（`SavedPairing`）が渡されます。現在の登録済み接続は `session` で参照できます。`LinkSession` を直接作り直す場合は同一の `CommandSlots` を渡すと、切断前の実行も含めて同時4件に制限できます。詳しくは[常時接続](#常時接続gadgetservice)を見てください。
-- 障害報告は任意で、既定では記録も送信もしません。使う場合は、常駐サービスの実行全体を `store.crashReports.trackService { ... }` で囲み、同じ `crashReports` を Link に渡します。`GadgetService` では `reportCrashes = true` で有効になります。サービスが一つのコルーチンにまとまらないアプリは、`val run = store.crashReports.startRun()` で始め、正常に止めるときに `run.close()` を呼びます。`store.crashReports.installUncaughtHandler()` を呼ぶと、捕まえられなかった例外も記録してから、元のハンドラーに渡します。送るのは理由、回数、版（31文字まで）、稼働秒数、例外のクラス名（表示できる ASCII の47文字まで）だけで、例外の本文やスタックは送りません。同一の起動中に終了記録を残せなかった場合は `unclean_exit` として扱います。
+- 障害報告は任意で、既定では記録も送信もしません。使う場合は、常駐サービスの実行全体を `store.crashReports.trackService { ... }` で囲み、同じ `crashReports` を Link に渡します。`GadgetService` では `reportCrashes = true` で有効になります。サービスが一つのコルーチンにまとまらないアプリは、`val run = store.crashReports.watchRun()` で始め、正常に止めるときに `run.close()` を呼びます。`store.crashReports.installUncaughtHandler()` を呼ぶと、捕まえられなかった例外も記録してから、元のハンドラーに渡します。送るのは理由、回数、バージョン（31文字まで）、稼働秒数、例外のクラス名（表示できる ASCII の47文字まで）だけで、例外の本文やスタックは送りません。同一の起動中に終了記録を残せなかった場合は `unclean_exit` として扱います。
 
 ## 常時接続（GadgetService）
 
-`GadgetService` は、公式の Linux 版の `service.py` と同じ流れで接続を保ちます。トークンが3時間たったら VM を問い合わせる前に更新し、失敗したら5分待ちます。`fetch_vms` が401なら一度だけ更新し、拒否が続くときは15秒以上待ちます。登録から30秒以上続いた接続が閉じたら1秒後につなぎ直し、それ以外は2秒から倍々で60秒まで待ちます。VM に届かない（502〜504）ときは `POST /vm/wake` で起こします。
+`GadgetService` は、公式の Linux クライアントの `service.py` と同じ流れで接続を保ちます。トークンが3時間たったら VM を問い合わせる前に更新し、失敗したら5分待ちます。`fetch_vms` が401なら一度だけ更新し、拒否が続くときは15秒以上待ちます。登録から30秒以上続いた接続が閉じたら1秒後につなぎ直し、それ以外は2秒から倍々で60秒まで待ちます。VM に届かない（502〜504）ときは `POST /vm/wake` で起こします。
 
 公式と違う動きが必要なアプリは、`policy = ServicePolicy(...)` で選びます。
 
 | 項目 | 既定（公式どおり） | 変えたとき |
 |---|---|---|
 | `wakeUnreachableVm` | true：届かない VM を起こす | false：起こさず、`restingPollMs` から倍々で `restingPollMaxMs` まで間をあけて見に行く |
-| `skipSuspendedVm` | false：`fetch_vms` の状態を見ない | true：`vm_state: SUSPENDED` の VM にはつながず、上と同じ間隔で見に行く |
+| `skipSuspendedVm` | false：`fetch_vms` の状態を見ない | true：`vm_state: SUSPENDED` の VM にはつながず、上と同じ間隔で見に行く（`vm_state` は公式の文書にない項目ですが、サーバーは送っています） |
 | `isNetworkAvailable` | 常に true | false の間は要求を出さず、`offlinePollMs` ごとに見直す |
 
 - `retryNow()` は、待っている間だけ待ちを打ち切ります（ネットワークが戻ったとき、ペアリングが済んだときなど）。接続中や接続の途中では何もしません。待っているかは `isWaiting` でわかります。
@@ -133,6 +133,6 @@ suspend fun ask(store: GadgetStateStore, thread: String, message: String): Strin
 
 ## 音声・映像・ウェイクワード
 
-`RealtimeVoiceCall` と `RealtimeVideoCall` の `run` は `VoicePcmSource` と `VoicePcmSink` を受け取ります。アプリで `AndroidMic24kCapture` と `AndroidPcm24kTrack` を用意します。この2つは、Android の音声の時刻情報（`AudioTimestamp`）から入力と出力の遅れを測って報告し、半二重でマイクを止める時間と、通話の終わりに再生を待つ時間に使われます（公式のクライアントが、音声デバイスの報告する遅れを使うのと同じです）。測れないあいだは0を使います。決まった値を使いたいときは `fixedInputLatencyMs` / `fixedOutputLatencyMs` で渡します。WAV ファイルなら `WavAudio(input, output)` を入力と出力の両方に指定します。音声は 24 kHz、モノラル、PCM16LE です。録音するアプリだけが、アプリ側の `AndroidManifest.xml` に `<uses-permission android:name="android.permission.RECORD_AUDIO" />` を宣言し、録音前に実行時権限を取得します。通話終了後は入力と出力を閉じます。映像は `VideoH264Sink` を実装するか、`AndroidH264SurfaceDecoder.attachSurface` を使い、終了時に `release()` を呼びます。
+`VoiceCall` と `VideoCall` の `run` は `VoicePcmSource` と `VoicePcmSink` を受け取ります。アプリで `AndroidMic24kCapture` と `AndroidPcm24kTrack` を用意します。この2つは、Android の音声の時刻情報（`AudioTimestamp`）から入力と出力の遅れを測って報告し、半二重でマイクを止める時間と、通話の終わりに再生を待つ時間に使われます（公式のクライアントが、音声デバイスの報告する遅れを使うのと同じです）。測れないあいだは0を使います。決まった値を使いたいときは `fixedInputLatencyMs` / `fixedOutputLatencyMs` で渡します。WAV ファイルなら `WavAudio(input, output)` を入力と出力の両方に指定します。音声は 24 kHz、モノラル、PCM16LE です。録音するアプリだけが、アプリ側の `AndroidManifest.xml` に `<uses-permission android:name="android.permission.RECORD_AUDIO" />` を宣言し、録音前に実行時権限を取得します。通話終了後は入力と出力を閉じます。映像は `VideoH264Sink` を実装するか、`AndroidH264SurfaceDecoder.attachSurface` を使い、終了時に `release()` を呼びます。
 
 `AvatarSync.sync` はアプリ専用の保存先に静止画と状態別 MP4 を同期します。静止画の希望サイズは `stillEdge`、明るい配色の優先は `preferLight` で選べます。`soundPlayCommand` は同じ VM の MP3（最大512 KiB）を取得し、30秒まで再生します。成功は再生開始を示します。サービスなど、音の再生中も存続する所有者が `AndroidSoundPlayer` を保持し、`commands = { listOf(soundPlayCommand(player)) }` で登録します。ダウンロード中と再生中の要求には `busy` を返します。通話開始時は `interrupt()` で取得中の要求と再生を止めます。`close()` は準備や再生を停止するため、プレーヤーの利用を終える時に呼びます。`WakeWordDetector` には 24 kHz のモノラル音声を `ShortArray` で渡し、終了時に `close()` を呼びます。

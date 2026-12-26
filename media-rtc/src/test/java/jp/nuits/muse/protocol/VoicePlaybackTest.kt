@@ -10,13 +10,13 @@ class VoicePlaybackTest {
     private val sink = object : VoicePcmSink {
         override val queueCapacityBytes = 3840
         override var queuedBytes = 0
-        override fun writePcm(pcm: ByteArray): Int {
+        override fun write(pcm: ByteArray): Int {
             check(queuedBytes + pcm.size <= queueCapacityBytes) { "stalled" }
             writes++
             queuedBytes += pcm.size
             return queuedBytes
         }
-        override fun flushPcm() = queuedBytes.also { queuedBytes = 0 }
+        override fun flush() = queuedBytes.also { queuedBytes = 0 }
     }
     private val events = mutableListOf<VoiceCallEvent>()
     private val playback = VoicePlayback(sink, true, { events.add(it) }) { now }
@@ -159,11 +159,11 @@ class VoicePlaybackTest {
             override val queueCapacityBytes = 3840
             override var queuedBytes = 0
             override var outputLatencyMs = 300L
-            override fun writePcm(pcm: ByteArray): Int {
+            override fun write(pcm: ByteArray): Int {
                 queuedBytes += pcm.size
                 return queuedBytes
             }
-            override fun flushPcm() = queuedBytes.also { queuedBytes = 0 }
+            override fun flush() = queuedBytes.also { queuedBytes = 0 }
         }
         var inLat = 150L
         val pb = VoicePlayback(latSink, true, {}, inputLatency = { inLat }) { t }

@@ -44,7 +44,7 @@ class WakeWordInput internal constructor(private val queue: PreRollFrameBuffer) 
                     queue.pushFrame(pcm, 0)
                     val samples = ShortArray(pcm.size / 2)
                     ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(samples)
-                    if (detector.feed24k(samples)) {
+                    if (detector.feed(samples)) {
                         queue.startCapture()
                         wake.complete(true)
                     }
