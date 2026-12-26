@@ -1,6 +1,6 @@
 # v0.1.0 からの移行
 
-このブランチの API と既定値を記載する。取得するタグは[最新の正式 Release](https://github.com/nuitsjp/muse-gadget-android/releases/latest)で確認し、使用する全モジュールを同じ版にそろえる。
+このブランチの API と既定値を記載する。取得するタグはこの fork のタグ（例：`v0.3.0-echo.1`）で、使用する全モジュールを同じ版にそろえる。fork で足した API は [fork-changes.md](fork-changes.md) を参照。
 
 ## サイドチャットで通話する
 
@@ -40,7 +40,7 @@ suspend fun talk(store: GadgetStateStore, vmId: String, threadId: String?): Stri
 |---|---|
 | 画面と無音終了 | 音声の `screen` は既定で false。画面付き端末は true を明示する。アプリ独自の短いカウントダウンには `silenceTimer` を渡す。 |
 | 期限 | 無音45秒、全体300秒、準備35秒、終了10秒。映像通話はメディア未着10秒。引数名は順に `idleTimeoutSec`、`overallTimeoutSec`、`readyTimeoutSec`、`cleanupTimeoutSec`、`mediaTimeoutSec`。 |
-| PCM 入力 | 24 kHz モノラル PCM16LE。自作のマイクは `VoicePcmSource.realtime = true` を明示する。保留中のライブ音声を捨て、有限入力では待機する。入力をキューで渡す場合は残量ゼロも `backlogBytes()` で報告する。 `null` はキューなしを表す。端末固有の入出力遅延がある場合は `VoicePcmSource.inputLatencyMs` / `VoicePcmSink.outputLatencyMs`（最大 2000 ms、既定 0）または `AndroidPcm24kTrack(queueFrames, outputLatencyMs)` / `AndroidMic24kCapture(inputLatencyMs)` で指定でき、半二重の抑止と通話終了時の再生待ちに反映される。 |
+| PCM 入力 | 24 kHz モノラル PCM16LE。自作のマイクは `VoicePcmSource.realtime = true` を明示する。保留中のライブ音声を捨て、有限入力では待機する。入力をキューで渡す場合は残量ゼロも `backlogBytes()` で報告する。 `null` はキューなしを表す。入出力の遅延は `VoicePcmSource.inputLatencyMs` / `VoicePcmSink.outputLatencyMs`（最大 2000 ms）で報告し、半二重の抑止と通話終了時の再生待ちに反映される。`AndroidPcm24kTrack` と `AndroidMic24kCapture` は `AudioTimestamp` から測って報告する（測れないあいだは 0）。固定の値は `AndroidPcm24kTrack(fixedOutputLatencyMs = ...)` / `AndroidMic24kCapture(fixedInputLatencyMs = ...)` で渡す（v0.3.0-echo.1 で引数名が変わった）。 |
 | ペアリング状態 | `GadgetStateStore.pairingState()` で `GONE` / `VALID` / `INVALID` / `UNCLEAR` / `REJECTED` を区別できる。Muse 側で削除・失効されたペアリングは `reject()` により `rejected.json` へ記録され、再起動後も再接続しない。`LinkSession` の `onUnpaired` で解除通知直後に処理できる。 |
 | マイク | 既定は半二重。ヘッドホン等で全二重を使う場合は `halfDuplex = false`。 `micThreshold` は 0〜32767、0 で無効。閾値を設定した場合、送信した発話の収録時点から400ミリ秒は小声も通す。保留などで送信前に破棄した発話はこの期間を延ばさない。音声の `collectMicStats = true` で `micStats` を参照できる。 |
 | WAV 入力 | `WavAudio` は `data` の長さが `0xffffffff` または `0x7fffffff` の場合、入力の終端まで読み取る。このとき最後のサンプルが1バイトしかない場合や、長さが確定している入力で必要なサンプルが不足する場合、`nextFrame()` が `IllegalArgumentException` を送出する。通話中の読み取りエラーも扱う。 |
