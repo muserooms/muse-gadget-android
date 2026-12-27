@@ -49,6 +49,8 @@ val store = GadgetStateStore(
     File(context.noBackupFilesDir, "muse"),
     // Files that belong to the paired owner; deleted whenever the pairing goes.
     ownerData = listOf(File(context.filesDir, "scenes")),
+    // Keeps the SDK token and the pairing's tokens encrypted on disk.
+    sealer = AndroidKeystoreSealer(),
 )
 
 // Staying connected.
@@ -112,7 +114,7 @@ The AARs are written to each module's `build/outputs/aar/`.
 
 - Crash reports are off unless the app turns them on, and carry only the reason, count, version, uptime and exception class name.
 - The library never runs shell commands or touches files on Muse's behalf: there is no `system.run` or `file.*`.
-- Pairing data is stored as plain files in the folder the app gives; keep it out of backups and logs.
+- Pairing data and the SDK token are stored in the folder the app gives. Pass `sealer = AndroidKeystoreSealer()` to keep them encrypted with a key in Android Keystore; without it they are plain files, as in the official SDK. Either way, keep the folder out of backups and logs.
 
 ## License
 
