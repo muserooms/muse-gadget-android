@@ -59,6 +59,7 @@ v0.4.0で、クラス名とメソッド名を公式のLinuxクライアントに
 | 暗号化して送信するたびに`pairing.json`を読み直していた（通話中は1秒に25回以上）。「有効」と読めた結果だけを保持し、`pairing.json`か`rejected.json`のサイズか更新時刻が変わったときに読み直す | `core/.../GadgetStateStore.kt` |
 | 映像通話のDNS問い合わせを取り消すと、共有のスレッドに中断の印が残り、次の処理が失敗するおそれがあった。問い合わせを使い捨てのスレッドで実行する | `media-rtc/.../RtcVideoCall.kt` |
 | 16kHzでしか動かないマイクでは、Androidが24kHzへの変換を直線補間で行うため、ウェイクワードの点数が下がり、日本語の発音の「Hey Muse」を逃していた。マイクを16kHzで開き、窓付きsincで24kHzに変換する（`Pcm16To24`、`AndroidMic24kCapture.nativeInputRate()`） | `media-rtc/.../Pcm16To24.kt`、`media-rtc/.../AndroidAudioEngine.kt` |
+| 端末がAudioTrackのバッファを頼んだより小さく作ると（`USAGE_VOICE_COMMUNICATION`で起きた）、書き込みが一部だけになり、通話が「Incomplete AudioTrack write」で終わっていた。実際のバッファの大きさを`queueCapacityBytes`にし、満杯のときは40ミリ秒まで待ってから、残りを捨てて通話を続ける | `media-rtc/.../AndroidAudioEngine.kt` |
 | macOSでは127.0.0.2に到達できないため、`ApiReachabilityTest`のその組み合わせをスキップする | `core/src/test/.../ApiReachabilityTest.kt` |
 
 ## 公開の設定

@@ -9,6 +9,15 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-27
+
+### Fixed
+
+- A call no longer ends with "Incomplete AudioTrack write". A device may make the playback buffer
+  smaller than asked (seen with `USAGE_VOICE_COMMUNICATION`); `AndroidPcm24kTrack` now reports the
+  buffer it really got as `queueCapacityBytes`, and when the track is full it waits up to 40 ms,
+  then drops the rest of that frame (`droppedBytes`) instead of failing. A dead track still fails.
+
 ## [0.6.3] - 2026-12-27
 
 ### Removed
