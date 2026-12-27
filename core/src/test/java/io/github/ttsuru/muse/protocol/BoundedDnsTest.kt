@@ -24,6 +24,27 @@ class BoundedDnsTest {
         never.countDown()
     }
 
+    @Test fun aSlowLookupFallsBackToTheLastAddresses() {
+        val addr = InetAddress.getByAddress("muse.test", byteArrayOf(10, 0, 0, 2))
+        var slow = false
+        val never = CountDownLatch(1)
+        val dns = BoundedDns(200L) { if (slow) { never.await(); emptyList() } else listOf(addr) }
+        assertEquals(listOf(addr), dns.lookup("muse.test"))
+        slow = true
+        assertEquals(listOf(addr), dns.lookup("muse.test"))
+        assertThrows(UnknownHostException::class.java) { dns.lookup("other.test") }
+        never.countDown()
+    }
+
+    @Test fun aFailedLookupFallsBackToo() {
+        val addr = InetAddress.getByAddress("muse.test", byteArrayOf(10, 0, 0, 3))
+        var fail = false
+        val dns = BoundedDns(1_000L) { if (fail) throw UnknownHostException("down") else listOf(addr) }
+        dns.lookup("muse.test")
+        fail = true
+        assertEquals(listOf(addr), dns.lookup("muse.test"))
+    }
+
     @Test fun aFailedLookupStaysAnUnknownHost() {
         val dns = BoundedDns(1_000L) { throw UnknownHostException("nope") }
         val e = assertThrows(UnknownHostException::class.java) { dns.lookup("bad.test") }

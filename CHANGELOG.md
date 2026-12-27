@@ -9,6 +9,21 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-27
+
+### Added
+
+- `AndroidMic24kCapture(deviceRate = 16000)` opens a microphone that only runs at 16 kHz at its own
+  rate and resamples it here (`Pcm16To24`, windowed sinc). Android's capture path resamples by linear
+  interpolation, which cost the wake word detector enough of its score to miss a Japanese "Hey Muse".
+  `AndroidMic24kCapture.nativeInputRate()` tells the rate the microphone runs at (API 29+), and
+  `captureRateFor()` picks the capture rate for it.
+
+### Changed
+
+- `BoundedDns` waits 10 s instead of 5 s, long enough for Android to move past a first DNS server
+  that does not answer, and then uses the last addresses found for the host instead of failing.
+
 ## [0.6.1] - 2026-12-27
 
 ### Fixed

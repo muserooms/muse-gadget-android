@@ -16,6 +16,7 @@ import io.github.ttsuru.muse.protocol.VoicePcmSink
 import io.github.ttsuru.muse.protocol.VoicePcmSource
 import io.github.ttsuru.muse.rtc.Pcm24To48
 import io.github.ttsuru.muse.rtc.Pcm48To24
+import io.github.ttsuru.muse.rtc.Pcm16To24
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -89,7 +90,7 @@ class AndroidPcm24kTrack(
     private val usage: Int = AudioAttributes.USAGE_ASSISTANT,
 ) : VoicePcmSink, java.io.Closeable {
     init {
-        require(deviceRate == 24000 || deviceRate == 48000)
+        require(deviceRate == 16000 || deviceRate == 24000 || deviceRate == 48000)
         require(queueFrames in 8..125)
         require(fixedOutputLatencyMs == null || fixedOutputLatencyMs in 0L..VoiceCall.MAX_DEVICE_LATENCY_MS)
     }
@@ -180,6 +181,9 @@ class AndroidPcm24kTrack(
 /**
  * Start capture on the first read, so VM lookup and admission cannot queue pre-call audio.
  *
+ * @param deviceRate the rate the microphone is opened at: 24000, 48000 (decimated here) or 16000
+ *   (resampled here with [Pcm16To24]). Use the rate the device's microphone really runs at, from
+ *   [nativeInputRate], so Android does not resample it on the way.
  * @param fixedInputLatencyMs a known delay from the microphone to [nextFrame]. Null (the default)
  *   measures it from AudioRecord timestamps, and uses 0 until the device reports one.
  */
@@ -188,7 +192,7 @@ class AndroidMic24kCapture(
     private val fixedInputLatencyMs: Long? = null,
 ) : VoicePcmSource, java.io.Closeable {
     init {
-        require(deviceRate == 24000 || deviceRate == 48000)
+        require(deviceRate == 16000 || deviceRate == 24000 || deviceRate == 48000)
         require(fixedInputLatencyMs == null || fixedInputLatencyMs in 0L..VoiceCall.MAX_DEVICE_LATENCY_MS)
     }
     private val latency = LatencyMeter(fallbackMs = 0L)
@@ -206,13 +210,15 @@ class AndroidMic24kCapture(
         ((System.nanoTime() - capturedAt) / 1_000_000).takeIf { it >= 0 }
     }
     override val realtime = true
-    private val ratio = deviceRate / 24000
-    private val decimator = if (ratio == 2) Pcm48To24() else null
+    /** Bytes read per 20 ms frame at [deviceRate]. */
+    private val readBytes = FRAME * deviceRate / 24000
+    private val decimator = if (deviceRate == 48000) Pcm48To24() else null
+    private val upsampler = if (deviceRate == 16000) Pcm16To24() else null
     private val minBuf = AudioRecord.getMinBufferSize(deviceRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
     @SuppressLint("MissingPermission")
     private val record = AudioRecord(
         MediaRecorder.AudioSource.VOICE_RECOGNITION, deviceRate, AudioFormat.CHANNEL_IN_MONO,
-        AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, QUEUE * ratio),
+        AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, QUEUE * deviceRate / 24000),
     ).apply {
         if (state != AudioRecord.STATE_INITIALIZED) {
             release()
@@ -231,12 +237,12 @@ class AndroidMic24kCapture(
             }
         }
         if (record.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IOException("Microphone stopped")
-        val frame = ByteArray(FRAME * ratio)
+        val frame = ByteArray(readBytes)
         val count = record.read(frame, 0, frame.size, AudioRecord.READ_BLOCKING)
         if (count <= 0 || count % 2 != 0) throw IOException("AudioRecord read failed ($count)")
         framesRead += count / 2
         val bytes = if (count == frame.size) frame else frame.copyOf(count)
-        decimator?.feed(bytes) ?: bytes
+        decimator?.feed(bytes) ?: upsampler?.feed(bytes) ?: bytes
     }
 
     @Synchronized
@@ -244,5 +250,43 @@ class AndroidMic24kCapture(
         if (closed) return
         closed = true
         try { if (started) record.stop() } finally { record.release() }
+    }
+
+    companion object {
+        /**
+         * The rate the device's microphone runs at for this capture, read from Android's recording
+         * configuration (API 29+) by opening it for a moment. Null when it cannot be told. Call it
+         * while no capture of yours is open.
+         */
+        @SuppressLint("MissingPermission")
+        fun nativeInputRate(): Int? {
+            if (android.os.Build.VERSION.SDK_INT < 29) return null
+            val probe = runCatching {
+                AudioRecord(
+                    MediaRecorder.AudioSource.VOICE_RECOGNITION, 24000, AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    AudioRecord.getMinBufferSize(24000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT),
+                )
+            }.getOrNull() ?: return null
+            return try {
+                if (probe.state != AudioRecord.STATE_INITIALIZED) return null
+                probe.startRecording()
+                // The configuration is reported once audio flows.
+                probe.read(ByteArray(FRAME), 0, FRAME, AudioRecord.READ_BLOCKING)
+                probe.activeRecordingConfiguration?.format?.sampleRate?.takeIf { it > 0 }
+            } catch (_: Exception) {
+                null
+            } finally {
+                runCatching { probe.stop() }
+                probe.release()
+            }
+        }
+
+        /** The [AndroidMic24kCapture] deviceRate for a microphone running at [native]. */
+        fun captureRateFor(native: Int?): Int = when (native) {
+            16000 -> 16000
+            48000 -> 48000
+            else -> 24000
+        }
     }
 }
