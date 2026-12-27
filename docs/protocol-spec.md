@@ -58,7 +58,7 @@ The Linux client's advertising contains the name, the service UUID and manufactu
   - Bluetooth gadgets must use `confirm_press`. Pairing completes when the button on the device is pressed once.
 - If the gadget has an `sdk_token`, it puts it in `pairing_confirmed` (protocols/README.md:371-377).
 - There are three timeouts: 60 seconds until client_finished, 120 seconds after confirmation, and 120 seconds for receiving the settings. The settings timeout is extended each time the settings are received again (linux/pairing.py:57-59).
-- The gadget accepts `get_device_info` in plaintext at any time. After it has answered the hello, it ignores plaintext commands. It returns `error_encryption_required` when a sensitive action arrives in plaintext, and `error_pairing_confirm_required` when an encrypted action arrives before confirmation. It returns `error_unknown_action` for an unknown action and `error_invalid_command` for broken JSON (linux/ble_setup.py:185-223).
+- The gadget accepts `get_device_info` in plaintext at any time. After it has answered the hello, it ignores every plaintext command except `get_device_info`. Before the hello, a sensitive action (`wifi_scan`, `provision_v2` and others) sent in plaintext gets `error_encryption_required`. A sensitive action that arrives encrypted but before the pairing is confirmed gets `error_pairing_confirm_required`. It returns `error_unknown_action` for an unknown action and `error_invalid_command` for broken JSON (linux/ble_setup.py:185-223).
 
 ### 2.3 `device_info`
 
@@ -202,7 +202,7 @@ Under the Skills rules, a Wi-Fi gadget answers `device.skills` with `{"v":1,"ski
 
 ---
 
-## 9. Unpairing, chat and ending a conversation (on the link)
+## 9. Unpairing and chat (on the link)
 
 When `{"event":"link.unpaired"}` or `node.unpaired` arrives, the gadget has been removed from Muse. The gadget removes its pairing immediately and closes the session.
 

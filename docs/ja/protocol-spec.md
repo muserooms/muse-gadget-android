@@ -56,7 +56,7 @@ Linuxクライアントのアドバタイズには、名前、サービスUUID�
   - Bluetoothガジェットは、必ず`confirm_press`を使います。本体のボタンを1回押すと成立します。
 - ガジェットは、`sdk_token`を持っていれば`pairing_confirmed`に入れます（protocols/README.md:371-377）。
 - タイムアウトは3つあります。client_finishedを受け取るまでが60秒、確認のあとが120秒、設定の受信が120秒です。設定の受信のタイムアウトは、受信し直すたびに延長します（linux/pairing.py:57-59）。
-- ガジェットは`get_device_info`を、いつでも平文で受け付けます。helloに応答したあとは、平文のコマンドを無視します。重要な操作が平文で届いたら`error_encryption_required`を、確認の前に暗号化して届いたら`error_pairing_confirm_required`を返します。未知の操作には`error_unknown_action`を、壊れたJSONには`error_invalid_command`を返します（linux/ble_setup.py:185-223）。
+- ガジェットは`get_device_info`を、いつでも平文で受け付けます。helloに応答したあとは、`get_device_info`以外の平文のコマンドを無視します。helloの前に重要な操作（`wifi_scan`、`provision_v2`など）が平文で届いたら、`error_encryption_required`を返します。重要な操作が暗号化されて届いても、ペアリングの確認の前なら`error_pairing_confirm_required`を返します。未知の操作には`error_unknown_action`を、壊れたJSONには`error_invalid_command`を返します（linux/ble_setup.py:185-223）。
 
 ### 2.3 `device_info`
 
@@ -200,7 +200,7 @@ Skillsの規則では、Wi-Fiガジェットは`device.skills`に`{"v":1,"skills
 
 ---
 
-## 9. 解除・チャット・会話の終了（リンク上）
+## 9. 解除とチャット（リンク上）
 
 `{"event":"link.unpaired"}`か`node.unpaired`を受信したら、そのガジェットはMuseから外されています。ガジェットはすぐにペアリングを解除し、セッションを閉じます。
 
