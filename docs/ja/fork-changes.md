@@ -12,7 +12,7 @@
 
 | 内容 | 場所 |
 |---|---|
-| `device.skills`に応答する。公式の結果コードを使う（未知のコマンドには`unknown_skill`、取り消しには`failed`）。結果コードは`onCommandEvent`にだけ渡し、Museへの失敗の結果はLinuxクライアントと同じ`{"ok":false,"error":"<文字列>"}`にする。`CommandCodes`を追加。`CommandFailure`のコードを検査する。`Command.followsSkillRules`を追加 | `core/.../Commands.kt` |
+| `device.skills`に応答する。公式の結果コードを使う（未知のコマンドには`unknown_skill`、取り消しには`failed`）。失敗の応答はLinuxクライアントと同じ`{"ok":false,"error":"<文字列>"}`にし、結果コードは`onCommandEvent`にだけ渡す。`CommandCodes`を追加。`CommandFailure`のコードを検査する。`Command.followsSkillRules`を追加 | `core/.../Commands.kt` |
 | 暗号の準備が終わった後のテキストフレームを無視する。128 KiBを超えるメッセージを受けたら接続を閉じる。登録の応答より前に届いたコマンドも実行する | `core/.../LinkSession.kt` |
 | `fault.cause`を表示可能なASCIIの47文字以内に、`version`を31文字以内に収める。`watchRun()`と`installUncaughtHandler()`を追加 | `core/.../CrashReports.kt` |
 | ペアリングがなくなったときに、持ち主に属するアプリのデータを削除する（`ownerData`、`onOwnerGone`） | `core/.../GadgetStateStore.kt` |

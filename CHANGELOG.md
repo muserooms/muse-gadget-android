@@ -9,6 +9,8 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-28
+
 ### Changed
 
 - A failed command now answers in the official Linux client's shape, `{"ok":false,"error":"<message>"}`,
@@ -216,7 +218,14 @@ First release of this fork, built from the nuitsjp/muse-gadget-android v0.3.0 ca
 - `pairing.json` was read again for every encrypted frame; it is now read when the file changes.
 - Cancelling a video call's DNS lookup could leave an interrupt on a shared thread.
 
-[Unreleased]: https://github.com/muserooms/muse-gadget-android/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/muserooms/muse-gadget-android/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/muserooms/muse-gadget-android/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/muserooms/muse-gadget-android/compare/v0.6.5...v0.7.0
+[0.6.5]: https://github.com/muserooms/muse-gadget-android/compare/v0.6.4...v0.6.5
+[0.6.4]: https://github.com/muserooms/muse-gadget-android/compare/v0.6.3...v0.6.4
+[0.6.3]: https://github.com/muserooms/muse-gadget-android/compare/v0.6.2...v0.6.3
+[0.6.2]: https://github.com/muserooms/muse-gadget-android/compare/v0.6.1...v0.6.2
+[0.6.1]: https://github.com/muserooms/muse-gadget-android/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/muserooms/muse-gadget-android/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/muserooms/muse-gadget-android/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/muserooms/muse-gadget-android/compare/v0.4.0...v0.5.0

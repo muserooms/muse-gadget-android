@@ -66,7 +66,7 @@ suspend fun talk(store: GadgetStateStore, vmId: String, threadId: String?): Stri
 
 `onRemoteCleanupFailed`で受け取った終了本文を再送する場合は、同じ所有者の同じVMにだけ送ってください。元のバイト列は変更しません。終了を確認できたと判断できるのは、`LinkSession.sendEndCall(body, timeoutMs)`の戻り値が`EndCallResult.ACKNOWLEDGED`のときだけです。`REJECTED`はHTTP 4xxを、`UNCONFIRMED`はそれ以外の確認できない応答を表します。通信の失敗やキャンセルは、例外として伝わります。本文や認証情報は、ログに残さないでください。
 
-コマンドの失敗の結果は、v0.8.0から公式のLinuxクライアントと同じ`{"ok":false,"error":"<文字列>"}`になりました。それまでの`error:{code, message}`ではありません。`CommandFailure(code, message)`の書き方は変わりませんが、Museに届くのはメッセージだけです。結果コードで理由を伝えていた場合は、メッセージだけで分かるように書き直してください。結果コードは、引き続き`onCommandEvent`で受け取れます。
+v0.8.0から、コマンドが失敗したときの応答は、公式のLinuxクライアントと同じ`{"ok":false,"error":"<文字列>"}`になりました。v0.7.0までは`error:{code, message}`でした。`CommandFailure(code, message)`の書き方は変わりませんが、Museに届くのはメッセージだけになります。結果コードで理由を伝えていた場合は、メッセージだけで理由が分かるように書き直してください。結果コードは、これまでどおり`onCommandEvent`で受け取れます。
 
 登録用の接続を何度も張るアプリでは、`GadgetService`を使うか、`CommandSlots`を接続間で共有してください。`device.health`は組み込みです。ガイドを出さない場合は`guide = null`にし、`capabilities`も省略します。障害報告は任意です。
 
