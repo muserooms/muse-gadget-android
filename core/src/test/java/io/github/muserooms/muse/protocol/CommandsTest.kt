@@ -103,11 +103,12 @@ class CommandsTest {
         ), "id")
         val response = dispatcher.dispatch("i", "a.busy", JSONObject()) { true }!!
         assertFalse(response.getBoolean("ok"))
-        assertEquals("busy", response.getJSONObject("error").getString("code"))
-        assertEquals("wait", response.getJSONObject("error").getString("message"))
+        // The official Linux client's shape: the message as a plain string, no code on the wire.
+        assertEquals("wait", response.getString("error"))
+        assertFalse(response.toString().contains("busy"))
         assertEquals(750, response.getJSONObject("payload").getInt("retry_ms"))
         val large = dispatcher.dispatch("i", "a.large", JSONObject()) { true }!!
-        assertEquals("failed", large.getJSONObject("error").getString("code"))
+        assertEquals("command output too large or invalid", large.getString("error"))
         assertTrue(ControlFraming.encodeMessage(large).size <= 96 * 1024)
     }
 
@@ -126,7 +127,12 @@ class CommandsTest {
             assertEquals("link.result", r.getString("method"))
             assertFalse(r.getBoolean("ok"))
             assertFalse(r.toString().contains("secret"))
-            assertEquals(if (name == "a.sleep") "timeout" else "failed", r.getJSONObject("error").getString("code"))
+            val expected = when (name) {
+                "a.sleep" -> "command timed out"
+                "a.throw" -> "command failed"
+                else -> "command output too large or invalid"
+            }
+            assertEquals(expected, r.getString("error"))
         }
         assertTrue(cancelled)
         assertNull(dispatcher.dispatch("x".repeat(MAX_CONTROL_BYTES), "a.throw", JSONObject()) { true })
@@ -180,14 +186,14 @@ class CommandsTest {
         assertNull(moved.dispatch("stale", "job.move", JSONObject()) { remaining-- > 0 })
     }
 
-    @Test fun unknownCommandsAndOwnCancellationUseTheSkillCodes() = runBlocking {
+    @Test fun unknownCommandsAndOwnCancellationAnswerWithPlainMessages() = runBlocking {
         val dispatcher = CommandDispatcher(device, listOf(
             Command("a.quit", "quit") { throw CancellationException("handler gave up") },
         ), "id")
         val unknown = dispatcher.dispatch("i", "a.missing", JSONObject()) { true }!!
-        assertEquals(CommandCodes.UNKNOWN_SKILL, unknown.getJSONObject("error").getString("code"))
+        assertEquals("unknown command", unknown.getString("error"))
         val quit = dispatcher.dispatch("i", "a.quit", JSONObject()) { true }!!
-        assertEquals(CommandCodes.FAILED, quit.getJSONObject("error").getString("code"))
+        assertEquals("command cancelled", quit.getString("error"))
     }
 
     @Test fun deviceSkillsListsEveryRegisteredCommandOutsideTheSlots() = runBlocking {

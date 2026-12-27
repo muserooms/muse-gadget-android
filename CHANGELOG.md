@@ -9,6 +9,12 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+### Changed
+
+- A failed command now answers in the official Linux client's shape, `{"ok":false,"error":"<message>"}`,
+  instead of `error:{code, message}`. `CommandFailure(code, message)` is unchanged; the code goes only
+  to `onCommandEvent`, so write messages that explain themselves.
+
 ## [0.7.0] - 2026-12-28
 
 ### Changed

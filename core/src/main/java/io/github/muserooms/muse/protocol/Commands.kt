@@ -118,9 +118,15 @@ class Command(
     }
 }
 
-private fun failure(code: String, message: String, payload: JSONObject? = null) =
-    JSONObject().put("ok", false).put("error", JSONObject().put("code", code).put("message", message))
-        .put("payload", payload)
+/**
+ * A failed result in the official Linux client's shape, `{"ok":false,"error":"<message>"}` (with the
+ * command's own `payload`, if it gave one). The code stays on the device: it goes only to the
+ * command observer.
+ */
+private class FailedReply(val code: String) : JSONObject()
+
+private fun failure(code: String, message: String, payload: JSONObject? = null): JSONObject =
+    FailedReply(code).put("ok", false).put("error", message).put("payload", payload)
 
 internal const val MAX_CONTROL_BYTES = 256 * 1024
 
@@ -186,7 +192,7 @@ internal class CommandDispatcher(
         report(when {
             reply == null -> "dropped"
             reply.optBoolean("ok") -> "ok"
-            else -> reply.getJSONObject("error").getString("code")
+            else -> (reply as? FailedReply)?.code ?: CommandCodes.FAILED
         })
         return reply
     }

@@ -119,7 +119,7 @@ suspend fun ask(store: GadgetStateStore, thread: String, message: String): Strin
 
 ### コマンドのハンドラー
 
-`Command`のハンドラーは、成功時のペイロードを返します。Museに失敗の理由を伝える場合は、`throw CommandFailure("busy", "Wait for playback to finish", JSONObject().put("retry_ms", 500))`のように例外を投げてください。このとき、`ok`が`false`の応答に`error.code`と`error.message`、任意の`payload`が入ります。これらには公開できる情報だけを入れてください。それ以外の例外では、本文を送信しません。ハンドラーではキャンセル可能な処理を使い、ブロッキング処理は適切なディスパッチャーで実行してください。
+`Command`のハンドラーは、成功時のペイロードを返します。Museに失敗の理由を伝える場合は、`throw CommandFailure("busy", "Wait for playback to finish", JSONObject().put("retry_ms", 500))`のように例外を投げてください。このとき、`ok`が`false`の応答の`error`にメッセージの文字列が、任意で`payload`が入ります。公式のLinuxクライアントと同じ形です。結果コード（ここでは`busy`）はMuseには送らず、`onCommandEvent`でアプリにだけ渡します。Museにはメッセージしか届かないので、メッセージだけで理由と次にすることが分かるように書いてください。メッセージと`payload`には、公開できる情報だけを入れてください。それ以外の例外では、本文を送信しません。ハンドラーではキャンセル可能な処理を使い、ブロッキング処理は適切なディスパッチャーで実行してください。
 
 ### コマンドの名前と制限
 
@@ -129,7 +129,7 @@ suspend fun ask(store: GadgetStateStore, thread: String, message: String): Strin
 
 `device.skills`には、SDKが登録済みコマンドの一覧（`{"v":1,"skills":[...]}`）で応答します。この応答は`device.guide`と同じく同時4件の実行枠の対象外で、すぐに返ります。
 
-結果コードは、公式の`unknown_skill`、`invalid_params`、`busy`、`unsupported`、`failed`、`timeout`を`CommandCodes`にまとめています。登録していないコマンドには`unknown_skill`を返します。`CommandFailure`のコードに使えるのは、英小文字で始まる32文字以内の小文字・数字・下線だけです。それ以外のコードでは`CommandFailure`を作成できません。
+結果コードは、公式の`unknown_skill`、`invalid_params`、`busy`、`unsupported`、`failed`、`timeout`を`CommandCodes`にまとめています。登録していないコマンドは`unknown_skill`として`onCommandEvent`に渡り、Museには`"unknown command"`を返します。`CommandFailure`のコードに使えるのは、英小文字で始まる32文字以内の小文字・数字・下線だけです。それ以外のコードでは`CommandFailure`を作成できません。
 
 実行の制限時間は1〜600,000 msで、既定は30,000 msです。登録時だけは5,000 msが加わります。登録全体が256 KiBに収まらないコマンドの定義は、実行の対象からも外し、`onCommandsOmitted`で通知します。応答全体が96 KiBを超えた場合はエラーです。引数は必須と任意の型を検査し、宣言した項目だけをハンドラーに渡します。
 
