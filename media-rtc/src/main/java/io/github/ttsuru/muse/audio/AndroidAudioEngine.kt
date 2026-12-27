@@ -77,11 +77,16 @@ internal class LatencyMeter(private val fallbackMs: Long, private val everyMs: L
  *
  * @param fixedOutputLatencyMs a known delay from the playback head to the speaker. Null (the default)
  *   measures it from AudioTrack timestamps, and uses 0 until the device reports one.
+ * @param usage the [AudioAttributes] usage Muse's voice plays as, which picks its volume stream.
+ *   The default, [AudioAttributes.USAGE_ASSISTANT], shares the music volume on Android 11 and older;
+ *   an app that turns the music down during a call can pass another (for example
+ *   [AudioAttributes.USAGE_VOICE_COMMUNICATION]) so the voice stays as loud.
  */
 class AndroidPcm24kTrack(
     private val deviceRate: Int = 24000,
     queueFrames: Int = 8,
     private val fixedOutputLatencyMs: Long? = null,
+    private val usage: Int = AudioAttributes.USAGE_ASSISTANT,
 ) : VoicePcmSink, java.io.Closeable {
     init {
         require(deviceRate == 24000 || deviceRate == 48000)
@@ -110,7 +115,7 @@ class AndroidPcm24kTrack(
     override val queueCapacityBytes = FRAME * queueFrames
     private val minBuf = AudioTrack.getMinBufferSize(deviceRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
     private val track = AudioTrack.Builder()
-        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT)
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(usage)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
         .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
             .setSampleRate(deviceRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())

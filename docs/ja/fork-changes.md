@@ -49,6 +49,7 @@ v0.4.0で、クラス名とメソッド名を公式のLinuxクライアントに
 | `GadgetService`に、`ServicePolicy`（スリープ中のVMを起こさない、`SUSPENDED`を確認する、オフライン中は待つ）、`retryNow()`、`reconnect()`、`isWaiting`、待機の理由（`WaitReason`）、`VmChosen`、登録した接続（`ServiceConnection`）、`onCommandEvent`を追加。`commands`にその登録のペアリングを渡す | `core/.../GadgetService.kt` |
 | SDKトークンとペアリングの情報を暗号化して保存できる（`SecretSealer`、`AndroidKeystoreSealer`）。指定しなければ公式と同じ平文 | `core/.../SecretSealer.kt`、`core/.../GadgetStateStore.kt` |
 | 音声通話中の利用者の発話の文字起こしを、`VoiceCallEvent.UserTranscript`でアプリに渡す | `media-rtc/.../VoiceCall.kt` |
+| Museの声を流す音の種類を、`AndroidPcm24kTrack(usage = ...)`で選べる。指定しなければ`USAGE_ASSISTANT`で、公式と同じ | `media-rtc/.../AndroidAudioEngine.kt` |
 | 無音で通話を終えるまでの時間を、外部から指定できる。対象は、最初の発話まで、発話の後、Museが質問した後の時間。指定しない場合は7秒、15秒、30秒 | `media-rtc/.../CallSilenceTimer.kt` |
 
 ## 不具合と性能の修正

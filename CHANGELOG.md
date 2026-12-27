@@ -9,6 +9,14 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-27
+
+### Added
+
+- `AndroidPcm24kTrack(usage = ...)` picks the audio usage Muse's voice plays as (default
+  `USAGE_ASSISTANT`, as before). An app that turns the music down during a call can play the voice
+  on another volume stream, such as `USAGE_VOICE_COMMUNICATION`.
+
 ## [0.5.1] - 2026-12-27
 
 ### Fixed
@@ -139,7 +147,8 @@ First release of this fork, built from the nuitsjp/muse-gadget-android v0.3.0 ca
 - `pairing.json` was read again for every encrypted frame; it is now read when the file changes.
 - Cancelling a video call's DNS lookup could leave an interrupt on a shared thread.
 
-[Unreleased]: https://github.com/ttsuru/muse-gadget-android/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/ttsuru/muse-gadget-android/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/ttsuru/muse-gadget-android/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/ttsuru/muse-gadget-android/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/ttsuru/muse-gadget-android/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ttsuru/muse-gadget-android/releases/tag/v0.4.0

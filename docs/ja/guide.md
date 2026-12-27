@@ -222,7 +222,9 @@ suspend fun ask(store: GadgetStateStore, thread: String, message: String): Strin
 
 `VoiceCall`と`VideoCall`の`run`は、`VoicePcmSource`と`VoicePcmSink`を受け取ります。アプリ側で`AndroidMic24kCapture`と`AndroidPcm24kTrack`を用意してください。この2つは、Androidの音声の時刻情報（`AudioTimestamp`）から入力と出力の遅延を測って報告します。報告した遅延は、半二重でマイクを止める時間と、通話の終わりに再生を待つ時間に使われます。これは、公式のクライアントが音声デバイスの報告する遅延を使うのと同じ方式です。
 
-遅延を測定できない間の値は0です。固定の値を使う場合は、`fixedInputLatencyMs`と`fixedOutputLatencyMs`で渡してください。WAVファイルを使う場合は、`WavAudio(input, output)`を入力と出力の両方に指定します。音声の形式は24 kHz、モノラル、PCM16LEです。
+遅延を測定できない間の値は0です。固定の値を使う場合は、`fixedInputLatencyMs`と`fixedOutputLatencyMs`で渡してください。
+
+`AndroidPcm24kTrack`は、Museの声を`USAGE_ASSISTANT`の音として流します。Android 11までは、この音は音楽と同じ音量で鳴ります。通話の間に音楽の音量を下げるアプリは、`usage`で別の種類（`AudioAttributes.USAGE_VOICE_COMMUNICATION`など）を渡すと、Museの声の大きさを保てます。WAVファイルを使う場合は、`WavAudio(input, output)`を入力と出力の両方に指定します。音声の形式は24 kHz、モノラル、PCM16LEです。
 
 録音するアプリだけが、アプリ側の`AndroidManifest.xml`で`<uses-permission android:name="android.permission.RECORD_AUDIO" />`を宣言してください。録音の前に、実行時の権限を取得してください。通話が終わったら、入力と出力を閉じてください。映像には、`VideoH264Sink`の実装か`AndroidH264SurfaceDecoder.attachSurface`を使い、終了時に`release()`を呼んでください。
 
