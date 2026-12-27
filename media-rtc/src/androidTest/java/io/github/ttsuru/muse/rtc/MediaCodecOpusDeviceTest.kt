@@ -54,6 +54,25 @@ class MediaCodecOpusDeviceTest {
         }
     }
 
+    @Test fun theEncoderRecoversAfterAnswersPileUp() {
+        val encoder = MediaCodecOpusEncoder(32000)
+        try {
+            // Frames the codec answers but nobody collects, as when every answer came too late,
+            // until the codec has no free input buffer.
+            var queued = 0
+            while (queued < 64 && runCatching { MediaCodecOpus.queue(encoder.codec, bytes(tone(queued)), queued * 20_000L) }.isSuccess) {
+                queued++
+                Thread.sleep(5)
+            }
+            assertTrue("queued $queued", queued > 0)
+            var packets = 0
+            for (f in 0 until 50) if (encoder.encode(bytes(tone(queued + f))).isNotEmpty()) packets++
+            assertTrue("packets $packets", packets >= 45)
+        } finally {
+            encoder.close()
+        }
+    }
+
     @Test fun aLostPacketDecodesToOneFrameOfSilence() {
         val decoder = MuseOpusDecoder()
         try {

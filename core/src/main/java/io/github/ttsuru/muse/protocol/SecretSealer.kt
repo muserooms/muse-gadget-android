@@ -3,6 +3,7 @@ package io.github.ttsuru.muse.protocol
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.security.KeyStore
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -16,8 +17,19 @@ import javax.crypto.spec.GCMParameterSpec
 interface SecretSealer {
     fun seal(plain: ByteArray): ByteArray
 
-    /** Throws when [sealed] was not made by this sealer, was changed, or its key is gone. */
+    /**
+     * Throws when [sealed] cannot be opened. Throw [AEADBadTagException], [IllegalArgumentException],
+     * or a [java.security.InvalidKeyException] or [java.security.UnrecoverableKeyException] when it
+     * can never be opened (made by another key, changed, or the key is gone): the store then treats
+     * the secret as gone. Any other exception is taken as a failure that may pass.
+     */
     fun open(sealed: ByteArray): ByteArray
+
+    companion object {
+        /** True when [e] from [open] means the data can never be opened, not a passing failure. */
+        fun cannotOpen(e: Throwable): Boolean = e is AEADBadTagException || e is IllegalArgumentException ||
+            e is java.security.InvalidKeyException || e is java.security.UnrecoverableKeyException
+    }
 }
 
 /**

@@ -7,6 +7,7 @@ import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +29,14 @@ class SealedStoreTest {
             c.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, sealed, 0, 12))
             return c.doFinal(sealed, 12, sealed.size - 12)
         }
+    }
+
+    /** A Keystore that fails for a while: [failures] calls to seal or open throw before it works. */
+    private class FlakySealer(var failures: Int) : SecretSealer {
+        private val inner = TestSealer()
+        private fun flake() { if (failures > 0) { failures--; throw java.security.ProviderException("keystore busy") } }
+        override fun seal(plain: ByteArray): ByteArray { flake(); return inner.seal(plain) }
+        override fun open(sealed: ByteArray): ByteArray { flake(); return inner.open(sealed) }
     }
 
     private val token = "mgst_" + "a".repeat(42) + "A"
@@ -87,5 +96,56 @@ class SealedStoreTest {
         assertTrue(ok)
         assertFalse(dir.text("pairing.json").contains("new-refresh-secret"))
         assertEquals("new-refresh-secret", GadgetStateStore(dir, sealer = TestSealer()).loadPairing()?.refreshToken)
+    }
+
+    @Test fun aPassingKeystoreFailureIsNotTakenAsAMissingPairing() {
+        val dir = temp.newFolder()
+        GadgetStateStore(dir, sealer = TestSealer()).apply { saveSdkToken(token); saveNewPairing(pairing) }
+        val store = GadgetStateStore(dir, sealer = FlakySealer(failures = 100))
+        assertEquals(SavedPairingState.UNCLEAR, store.pairingState().state)
+        assertThrows(java.security.ProviderException::class.java) { store.loadSdkToken() }
+        assertThrows(AlreadyPairedException::class.java) { store.preparePairing(force = false) }
+        val later = GadgetStateStore(dir, sealer = FlakySealer(failures = 0))
+        assertEquals(pairing, later.loadPairing())
+        assertEquals(token, later.loadSdkToken())
+    }
+
+    @Test fun aFailedSealKeepsTheEarlierOwnersPairingAndData() {
+        val dir = temp.newFolder()
+        val data = temp.newFolder()
+        val sealer = FlakySealer(failures = 0)
+        val store = GadgetStateStore(dir, ownerData = listOf(data), sealer = sealer)
+        store.saveNewPairing(pairing)
+        data.mkdirs()
+        File(data, "scene.json").writeText("{}")
+        sealer.failures = 100
+        assertThrows(java.security.ProviderException::class.java) {
+            store.saveNewPairing(pairing.copy(pairingId = "gadget-654321", refreshToken = "other-refresh"))
+        }
+        sealer.failures = 0
+        assertTrue(File(data, "scene.json").isFile)
+        assertEquals(pairing, store.loadPairing())
+    }
+
+    @Test fun rotatedTokensAreSavedWhenSealingFailsForAMoment() {
+        val dir = temp.newFolder()
+        val sealer = FlakySealer(failures = 0)
+        val store = GadgetStateStore(dir, sealer = sealer)
+        store.saveNewPairing(pairing)
+        val (ok, _) = store.rotate(pairing) {
+            sealer.failures = 2
+            TokenRefreshAnswer("new-access-secret", "new-refresh-secret", 200)
+        }
+        assertTrue(ok)
+        assertEquals("new-refresh-secret", GadgetStateStore(dir, sealer = TestSealer()).loadPairing()?.refreshToken)
+    }
+
+    @Test fun leftoverTemporaryCopiesAreRemoved() {
+        val dir = temp.newFolder()
+        val left = listOf(".pairing.json.1234.tmp", ".sdk_token.5678.tmp").map { File(dir, it).apply { writeText("plain secret") } }
+        val other = File(dir, ".identity.json.9.tmp").apply { writeText("{}") }
+        GadgetStateStore(dir, sealer = TestSealer())
+        assertTrue(left.none { it.exists() })
+        assertTrue(other.exists())
     }
 }

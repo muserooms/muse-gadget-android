@@ -141,10 +141,12 @@ class GadgetStateStore(
 
     suspend fun refresh(pairing: SavedPairing): Pair<Boolean, Int?> =
         withContext(Dispatchers.IO) {
+            // Read before anything is sent: if the token cannot be read now, try again later.
+            val sdkToken = try { loadSdkToken() } catch (_: Exception) { return@withContext false to MuseApi.NO_ANSWER }
             rotations.run(pairing.refreshToken) {
                 rotate(pairing) {
                     MuseApi.refreshDeviceToken(pairing.refreshToken, pairing.nodeId,
-                        ServerHosts.apiRoot(pairing.apiUrlV2), loadSdkToken())
+                        ServerHosts.apiRoot(pairing.apiUrlV2), sdkToken)
                 }
             }
         }
@@ -171,32 +173,57 @@ class GadgetStateStore(
 
     init {
         // Seal what an earlier version (or a store without a sealer) left in plain text.
-        if (sealer != null) synchronized(lock) {
-            for (f in listOf(sdkTokenFile, pairingFile)) runCatching {
+        synchronized(lock) {
+            // Temporary copies a write left behind when the app stopped mid-write; before 0.5.0
+            // they held the secrets in plain text.
+            dir.listFiles()?.filter { f ->
+                f.name.endsWith(".tmp") && (f.name.startsWith(".${sdkTokenFile.name}.") || f.name.startsWith(".${pairingFile.name}."))
+            }?.forEach { it.delete() }
+            if (sealer != null) for (f in listOf(sdkTokenFile, pairingFile)) runCatching {
                 if (f.isFile && !f.readText(Charsets.UTF_8).startsWith(SEALED_PREFIX)) writeSecret(f, f.readText(Charsets.UTF_8))
             }
         }
     }
 
-    /** A sealed secret file that cannot be opened: no sealer, another key, or changed bytes. */
+    /** A sealed secret file that can never be opened: no sealer, another key, or changed bytes. */
     private class SealedUnreadable(cause: Throwable?) : Exception("sealed secret cannot be opened", cause)
 
-    /** The text of a secret file, opening it when sealed. */
+    /**
+     * The text of a secret file, opening it when sealed. Throws [SealedUnreadable] when it can never
+     * be opened; any other exception (a Keystore that is busy or not ready) may pass, so the caller
+     * waits and reads again instead of treating the secret as gone.
+     */
     private fun readSecret(file: File): String {
         val raw = file.readText(Charsets.UTF_8)
         if (!raw.startsWith(SEALED_PREFIX)) return raw
         val s = sealer ?: throw SealedUnreadable(null)
-        return try {
-            String(s.open(java.util.Base64.getDecoder().decode(raw.substring(SEALED_PREFIX.length).trim())), Charsets.UTF_8)
-        } catch (e: Exception) {
+        val bytes = try {
+            java.util.Base64.getDecoder().decode(raw.substring(SEALED_PREFIX.length).trim())
+        } catch (e: IllegalArgumentException) {
             throw SealedUnreadable(e)
+        }
+        return try {
+            String(s.open(bytes), Charsets.UTF_8)
+        } catch (e: Exception) {
+            if (SecretSealer.cannotOpen(e)) throw SealedUnreadable(e) else throw e
         }
     }
 
-    /** What a secret file holds for [text]: sealed when the store has a sealer. */
+    /**
+     * What a secret file holds for [text]: sealed when the store has a sealer. Sealing is tried a
+     * few times, since a Keystore can fail for a moment.
+     */
     private fun secretContent(text: String): String {
         val s = sealer ?: return text
-        return SEALED_PREFIX + java.util.Base64.getEncoder().encodeToString(s.seal(text.toByteArray(Charsets.UTF_8)))
+        var attempt = 0
+        while (true) {
+            try {
+                return SEALED_PREFIX + java.util.Base64.getEncoder().encodeToString(s.seal(text.toByteArray(Charsets.UTF_8)))
+            } catch (e: Exception) {
+                if (++attempt >= SEAL_ATTEMPTS) throw e
+                Thread.sleep(SEAL_RETRY_MS)
+            }
+        }
     }
 
     private fun writeSecret(file: File, text: String) = writeAtomic(file, secretContent(text))
@@ -334,6 +361,7 @@ class GadgetStateStore(
         GadgetIdentity(mac = mac, pairedNodeId = pairing?.nodeId)
     }
 
+    /** Throws when the token cannot be read for now (the file, or the Keystore that opens it). */
     fun loadSdkToken(): String? = synchronized(lock) {
         if (!sdkTokenFile.isFile) return null
         // Sealed with a key this app no longer has: as if no token were set, so it is entered again.
@@ -366,12 +394,14 @@ class GadgetStateStore(
 
     fun saveNewPairing(record: SavedPairing) = synchronized(lock) {
         require(record.pairingId.isNotBlank())
+        // Seal first: if that fails, the earlier owner keeps both the pairing and their data.
+        val content = secretContent(record.toJson().toString(2))
         heldFile.delete()
         wipeOwnerData()
         crashReports.clear()
         rotationFile.delete()
         forgetPairingCache()
-        writeSecret(pairingFile, record.toJson().toString(2))
+        writeAtomic(pairingFile, content)
         rejectedFile.delete()
     }
 
@@ -494,6 +524,8 @@ class GadgetStateStore(
         private val HEX64_RE = Regex("^[0-9a-f]{64}$")
         /** Marks a sealed secret file: the rest is base64 of the sealer's output. */
         internal const val SEALED_PREFIX = "muse-sealed:v1:"
+        private const val SEAL_ATTEMPTS = 3
+        private const val SEAL_RETRY_MS = 200L
 
         fun pairingFingerprint(pairing: SavedPairing): String = pairingFingerprint(pairing.toJson())
 

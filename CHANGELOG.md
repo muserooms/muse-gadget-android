@@ -9,6 +9,22 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+### Fixed
+
+- The platform Opus codec no longer jams when it answers late. Each call now first takes the answers
+  that came after the last call gave up. Before, they stayed in the codec, so each late answer added
+  20 ms of delay, and once the codec had no free buffer every later frame failed until the call ended.
+- A Keystore that fails for a moment no longer makes a sealed pairing look gone (which reported the
+  device as unpaired and let a new pairing replace it) or the SDK token look unset. Such a pairing
+  reads as unclear and is read again later; only data that can never be opened counts as gone.
+  `SecretSealer.open` documents which exceptions mean that.
+- Sealing is tried three times before a write fails, so a rotated token is not lost to a passing
+  Keystore error.
+- `saveNewPairing` seals the new pairing before it wipes the earlier owner's data, so a failed seal
+  leaves that owner's pairing and data as they were.
+- Temporary copies of `pairing.json` and `sdk_token` that an interrupted write left behind (plain
+  text before 0.5.0) are deleted when the store opens.
+
 ## [0.5.0] - 2026-12-27
 
 ### Added

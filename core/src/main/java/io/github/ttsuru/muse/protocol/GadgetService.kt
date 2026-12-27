@@ -260,7 +260,9 @@ class GadgetService(
                     wake = null
                     if (reportCrashes) store.crashReports.beginOwner()
                 }
-                if (!warned && pairing.sdkTokenHint != GadgetStateStore.sdkTokenHint(store.loadSdkToken())) {
+                // A token that cannot be read for now is checked again on the next pass.
+                val token = if (warned) null else runCatching { store.loadSdkToken() }
+                if (token != null && token.isSuccess && pairing.sdkTokenHint != GadgetStateStore.sdkTokenHint(token.getOrNull())) {
                     warned = true
                     onEvent(ServiceEvent.SdkTokenChanged)
                 }

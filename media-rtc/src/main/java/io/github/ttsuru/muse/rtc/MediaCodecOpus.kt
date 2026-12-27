@@ -41,19 +41,37 @@ internal object MediaCodecOpus {
         while (true) {
             val index = codec.dequeueOutputBuffer(info, TIMEOUT_US)
             if (index >= 0) {
-                val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
-                val bytes = if (!config && info.size > 0) {
-                    val buffer = requireNotNull(codec.getOutputBuffer(index))
-                    buffer.position(info.offset)
-                    buffer.limit(info.offset + info.size)
-                    ByteArray(info.size).also(buffer::get)
-                } else null
-                codec.releaseOutputBuffer(index, false)
-                if (bytes != null) return bytes
+                take(codec, info, index)?.let { return it }
             } else if (index == MediaCodec.INFO_TRY_AGAIN_LATER && System.nanoTime() > deadline) {
                 return ByteArray(0)
             }
         }
+    }
+
+    /**
+     * Takes every output the codec already has, without waiting, in order. An answer that came after
+     * [nextOutput] gave up is collected here, so late answers cannot pile up in the codec until it
+     * has no free buffer.
+     */
+    fun ready(codec: MediaCodec, info: MediaCodec.BufferInfo): List<ByteArray> {
+        val out = ArrayList<ByteArray>(2)
+        while (true) {
+            val index = codec.dequeueOutputBuffer(info, 0)
+            if (index >= 0) take(codec, info, index)?.let(out::add)
+            else if (index == MediaCodec.INFO_TRY_AGAIN_LATER) return out
+        }
+    }
+
+    private fun take(codec: MediaCodec, info: MediaCodec.BufferInfo, index: Int): ByteArray? {
+        val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
+        val bytes = if (!config && info.size > 0) {
+            val buffer = requireNotNull(codec.getOutputBuffer(index))
+            buffer.position(info.offset)
+            buffer.limit(info.offset + info.size)
+            ByteArray(info.size).also(buffer::get)
+        } else null
+        codec.releaseOutputBuffer(index, false)
+        return bytes
     }
 
     fun queue(codec: MediaCodec, data: ByteArray, ptsUs: Long) {
@@ -72,7 +90,7 @@ internal object MediaCodecOpus {
 }
 
 internal class MediaCodecOpusEncoder(bitrate: Int) : OpusEncoderEngine {
-    private val codec = MediaCodec.createEncoderByType(MediaCodecOpus.MIME)
+    internal val codec: MediaCodec = MediaCodec.createEncoderByType(MediaCodecOpus.MIME)
     private val info = MediaCodec.BufferInfo()
     private var ptsUs = 0L
 
@@ -95,9 +113,11 @@ internal class MediaCodecOpusEncoder(bitrate: Int) : OpusEncoderEngine {
 
     override fun encode(pcm48k20ms: ByteArray): ByteArray {
         require(pcm48k20ms.size == MuseOpusEncoder.FRAME_BYTES) { "Opus frames are 20 ms of 48 kHz mono PCM16" }
+        // A packet that came late is older than the one this frame makes: send only the newest.
+        val late = MediaCodecOpus.ready(codec, info).lastOrNull()
         MediaCodecOpus.queue(codec, pcm48k20ms, ptsUs)
         ptsUs += MediaCodecOpus.FRAME_US
-        return MediaCodecOpus.nextOutput(codec, info)
+        return MediaCodecOpus.nextOutput(codec, info).takeIf { it.isNotEmpty() } ?: late ?: ByteArray(0)
     }
 
     override fun close() = MediaCodecOpus.release(codec)
@@ -130,9 +150,13 @@ internal class MediaCodecOpusDecoder : OpusDecoderEngine {
             ptsUs += MediaCodecOpus.FRAME_US
             return ByteArray(MuseOpusEncoder.FRAME_BYTES)
         }
+        // Sound that came late is played before this packet's, so none of it is lost.
+        val late = MediaCodecOpus.ready(codec, info)
         MediaCodecOpus.queue(codec, packet, ptsUs)
         ptsUs += MediaCodecOpus.FRAME_US
-        return MediaCodecOpus.nextOutput(codec, info)
+        val now = MediaCodecOpus.nextOutput(codec, info)
+        if (late.isEmpty()) return now
+        return (late + now).fold(ByteArray(0)) { all, part -> all + part }
     }
 
     override fun close() = MediaCodecOpus.release(codec)
