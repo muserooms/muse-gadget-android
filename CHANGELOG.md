@@ -9,6 +9,8 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-27
+
 ### Fixed
 
 - The platform Opus codec no longer jams when it answers late. Each call now first takes the answers
@@ -137,6 +139,7 @@ First release of this fork, built from the nuitsjp/muse-gadget-android v0.3.0 ca
 - `pairing.json` was read again for every encrypted frame; it is now read when the file changes.
 - Cancelling a video call's DNS lookup could leave an interrupt on a shared thread.
 
-[Unreleased]: https://github.com/ttsuru/muse-gadget-android/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/ttsuru/muse-gadget-android/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/ttsuru/muse-gadget-android/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/ttsuru/muse-gadget-android/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ttsuru/muse-gadget-android/releases/tag/v0.4.0
