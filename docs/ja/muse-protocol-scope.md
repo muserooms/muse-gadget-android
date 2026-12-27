@@ -2,49 +2,49 @@
 
 ## 更新対象の判断
 
-`upstream/muse-gadget-sdk.json` の `baselineCommit` はこのライブラリで検証を終えたコミットを示す。
-`scopeRules` は上から最初に一致した規則を使う。ファイルを追加・移動した上流変更では、まず分類を見直す。
-この文書や README に検証済みの SHA を転記しない。
+`upstream/muse-gadget-sdk.json`の`baselineCommit`は、このライブラリで検証を終えた上流のコミットです。
+`scopeRules`の規則は上から順に調べ、最初に一致したものを使います。上流でファイルが追加・移動されたときは、まず分類を見直してください。
+検証済みのSHAは、この文書やREADMEに書き写さないでください。
 
-| 区分 | 確認対象 |
+| 区分 | 確認対象と対応 |
 |---|---|
-| `in_scope` | Linux の BLE、Device API、Noise、Link、コマンド契約、チャット、音声、RTC、ウェイクワード、公式ベクター。Android の対応箇所とテストを更新する。 |
-| `review_test` | 上流の仕様・テスト・ライセンス、CLI とサンプルの引数と既定動作、診断・ネットワーク・対話操作、ESP32 のチャット、字幕、アバターの更新、障害報告、音声の開始と再生。通信仕様や配布条件が変わる場合に該当箇所へ反映する。 |
-| `excluded` | MCU 中継、Linux のプロセス制御・任意のファイル操作、端末固有の UI など。 |
-| `unknown` | 既存規則に一致しないパス。内容を調べて分類してから再監査する。 |
+| `in_scope` | LinuxのBLE、Device API、Noise、Link、コマンド契約、チャット、音声、RTC、ウェイクワード、公式ベクター。Androidの対応箇所とテストを更新する。 |
+| `review_test` | 上流の仕様・テスト・ライセンス、CLIとサンプルの引数と既定動作、診断・ネットワーク・対話操作、ESP32のチャット、字幕、アバターの更新、障害報告、音声の開始と再生。通信仕様や配布条件が変わる場合は、該当箇所に反映する。 |
+| `excluded` | MCU中継、Linuxのプロセス制御・任意のファイル操作、端末固有のUIなど。 |
+| `unknown` | 既存の規則に一致しないパス。内容を調べて分類してから、再監査する。 |
 
-`commands.py` と `executor.py` は定義・型・制限値の変更を見るために追跡する。
-シェル実行、`file.read`、`file.write` は提供しない。`sound.play` は許可したセッションの VM 内の MP3 を取得し、メモリ上で扱う。
-`device.health` は SDK に組み込む。`device.guide` はガイド指定時だけ登録し、Markdown と任意の構造化 capabilities を返す。
-端末固有の処理と実行時権限の取得はアプリに置く。
+`commands.py`と`executor.py`は、定義・型・制限値の変更を見るために追跡します。
+このライブラリはシェル実行、`file.read`、`file.write`を提供しません。`sound.play`は、許可したセッションのVM内にあるMP3を取得し、メモリ上で扱います。
+`device.health`はSDKに組み込みます。`device.guide`はガイドを指定したときだけ登録し、Markdownと、任意で構造化したcapabilitiesを返します。
+端末固有の処理と、実行時の権限の取得はアプリ側に置きます。
 
-## Linux の操作と Android の対応
+## Linuxの操作とAndroidの対応
 
-公開 API と既定値の変更は[移行手順](migration.md)も更新する。試験ファイルと Android 側の実装・試験の対応は [FEATURES](../../tools/interop/contracts.py) の同じ行で管理する。ひとつの行は同じ機能を扱う複数のファイルを含み、Linux で実施する全テストが Android でも同名で動くという意味は持たない。
+公開APIや既定値を変えたときは、[移行手順](migration.md)も更新してください。上流の試験ファイルと、Android側の実装・試験との対応は、[FEATURES](../../tools/interop/contracts.py)の同じ行で管理します。1つの行には、同じ機能を扱う複数のファイルが入ります。Linuxで実行する全テストが、Androidでも同名で動くという意味ではありません。
 
-| 操作・オプション | Android で利用する機能と相違点 |
+| 操作・オプション | Androidで使う機能と相違点 |
 |---|---|
-| `pair`、`--timeout`、`--force`、`info`、`unpair` | `AndroidBlePairingServer.start`、`GadgetStateStore.loadOrCreateIdentity`、`loadPairing`、`unpairIfOwner`。アドバタイズ・権限・名前の復元は Android の制約を受ける。 |
-| `run`、`--run-as`、`--verbose` | `GadgetService` と登録した `Command`。実行権限はアプリの UID。プロセスのユーザー変更や Linux サービス起動は行わない。状態は `ServiceEvent` で受け取る。 |
-| `doctor` | `checkCredentials`、`diagnose`、`checkAudio`、`WakeWordDetector.selfCheck`。OS のサービスマネージャーの代わりにアプリでサービスの稼働を確認する。 |
-| `chat`、`send-user-msg`、`--session-id`、`--wait`、`--image` | `subscribeChat`、`LiveUsers`、`LiveReplies`、`MuseTurn`、`sendAndWait`。端末の編集・描画・履歴スクロールは利用アプリで実装する。 |
-| `voice-call`、`--vm-id`、`--app-id`、`--thread-id` | `withCallSession`、`VoiceCall`、`VideoCall`。VM は完全一致で選ぶ。 |
+| `pair`、`--timeout`、`--force`、`info`、`unpair` | `AndroidBlePairingServer.start`、`GadgetStateStore.loadOrCreateIdentity`、`loadPairing`、`unpairIfOwner`。アドバタイズ・権限・名前の復元はAndroidの制約を受ける。 |
+| `run`、`--run-as`、`--verbose` | `GadgetService`と登録した`Command`。実行権限はアプリのUID。プロセスのユーザー変更やLinuxのサービス起動は行わない。状態は`ServiceEvent`で受け取る。 |
+| `doctor` | `checkCredentials`、`diagnose`、`checkAudio`、`WakeWordDetector.selfCheck`。OSのサービスマネージャーの代わりに、アプリがサービスの稼働を確認する。 |
+| `chat`、`send-user-msg`、`--session-id`、`--wait`、`--image` | `subscribeChat`、`LiveUsers`、`LiveReplies`、`MuseTurn`、`sendAndWait`。端末上の編集・描画・履歴のスクロールは利用アプリで実装する。 |
+| `voice-call`、`--vm-id`、`--app-id`、`--thread-id` | `withCallSession`、`VoiceCall`、`VideoCall`。VMは完全一致で選ぶ。 |
 | `--live`、`--in-wav`、`--out-wav`、`--full-duplex`、`--mic-threshold`、`--mic-stats`、`--idle-timeout`、`--overall-timeout` | `AndroidMic24kCapture`、`AndroidPcm24kTrack`、`WavAudio`、各通話の引数。閾値の統計は音声通話で取得する。 |
-| `--wake-word`、`--wake-model`、`--wake-sensitivity`、`--wake-timeout` | `WakeWordDetector`、`listenForCalls`。起動語を使わない場合は検出器を起動しない。 |
-| `--video-out`、`--video-player` | `VideoStream`、`VideoOutputs`、`AndroidH264SurfaceDecoder`。外部プレイヤーの生成・回収は行わない。 |
-| Linux の例と ESP32 | 外部リングの HTTP 受信とコマンド監査のサンプルは各利用アプリの処理。投稿は `sendChat`、許可判定は `Command` のハンドラーで行う。ESP32 のチャット・効果音・アバター・起動語などの通信とデータ形式を追跡する。 |
+| `--wake-word`、`--wake-model`、`--wake-sensitivity`、`--wake-timeout` | `WakeWordDetector`、`listenForCalls`。ウェイクワードを使わない場合は検出器を起動しない。 |
+| `--video-out`、`--video-player` | `VideoStream`、`VideoOutputs`、`AndroidH264SurfaceDecoder`。外部プレイヤーの起動や後始末は行わない。 |
+| Linuxの例とESP32 | 外部リングのHTTP受信とコマンド監査のサンプルは、各利用アプリが実装する。投稿は`sendChat`、許可の判定は`Command`のハンドラーで行う。ESP32のチャット・効果音・アバター・ウェイクワードなどは、通信とデータ形式を追跡する。 |
 
-MCU の中継、別製品のスマホアプリ、ボードごとの入出力・描画、OS ごとのインストール手順やサービス定義は配布する AAR に含めない。VM のデータに対する HTTP 要求と、Android 端末のファイル操作は別の権限を持つ。
+MCUの中継、別製品のスマホアプリ、ボードごとの入出力・描画、OSごとのインストール手順やサービス定義は、配布するAARに含めません。VMのデータに対するHTTP要求と、Android端末のファイル操作には、別々の権限が必要です。
 
-ESP32 の起動語からの通話開始は、Android では `listenForCalls` の `onWake` 内で通話を開始する処理に対応する。通話中は再検出せず、待機を無効にするときは親のジョブをキャンセルする。端末ロック時の発信制御はアプリで行う。ボード別のエコー除去、RAM 配分、字幕用フォントは Android のモデルや推論処理には影響しない。Linux の `nmcli` の表示言語に依存しない SSID 取得も Android では使わない。
+ESP32では、ウェイクワードを検出すると通話を始めます。Androidでは、`listenForCalls`の`onWake`の中で通話を始める処理がこれに当たります。通話中は再検出しません。待ち受けをやめるときは、親のジョブをキャンセルします。端末ロック中の発信の制御は、アプリが行います。ボードごとのエコー除去、RAMの配分、字幕用フォントは、Androidのモデルや推論処理に影響しません。Linuxで`nmcli`の表示言語に依存せずにSSIDを取得する処理も、Androidでは使いません。
 
-RTC は JOIN の IPv4・IPv6 で接続を開始し、同じ期限内に DNS で判明した別のアドレスも試す。映像通話では DNS が遅い場合、同一アドレスの重複、接続確定前の TCP 切断をループバックで検証する。WAV は長さが未確定な入力と途中で切れた入力についても公式 Python とフレーム単位で比較する。
+RTCは、JOINで受け取ったIPv4・IPv6のアドレスで接続を始め、同じ期限内にDNSで分かった別のアドレスも試します。映像通話では、DNSが遅い場合、同じアドレスの重複、接続確定前のTCP切断をループバックで検証します。WAVは、長さが確定していない入力と途中で切れた入力も、公式のPython実装とフレーム単位で比較します。
 
 ## 検証手順
 
-リポジトリ直下で JDK 17、Android SDK 35、Build Tools 36.0.0、Git、uv を使用する。
-`JAVA_HOME` に JDK 17 を設定し、ホスト JVM 用の Opus JNI をビルドする C コンパイラ（Linux は `cc`、Windows は MinGW-w64 の `gcc`、明示指定は `CC`）を用意する。`MUSE_SDK_DIR` に指定する作業ツリーは読み取り専用で、対象コミットに一致し未変更であること。
-上流のシェルスクリプトを実行しない。実機の認証情報は使わない。テストは合成データとループバックで実行する。
+リポジトリ直下で、JDK 17、Android SDK 35、Build Tools 36.0.0、Git、uvを使います。
+`JAVA_HOME`にJDK 17を設定してください。ホストJVM用のOpus JNIをビルドするため、Cコンパイラも用意します。LinuxではCコンパイラは`cc`、WindowsではMinGW-w64の`gcc`を使い、明示するときは`CC`で指定します。`MUSE_SDK_DIR`に指定する作業ツリーは、読み取り専用として扱ってください。対象コミットと一致し、変更がない状態にしてください。
+上流のシェルスクリプトは実行しないでください。実機の認証情報も使いません。テストは合成データとループバックで実行します。
 
 ```powershell
 $env:MUSE_SDK_DIR = (Resolve-Path ../muse-gadget-sdk).Path
@@ -56,7 +56,7 @@ uv run --frozen --project tools/interop python tools/interop/verify_interop.py -
 .\gradlew.bat test lint assembleRelease
 ```
 
-Linux 上で全試験を行うときは `--linux-reference` を省略する。Linux のシステムライブラリに libopus と curses が必要。別の OS で実行する場合は、同じコミットを展開した Linux 環境で次の JSON を作り、上記のパスに置く。省略した場合は Linux 専用の比較が `SKIP` となるため、配布前の合格として扱わない。
+Linux上で全試験を行うときは、`--linux-reference`を省略します。この場合、Linuxのシステムライブラリとしてlibopusとcursesが必要です。別のOSで実行する場合は、同じコミットを展開したLinux環境で次のJSONを作り、上記のパスに置いてください。JSONがない場合はLinux専用の比較が`SKIP`になるので、配布前の合格とはみなしません。
 
 ```bash
 mkdir -p build
@@ -64,61 +64,65 @@ sha=$(git -C "$MUSE_SDK_DIR" rev-parse HEAD)
 PYTHONPATH="$MUSE_SDK_DIR/linux/src" uv run --frozen --project tools/interop python tools/interop/linux_reference.py "$sha" > build/linux-reference.json
 ```
 
-単独でクローンした場合は `MUSE_SDK_DIR` を設定せずに `verify_interop.py` を実行すると、検証対象を `.cache/muse-gadget-sdk` に取得する。
-指定した上流ツリーでは自動 checkout を行わない。
-上流のファイル分類だけでは、既存の API に抜けている引数を発見できない。`tools/interop/contracts.py` が公式 Python の公開関数、引数、イベント、CLI オプション、テスト名と Android の `@Test` メソッド名を抽出し、`upstream/contracts.txt` と照合する。各機能に対応する Kotlin の宣言と試験名は `FEATURES` で管理する。`--contracts-only` を使うと、同じコミットに対しても JDK なしでこの照合を実行できる。追加された Linux の試験ファイルは対応行に登録する。差分を確認し、移植または対象外の理由を記録し、実装と試験を更新してから一覧を生成し直す。名前の照合だけで動作の一致とは判定しない。
+このリポジトリを単独でクローンした場合は、`MUSE_SDK_DIR`を設定せずに`verify_interop.py`を実行できます。このとき、検証対象は`.cache/muse-gadget-sdk`に取得されます。
+上流のツリーを指定した場合は、自動のcheckoutを行いません。
+
+上流のファイル分類だけでは、既存のAPIに足りない引数を見つけられません。そこで`tools/interop/contracts.py`が、公式Pythonの公開関数、引数、イベント、CLIオプション、テスト名と、Androidの`@Test`メソッド名を抽出し、`upstream/contracts.txt`と照合します。各機能に対応するKotlinの宣言と試験名は、`FEATURES`で管理します。`--contracts-only`を付けると、同じコミットに対してJDKなしでこの照合を実行できます。
+
+Linuxの試験ファイルが追加されたら、`FEATURES`の対応する行に登録してください。差分を確認して、移植するか、対象外とする理由を記録します。実装と試験を更新してから、一覧を生成し直します。名前が照合できても、動作が一致するとは判定しません。
 
 ```powershell
 uv run --frozen --project tools/interop python tools/interop/contracts.py $env:MUSE_SDK_DIR > upstream/contracts.txt
 ```
 
-`verify_interop.py` は Kotlin/JVM 検証プロセスと公式 Python を接続し、ペアリング、VM 選択、拒否対象証明書、Noise、RTC、音声、チャットを照合する。
-`link_peer.py` は模擬 VM としてローカルの WebSocket 上で登録、コマンドのエラー詳細、音の重複要求拒否、ストリームのキャンセルとペアリング解除を検証する。音声出力にはテスト用実装を使う。
+`verify_interop.py`は、Kotlin/JVMの検証プロセスと公式Pythonを接続します。ペアリング、VMの選択、拒否対象の証明書、Noise、RTC、音声、チャットを照合します。
+`link_peer.py`は模擬VMとして、ローカルのWebSocket上で動きます。登録、コマンドのエラー詳細、音の重複要求の拒否、ストリームのキャンセル、ペアリングの解除を検証します。音声出力にはテスト用の実装を使います。
 
-- `linux_reference.py` で公式 Service の VM 起動間隔、所有者交代、再試行、接続アプリ ID を照合する。公式 `LiveUsers` と `LiveReplies` の購読結果を投稿ごとに比較し、公式 `VideoCall.run` を同じ模擬メディアサーバーに接続する。
-- `voice_peer.py` で通話の指定先、準備応答、入力保留、音声と字幕の順序、通話終了とストリームの読み切りを検証する。会話先が違う場合や準備前に停止した場合も同じ応答を公式 `VoiceCall.run` に渡して比較する。
-- `chat_peer.py` で親 ID のないメインの応答、新規スレッド作成、履歴照合中の追加応答、WAV と画像の送信、TTS の HTTP 404 時の切り替えを検証する。`sendAndWait` の送信状態、部分回答、空回答、タスク失敗、VM 側の履歴ページ・範囲取得・分割アップロードも確認する。2 MiB の音声・画像はそれぞれ 16 KiB 以下の断片から復元し、送信前のデータと比較する。追質問と過去ターンの除外は上流 Python とイベントごとに照合する。
-- `avatar_peer.py` で Range 応答の欠落・不一致、サイズ超過、転送途中の変更が既存ファイルと更新番号を上書きしないことを確認する。
-- `video_peer.py` で TCP と UDP の接続、接続中の中止、切断要求、キャンセル、相手の BYE、無音による終了を検証する。各通話についてメディアの解放と終了要求の回数を確認する。
+各スクリプトが検証する内容は次のとおりです。
 
-`media-rtc/src/test/resources/vectors/` の2ファイルは公式ベクターが変わったときに同名ファイルを更新する。
-それ以外のベクターは実行時に上流から直接読む。挙動が食い違う場合は対象コミットの公式ベクターと Python 実装で再現させる。
+- `linux_reference.py`は、公式Serviceの次の動作を照合します。VMをwakeする間隔、所有者の交代、再試行、接続するアプリのIDです。公式の`LiveUsers`と`LiveReplies`の購読結果は、投稿ごとに比較します。公式の`VideoCall.run`は、同じ模擬メディアサーバーに接続します。
+- `voice_peer.py`は、通話の宛先、準備の応答、入力の保留、音声と字幕の順序、通話の終了、ストリームの読み切りを検証します。会話の相手が違う場合や準備前に停止した場合も、同じ応答を公式の`VoiceCall.run`に渡して比較します。
+- `chat_peer.py`は、親IDのないメインの応答、新規スレッドの作成、履歴の照合中に届く追加の応答を検証します。WAVと画像の送信、TTSがHTTP 404を返したときの切り替えも対象です。`sendAndWait`の送信状態、部分回答、空回答、タスクの失敗も確認します。VM側の履歴ページ、範囲取得、分割アップロードも確認します。2 MiBの音声と画像は、それぞれ16 KiB以下の断片から復元し、送信前のデータと比較します。追加の質問と過去のターンの除外は、上流のPythonとイベントごとに照合します。
+- `avatar_peer.py`は、Range応答の欠落・不一致、サイズ超過、転送中の変更があっても、既存のファイルと更新番号が上書きされないことを確認します。
+- `video_peer.py`は、TCPとUDPの接続、接続中の中止、切断要求、キャンセル、相手のBYE、無音による終了を検証します。通話ごとに、メディアの解放と終了要求の回数を確認します。
 
-## ネイティブ再生成
+`media-rtc/src/test/resources/vectors/`の2ファイルは、公式ベクターが変わったときに同じ名前のファイルを更新してください。
+それ以外のベクターは、実行時に上流から直接読みます。動作が食い違う場合は、対象コミットの公式ベクターとPython実装で再現させてください。
 
-ウェイクワードの JNI、ビルド設定、依存関係、モデルまたは推論処理の変更時は、スクリプトを実行する。
-NDK r28c (28.2.13676358) で検証。ダウンロードした依存ファイルを SHA-256 で検査し、2 ABI のライブラリを `wakeword/src/main/jniLibs` へ出力する。
+## ネイティブライブラリの再生成
+
+ウェイクワードのJNI、ビルド設定、依存関係、モデル、推論処理のどれかを変えたときは、次のスクリプトを実行してください。
+動作はNDK r28c (28.2.13676358)で検証しています。スクリプトは、ダウンロードした依存ファイルをSHA-256で検査し、2つのABIのライブラリを`wakeword/src/main/jniLibs`に出力します。
 
 ```powershell
 uv run --frozen --project tools/interop python scripts/build_wakeword.py --commit $sha
 ```
 
-Opus は端末では Android の MediaCodec を使うので、Android 向けのライブラリはない。`scripts/build_opus.py` は、相互運用の試験でパソコンの JVM が使う libopus だけを作る（`verify_interop.py` が自動で呼ぶ）。`JAVA_HOME` に JDK の場所を入れておく。
+Opusは、端末ではAndroidのMediaCodecを使います。そのため、Android向けのOpusライブラリはありません。`scripts/build_opus.py`は、相互運用の試験でパソコンのJVMが使うlibopusだけを作ります（`verify_interop.py`が自動で呼びます）。`JAVA_HOME`にはJDKの場所を設定しておいてください。
 
-`licenses/` 内の同梱文書も比較し、モデル変更時には `esp32/components/muse_wakeword/models/ATTRIBUTION.md` の変更を反映する。
-再生成後は上の検証を再実行する。端末での録音・再生・デコード・BLE 通知と実際の検出精度は JVM テストの対象外。
+`licenses/`内の同梱文書も上流と比較してください。モデルを変えたときは、`esp32/components/muse_wakeword/models/ATTRIBUTION.md`の変更を反映します。
+再生成したあとは、上の検証をもう一度実行してください。端末での録音・再生・デコード・BLE通知と、実際の検出精度は、JVMテストでは確認できません。
 
-## 発行前の確認
+## 公開前の確認
 
 ```powershell
 .\gradlew.bat "-PreleaseVersion=v0.1.0" "-Dmaven.repo.local=$PWD/build/m2" publishToMavenLocal
 ```
 
-上記のバージョンは例。別の Android プロジェクトでこのディレクトリだけから対象グループを解決し、R8 を有効にした APK を作る。
-`media-rtc` が同じバージョンの `core` を解決し、APK に `wakeword` の両 ABI の JNI と各モジュールのライセンスが入ることを確認する。
-特に `wakeword` には推論ランタイムに加え、前処理で使う Kiss FFT の表示も必要になる。
+上記のバージョンは例です。別のAndroidプロジェクトで、このディレクトリだけから対象のグループを解決し、R8を有効にしたAPKを作ります。
+`media-rtc`が同じバージョンの`core`を解決することを確認してください。APKに`wakeword`の両ABIのJNIと、各モジュールのライセンスが入ることも確認します。
+`wakeword`には、推論ランタイムのライセンスに加えて、前処理で使うKiss FFTのライセンス表示も必要です。
 
-APK を `armeabi-v7a` と `arm64-v8a` でそれぞれ起動し、実際に選択された ABI を確認する。
-合成データでペアリング情報の保存と削除、公式 Pairing v5 ベクター、Noise XX の接続と送受信、
-無音入力でのウェイクワード推論、Opus の符号化と復号（MediaCodec。端末の診断の「Opus」）、MP3 再生、チャットの表示文抽出を試す。
-検証アプリが録音権限を宣言しない場合、APK に `RECORD_AUDIO` が含まれないことも確認する。
-MP3 は再生中の重複要求、制限時間での停止、準備中と再生中の `close()`、終了後の再生拒否を確認する。
-BLE はアドバタイズ開始の通知、停止時と Bluetooth を無効にしてから停止した場合の再有効化後の名前を確認する。
-[エミュレーターの BLE 対応](https://developer.android.com/studio/run/emulator-networking)は API 31 以降。2 台で確認する場合は、受信側でサービス UUID とメーカー情報を照合し、GATT 通知から `get_device_info` の応答を復元する。送信側の初期名が空白ならアドバタイズに端末名が含まれないことも確認する。
-H.264 は 3 バイトと 4 バイトの開始コードを含む Annex B の映像を Surface に渡し、復号されたフレーム数を確認する。
-実機の BLE 通知、録音、検出精度や実際の VM への接続は合成データの試験では確認できない。
+APKを`armeabi-v7a`と`arm64-v8a`でそれぞれ起動し、実際に選ばれたABIを確認します。
+そのうえで、合成データを使って次の動作を試します。ペアリング情報の保存と削除、公式のPairing v5ベクター、Noise XXの接続と送受信、無音入力でのウェイクワードの推論です。Opusの符号化と復号（MediaCodec。端末の診断の「Opus」）、MP3の再生、チャットの表示文の抽出も試します。
+検証アプリが録音権限を宣言しない場合は、APKに`RECORD_AUDIO`が含まれないことも確認してください。
+MP3では、再生中の重複要求、制限時間での停止、準備中と再生中の`close()`、終了後の再生の拒否を確認します。
+BLEでは、アドバタイズ開始の通知を確認します。停止したとき、およびBluetoothを無効にしてから停止したときに、再び有効にしたあとの名前も確認します。
+[エミュレーターのBLE対応](https://developer.android.com/studio/run/emulator-networking)はAPI 31以降です。2台で確認する場合は、受信側でサービスUUIDとメーカー情報を照合し、GATT通知から`get_device_info`の応答を復元します。送信側の初期の名前が空白なら、アドバタイズに端末名が含まれないことも確認します。
+H.264では、3バイトと4バイトの開始コードを含むAnnex Bの映像をSurfaceに渡し、復号されたフレーム数を確認します。
+実機のBLE通知、録音、検出精度、実際のVMへの接続は、合成データの試験では確認できません。
 
-上流のコミットが変わり、変更を反映して Linux での比較を含む全検証を通過したら、次のコマンドで検証済みコミットを更新する。
+上流のコミットが変わったときは、変更を反映し、Linuxでの比較を含む全検証を通してください。通過したら、次のコマンドで検証済みのコミットを更新します。
 
 ```powershell
 uv run --frozen --project tools/interop python tools/interop/check_upstream.py --no-fetch --set-baseline $sha
@@ -126,4 +130,4 @@ uv run --frozen --project tools/interop python tools/interop/check_upstream.py -
 uv run --frozen --project tools/interop python tools/interop/verify_interop.py --linux-reference ./build/linux-reference.json
 ```
 
-公開設定の変更、タグの push、JitPack での取得、利用アプリの切り替えは別作業。
+公開設定の変更、タグのpush、JitPackでの取得、利用アプリの切り替えは、この手順には含みません。

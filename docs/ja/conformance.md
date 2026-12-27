@@ -1,113 +1,122 @@
 # 公式仕様との対応
 
-この SDK が、[公式の仕様](protocol-spec.md)（[meta/muse-gadget-sdk](https://github.com/meta/muse-gadget-sdk) の commit `761f983`）とどこまで同じか、どこが違うかをまとめました。比べた相手は、公式の文書（`protocols/`）と、Wi-Fi で直接つなぐLinux の参照クライアント（`linux/src/musegadget/`）です。調べたのは 2026-12-27 です。
+この文書は、このSDKが[公式の仕様](protocol-spec.md)とどこまで一致し、どこが違うかをまとめたものです。公式の仕様は[meta/muse-gadget-sdk](https://github.com/meta/muse-gadget-sdk)のコミット`761f983`を対象にしています。比較の相手は、公式の文書（`protocols/`）と、Wi-Fiで直接接続するLinuxの参照クライアント（`linux/src/musegadget/`）です。比較した日は2026-12-27です。
 
-「同じ」は、公式の文書の決まり、または Linux クライアントの作りに合わせてあるものです。「選べる」は、既定では公式どおりで、アプリが変えられるものです。「違う」は、この SDK が公式と別の作りにしているものです。
+表の「同じ」は、公式の文書の規則か、Linuxクライアントの実装に合わせてある項目です。「選べる」は、既定では公式どおりに動き、アプリが変更できる項目です。「違う」は、このSDKが公式と別の実装にしている項目を指します。
 
 ## まとめ
 
 | 分野 | 状態 |
 |---|---|
-| Bluetooth のセットアップとペアリング v5 | 同じ |
-| トークンの更新と Muse API | 同じ |
-| VM の選び方と VM を起こすこと | 同じ。起こすかどうかは選べる |
+| Bluetoothのセットアップとペアリングv5 | 同じ |
+| トークンの更新とMuse API | 同じ |
+| VMの選び方とVMのwake | 同じ。wakeするかどうかは選べる |
 | 制御リンク（Noise、分割、登録） | 同じ |
-| コマンド | 同じ。結果の形は Skills の決まりのほう |
-| 接続の繰り返し（`GadgetService`） | 同じ。オフライン、休止中の VM の扱いは選べる |
+| コマンド | 同じ。結果の形はSkillsの規則に合わせる |
+| 再接続（`GadgetService`） | 同じ。オフライン時と休止中のVMの扱いは選べる |
 | クラッシュの報告 | 送る中身は同じ。既定では送らない |
-| 持ち主のデータの消去 | 同じ（アプリがファイルを渡す） |
+| 所有者のデータの消去 | 同じ（消すファイルはアプリが渡す） |
 | 音声通話・映像通話 | 同じ |
 | ウェイクワード | 同じ（使うかどうかはアプリが決める） |
-| 公式にないもの | `system.run`、`file.*` は持たない |
+| 公式にあってこのSDKにないもの | `system.run`、`file.*`は持たない |
 
 ## 同じもの
 
 ### セットアップ
 
-- Bluetooth の分割（`0xFE` の見出し、かけらの大きさ、組み立ての決まり）、ペアリング v5 の手順・transcript・鍵・暗号・時間切れ・コマンドの扱い。アドバタイズの中身（フラグ、セットアップのサービス UUID、製造者データ `FF FF <フラグ>`。名前はスキャン応答）。`wifi_failed` の理由（`reason`）。
-- `device_info` の項目、node id の決まり、サーバーの許可リスト、`preferred_vm_id` の確かめ方、保存前の `fetch_vms` の確認、`pairing_confirmed` の `sdk_token`。
+次の項目は公式と同じです。
 
-### トークンと API
+- Bluetoothの分割（`0xFE`のヘッダー、フラグメントの大きさ、組み立ての規則）
+- ペアリングv5の手順、transcript、鍵、暗号化、タイムアウト、コマンドの扱い
+- アドバタイズの中身（フラグ、セットアップのサービスUUID、製造者データ`FF FF <フラグ>`）。名前はスキャン応答に入れます。
+- `wifi_failed`の理由（`reason`）
+- `device_info`の項目、node idの規則、サーバーの許可リスト、`preferred_vm_id`の検証
+- 保存前の`fetch_vms`による確認、`pairing_confirmed`の`sdk_token`
 
-- 更新の送り方、「届いたかもしれない」の判断（答えなし・3xx・4xx・503 だけを「届いていない」とする）、送る前の記録、401 での失効と `.pairing.held`。
-- 同じ相手の中だけのリダイレクト、危険なルート証明書の確認。危険になった2つのルート証明書を通る接続は断り、引退した2つは警告だけ出す。
+### トークンとAPI
+
+トークンの更新の送り方は公式と同じです。サーバーに届いた可能性の判断も同じで、要求がAPIまで届かなかったとき、3xx、4xx、503のときだけを「届いていない」とします。送る前の記録、401による失効、`.pairing.held`の扱いも同じです。
+
+リダイレクトは、同じ接続先の中でだけ追います。危険なルート証明書も確認します。危険になった2つのルート証明書を経由する接続は拒否し、引退した2つについては警告だけを出します。
 
 ### 制御リンク
 
-- `Noise_XX_25519_AESGCM_SHA256`、空のプロローグ、空の3番目のメッセージ、nonce の作り、分割の上限、GADGET=6、長さ付きの制御メッセージ、生存確認、1メッセージ 256 KB の上限、20 秒の ping と handshake。
-- 暗号の準備の間にテキストのフレームが来たら失敗にし、準備のあとは無視する。受け取るメッセージは 128 KiB まで。
-- `device_family:"gadget"`、`model_id` と `model_name` の確かめ方、guide の 4096 バイト。
-- 登録の返事より前に届いたコマンドも実行する。解除の知らせ（`link.unpaired`、`node.unpaired`）で、すぐ解除してセッションを閉じる。
+- Noiseは`Noise_XX_25519_AESGCM_SHA256`で、プロローグと3番目のメッセージは空です。nonceの作り方と分割の上限も公式と同じです。
+- GADGET=6、長さ付きの制御メッセージ、生存確認、1メッセージ256 KBの上限、20秒のpingとhandshakeも同じです。
+- 暗号化の準備中にテキストフレームが来たら失敗にし、準備のあとは無視します。受信するメッセージは128 KiBまでです。
+- `device_family:"gadget"`、`model_id`と`model_name`の検証、guideの4096バイトの上限も同じです。
+- 登録の応答より前に届いたコマンドも実行します。解除の通知（`link.unpaired`、`node.unpaired`）を受けたら、すぐにペアリングを解除してセッションを閉じます。
 
 ### コマンド
 
-- 名前の決まり（64 文字まで、予約された頭の語）、既定の時間切れ 30 秒（登録には 5 秒足す）、最大 600 秒。
-- 同時 4 件、`device.guide` は枠の外ですぐ返す、`id` のない呼び出しには答えない、例外の中身は送らない。
-- 引数は型を確かめ、宣言したものだけを渡す。結果は 96 KiB まで。
-- `device.skills` に `{"v":1,"skills":[...]}` で答える（Skills の決まり）。
+- 名前の規則（64文字まで、予約された接頭辞）、既定のタイムアウト30秒、最大600秒は公式と同じです。登録する`timeout_ms`には、5秒を足した値を書きます。
+- 同時実行は4件までです。`device.guide`は枠の外ですぐに応答し、`id`のない呼び出しには応答しません。例外の中身は送りません。
+- 引数は型を検証し、宣言した引数だけをハンドラーに渡します。結果は96 KiBまでです。
+- `device.skills`には、Skillsの規則どおり`{"v":1,"skills":[...]}`で応答します。
 
-### 接続の繰り返し（`GadgetService`）
+### 再接続（`GadgetService`）
 
-- アクセストークンが 3 時間たったら、VM を問い合わせる前に更新する。失敗したら 5 分待つ。答えのない更新は急ぎでも 5 分は送り直さない。
-- `fetch_vms` の 401 で一度だけ更新し、拒否が続くときや、接続が 401/403 や登録の拒否で終わったときは、15 秒以上待つ。
-- 登録から 30 秒以上続いた接続が閉じたら、待ち時間を戻して 1 秒後につなぎ直す。それ以外は 2 秒から倍々で 60 秒まで。
-- VM に届かない（502〜504）ときは `POST /vm/wake` で起こす（全 VM で 30 秒に 1 回まで、401/403/404 のあとは 10 分）。
-- ペアリングがないときは 30 秒おきに見る。
+- アクセストークンが3時間たったら、VMを問い合わせる前に更新します。更新に失敗したら5分待ちます。応答が欠けていたり読めなかったりした更新は、急ぎでも5分は再送しません。
+- `fetch_vms`が401を返したら、一度だけ更新します。拒否が続くときは15秒以上待ちます。接続が401/403や登録の拒否で終わったときも同じです。
+- 登録から30秒以上続いた接続が閉じたら、待ち時間を初期値に戻し、1秒後に再接続します。それ以外のときは、2秒から2倍ずつ増やして60秒まで待ちます。
+- VMに届かないとき（502〜504）は、`POST /vm/wake`でVMを起こします。送るのは全VMを通して30秒に1回までで、401/403/404のあとは10分待ちます。
+- ペアリングがないときは、30秒おきに確認します。
 
-### 持ち主のデータ
+### 所有者のデータ
 
-- 解除、Muse からの拒否、トークンの失効、新しいペアリングで、前の持ち主のファイルを消す（公式の Linux クライアントの `KEEP_FILES` の考え方）。この SDK では、アプリが `GadgetStateStore` に消すファイルを渡す。
+ペアリングの解除、Museからの拒否、トークンの失効、新しいペアリングのときに、前の所有者のファイルを消します。これは公式のLinuxクライアントの`KEEP_FILES`と同じ考え方です。このSDKでは、消すファイルをアプリが`GadgetStateStore`に渡します。
 
 ### 音声通話・映像通話
 
-- 最初の 2 行（`call.start` と `capability.offer`）、端末の種類と `screen:true` を送らないこと、準備完了の確かめ方、準備前にマイクの音を送らないこと、エラーの扱い。
-- 24 kHz の形式と送る速さ、溜まった分を 3 倍速で送ること、再生と割り込みと `response.cancel`、半二重と遅れの補正（遅れは Android の `AudioTimestamp` から測る）。
-- 無音 45 秒・全体 300 秒の既定、ウェイクワードで始めた通話の 5 秒の `no_speech`、end-call の本文と受け取りの判定。
-- 映像通話の media-endpoint と JOIN、ICE、生存確認、PT と SSRC、キーフレームの要求の頻度、0.3 秒の余韻、10 秒の `media_lost`。
+- 最初の2行（`call.start`と`capability.offer`）は公式と同じです。端末の種類と`screen:true`を送らないこと、準備完了の判定、準備前にマイクの音声を送らないこと、エラーの扱いも同じです。
+- 24 kHzの形式と送信の速さ、溜まった音声を3倍速で送ることも同じです。再生、割り込み、`response.cancel`、半二重と遅延の補正も合わせています。遅延はAndroidの`AudioTimestamp`から測ります。
+- 既定のタイムアウト（無音45秒、全体300秒）、ウェイクワードで始めた通話の5秒の`no_speech`、end-callの本文と受信の判定も同じです。
+- 映像通話のmedia-endpointとJOIN、ICE、生存確認、PTとSSRC、キーフレームの要求の頻度、0.3秒の余韻、10秒の`media_lost`も同じです。
 
 ### クラッシュの報告
 
-- 送る中身：`schema_version`、`kind`、`reason`（`unhandled_exception` か `unclean_exit`）、`consecutive_count`、`version`（31 文字まで）、`uptime_seconds`、`fault.cause`（例外のクラス名、表示できる ASCII の 47 文字まで）。例外の本文、パス、引数は送らない。
-- 登録の返事のあとに 1 回送り、送れるまで持っておく。
+送る項目は`schema_version`、`kind`、`reason`（`unhandled_exception`か`unclean_exit`）、`consecutive_count`、`version`（31文字まで）、`uptime_seconds`、`fault.cause`です。`fault.cause`には例外のクラス名を入れ、表示可能なASCIIで47文字までにします。例外の本文、パス、引数は送りません。
+
+報告は登録の応答のあとに1回送り、送れるまで保持します。
 
 ## 選べるもの
 
-`GadgetService` の `ServicePolicy` で変えられます。既定は公式どおりです。
+次の項目は、`GadgetService`の`ServicePolicy`で変更できます。既定は公式どおりです。
 
-| 項目 | 公式（既定） | 変えたとき |
+| 項目 | 公式（既定） | 変更したとき |
 |---|---|---|
-| 届かない VM | 起こす | 起こさず、間をあけて見に行く（`wakeUnreachableVm = false`） |
-| `vm_state: SUSPENDED` | 読まない | その VM にはつながない（`skipSuspendedVm = true`）。公式の文書とクライアントにはない項目だが、サーバーは送っている（2026-12-27 に `fetch_vms` で `vm_state: RUNNING` を確かめた。`SUSPENDED` はまだ見ていない） |
-| ネットワークがないとき | 試して失敗し、待つ | 要求を出さずに待つ（`isNetworkAvailable`） |
+| 届かないVM | VMを起こす | 起こさずに、間隔をあけて確認する（`wakeUnreachableVm = false`） |
+| `vm_state: SUSPENDED` | 読まない | そのVMには接続しない（`skipSuspendedVm = true`）。公式の文書とクライアントにはない項目だが、サーバーは送っている。2026-12-27に`fetch_vms`で`vm_state: RUNNING`を確認した。`SUSPENDED`はまだ確認していない |
+| ネットワークがないとき | 接続を試して失敗し、待つ | 要求を出さずに待つ（`isNetworkAvailable`） |
 
-ほかに、公式にない操作として、待ちを打ち切る `retryNow()` と、つなぎ直す `reconnect()` があります。
+ほかに、公式にない操作として、待ちを打ち切る`retryNow()`と、再接続する`reconnect()`があります。
 
 ## 名前
 
-クラスとメソッドの名前は、公式の Linux クライアントの名前を Kotlin の書き方（キャメルケース）にしたものにそろえています（`VoiceCall`、`VideoCall`、`WakeAnswer`、`Pcm48To24`、`Backoff.nextDelay`、`LinkSession.streamRequest`、`CrashReports.watchRun` など）。次のものは公式と違う名前のままです。
+クラスとメソッドの名前は、公式のLinuxクライアントの名前をKotlinの書き方（キャメルケース）にしたものです。例は`VoiceCall`、`VideoCall`、`WakeAnswer`、`Pcm48To24`、`Backoff.nextDelay`、`LinkSession.streamRequest`、`CrashReports.watchRun`などです。次の名前は公式と違います。
 
-| 公式 | この SDK | 理由 |
+| 公式 | このSDK | 理由 |
 |---|---|---|
-| `Service` | `GadgetService` | Android の `Service` と紛らわしいため |
-| `Outcome` | `LinkOutcome` | 何の結果かを名前で分けるため |
+| `Service` | `GadgetService` | Androidの`Service`と紛らわしいため |
+| `Outcome` | `LinkOutcome` | 何の結果かを名前で区別するため |
 | `Reply` | `ChatReply` | 同上 |
-| `PairingError`、`HTTPStatusError` など `…Error` | `PairingException`、`HttpStatusException` など `…Exception` | Kotlin では例外を `…Exception` と名付けるため |
-| `WavAudio.frames()`、`WakeWordInput.frames()` | `nextFrame()` | Python のジェネレーターを、1つずつ取り出す形にしたため |
+| `PairingError`、`HTTPStatusError`など`…Error` | `PairingException`、`HttpStatusException`など`…Exception` | Kotlinでは例外を`…Exception`と名付けるため |
+| `WavAudio.frames()`、`WakeWordInput.frames()` | `nextFrame()` | Pythonのジェネレーターを、1つずつ取り出す形にしたため |
 
 ## 違うもの
 
-| 内容 | 公式 | この SDK | 理由 |
+| 内容 | 公式 | このSDK | 理由 |
 |---|---|---|---|
-| コマンドの失敗の形 | Linux クライアントは `{"ok":false,"error":"<文字列>"}` | `error:{code, message}`（Skills の決まりの形） | Muse に理由を機械的に伝えるため。アプリは独自のコードも使える |
+| コマンドの失敗の形 | Linuxクライアントは`{"ok":false,"error":"<文字列>"}` | `error:{code, message}`（Skillsの規則の形） | Museに理由を機械的に伝えるため。アプリは独自のコードも使える |
 | クラッシュの報告 | 既定で送る（環境変数で止める） | 既定で送らない | 利用者が選んだときだけ送るため |
-| `platform` | `"linux"` | `"android"` | 動いている OS |
-| 名前 48 バイト・説明 300 バイト | Skills の決まり | 合わなくても登録する（`Command.followsSkillRules` で確かめられる） | Linux クライアントも登録を止めない |
-| `device.skills` | Skills の決まりでは答える | 答えるが、`commands_v2` には載せない | 登録を倍の大きさにしないため |
-| Wi-Fi 設定のモード | すでにつながっている前提 | `TOKENS_ONLY` と `CONFIGURE_WIFI` もある | Wi-Fi を設定するアプリのため |
-| コマンドの `timeout_ms` | Linux クライアントは `system.run` だけが使う | 使わない（コマンドごとの時間切れを使う） | `system.run` を持たないため |
+| `platform` | `"linux"` | `"android"` | 動いているOSに合わせるため |
+| 名前48バイト・説明300バイト | Skillsの規則 | 合わなくても登録する（`Command.followsSkillRules`で確認できる） | Linuxクライアントも登録を止めないため |
+| `device.skills` | Skillsの規則では応答する | 応答するが、`commands_v2`には載せない | 登録の大きさを倍にしないため |
+| Wi-Fi設定のモード | すでに接続している前提 | `TOKENS_ONLY`と`CONFIGURE_WIFI`もある | Wi-Fiを設定するアプリのため |
+| コマンドの`timeout_ms` | Linuxクライアントでは`system.run`だけが使う | 使わない（コマンドごとのタイムアウトを使う） | `system.run`を持たないため |
 
 ## 持たないもの
 
-- `system.run`、`file.read`、`file.write`：端末のファイルやシェルを Muse から触らせないため、持ちません。
-- Bluetooth だけでつなぐガジェット向けのプロトコル（`mgcommands.h`）。
-- 公式の CLI、サービスの定義、端末ごとの UI。
+- `system.run`、`file.read`、`file.write`は持ちません。Museから端末のファイルやシェルを操作させないためです。
+- Bluetoothだけで接続するガジェット向けのプロトコル（`mgcommands.h`）は扱いません。
+- 公式のCLI、サービスの定義、端末ごとのUIは含みません。

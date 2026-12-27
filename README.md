@@ -2,7 +2,7 @@
 
 [日本語](docs/ja/README.md)
 
-A Kotlin library for building Android gadgets that connect to a Muse VM over Wi-Fi. It implements the protocol of Meta's [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk), following its Linux reference client. It targets Android 11 (API 30) and later; the app provides the UI and device control.
+A Kotlin library for building Android gadgets that connect to a Muse VM over Wi-Fi. It implements the protocol of Meta's [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk), following its Linux reference client. It targets Android 11 (API 30) and later. The app provides the UI and device control.
 
 This repository is a fork of [nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android), built from its v0.3.0 candidate, with fixes that bring it closer to the official specification and a few additions. See [docs/ja/fork-changes.md](docs/ja/fork-changes.md) (Japanese) for the full list.
 
@@ -82,6 +82,8 @@ pairing.start()   // pairing.stop() when the window should close
 
 Voice calls use `VoiceCall` with `AndroidMic24kCapture` and `AndroidPcm24kTrack`, which measure the device's input and output latency for half-duplex gating. Video calls use `VideoCall` with `AndroidH264SurfaceDecoder`.
 
+Class and method names follow the Linux client (`VoiceCall`, `VideoCall`, `WakeAnswer` and so on). The names that still differ are listed in [docs/ja/conformance.md](docs/ja/conformance.md#名前) (Japanese).
+
 ## Documentation
 
 The detailed documents are in Japanese, under [docs/ja/](docs/ja/README.md).
@@ -123,4 +125,4 @@ The AARs are written to each module's `build/outputs/aar/`.
 
 Muse, its name, "Hey Muse", the wake-word model, and Muse's voice and icon belong to Meta. This SDK is not made or endorsed by Meta.
 
-Details and license texts: [docs/third-party-notices.md](docs/third-party-notices.md).
+Details and full license texts are in [docs/third-party-notices.md](docs/third-party-notices.md).

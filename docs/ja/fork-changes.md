@@ -1,33 +1,32 @@
-# 本家からの変更
+# フォーク元からの変更
 
-この repo（[ttsuru/muse-gadget-android](https://github.com/ttsuru/muse-gadget-android)）は、[nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android) の fork です。
+[ttsuru/muse-gadget-android](https://github.com/ttsuru/muse-gadget-android)は、[nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android)のフォークです。
 
-- 作業するブランチは `main` です。本家の `main` は、ブランチ `upstream` にそのまま置いています。
-- 本家の v0.3.0 候補（[PR #2](https://github.com/nuitsjp/muse-gadget-android/pull/2)、ブランチ `sdk-release/v0.3.0`、commit `6f72bfc`）から作りました。PR #2 は本家ではまだマージされていません。
+作業用のブランチは`main`です。フォーク元の`main`は、ブランチ`upstream`にそのまま置いています。このリポジトリは、フォーク元のv0.3.0候補（[PR #2](https://github.com/nuitsjp/muse-gadget-android/pull/2)、ブランチ`sdk-release/v0.3.0`、コミット`6f72bfc`）から作りました。PR #2は、フォーク元ではまだマージされていません。
 
-本家にない変更は次のとおりです。
+フォーク元にない変更は次のとおりです。
 
-## 公式の仕様に合わせた直し
+## 公式仕様に合わせた修正
 
-[conformance.md](conformance.md) を作るときに見つけた、公式との違いを直しました。
+[conformance.md](conformance.md)の作成中に見つかった、公式との違いを修正しました。
 
 | 内容 | 場所 |
 |---|---|
-| `device.skills` に答える。公式の結果コードを使う（知らないコマンドには `unknown_skill`、取り消しは `failed`）。`CommandCodes` を足した。`CommandFailure` のコードを確かめる。`Command.followsSkillRules` を足した | `core/.../Commands.kt` |
-| 暗号の準備のあとのテキストのフレームを無視する。128 KiB を超えるメッセージで閉じる。登録の返事より前のコマンドも実行する | `core/.../LinkSession.kt` |
-| `fault.cause` を表示できる ASCII の 47 文字に、`version` を 31 文字に収める。`watchRun()`、`installUncaughtHandler()` を足した | `core/.../CrashReports.kt` |
-| ペアリングがなくなったときに、アプリの持ち主のデータを消す（`ownerData`、`onOwnerGone`） | `core/.../GadgetStateStore.kt` |
-| 入力と出力の遅れを `AudioTimestamp` から測る（`fixedInputLatencyMs` / `fixedOutputLatencyMs` で固定もできる） | `media-rtc/.../AndroidAudioEngine.kt` |
-| アドバタイズにサービス UUID と製造者データを入れ、名前はスキャン応答に入れる（前は逆だった） | `core/.../ble/AndroidBleGattServer.kt` |
-| `wifi_failed` に理由（`reason`）を付ける。`WifiSetup.failureReason()` と `WifiFailure` を足した | `core/.../BlePairing.kt` |
-| 引退したルート証明書（emSign Root CA - C1、emSign ECC Root CA - C3）を通る接続で警告を出す | `core/.../MuseTrustManager.kt` |
-| Opus を Android の MediaCodec で圧縮・展開する。`libmuse_opus.so` をなくし、`media-rtc` にネイティブのコードがなくなった。パソコンの JVM での試験だけ libopus を使う | `media-rtc/.../MediaCodecOpus.kt` |
+| `device.skills`に応答する。公式の結果コードを使う（未知のコマンドには`unknown_skill`、取り消しには`failed`）。`CommandCodes`を追加。`CommandFailure`のコードを検査する。`Command.followsSkillRules`を追加 | `core/.../Commands.kt` |
+| 暗号の準備が終わった後のテキストフレームを無視する。128 KiBを超えるメッセージを受けたら接続を閉じる。登録の応答より前に届いたコマンドも実行する | `core/.../LinkSession.kt` |
+| `fault.cause`を表示可能なASCIIの47文字以内に、`version`を31文字以内に収める。`watchRun()`と`installUncaughtHandler()`を追加 | `core/.../CrashReports.kt` |
+| ペアリングがなくなったときに、持ち主に属するアプリのデータを削除する（`ownerData`、`onOwnerGone`） | `core/.../GadgetStateStore.kt` |
+| 入力と出力の遅延を`AudioTimestamp`から測る。`fixedInputLatencyMs`と`fixedOutputLatencyMs`で固定値も指定できる | `media-rtc/.../AndroidAudioEngine.kt` |
+| アドバタイズにサービスUUIDと製造者データを入れ、名前はスキャン応答に入れる。以前は逆だった | `core/.../ble/AndroidBleGattServer.kt` |
+| `wifi_failed`に理由（`reason`）を付ける。`WifiSetup.failureReason()`と`WifiFailure`を追加 | `core/.../BlePairing.kt` |
+| 引退したルート証明書（emSign Root CA - C1、emSign ECC Root CA - C3）を経由する接続で警告を出す | `core/.../MuseTrustManager.kt` |
+| Opusのエンコードとデコードに、AndroidのMediaCodecを使う。`libmuse_opus.so`を削除し、`media-rtc`はネイティブコードを含まなくなった。libopusを使うのは、PCのJVMで実行するテストだけ | `media-rtc/.../MediaCodecOpus.kt` |
 
 ## 名前を公式に合わせた
 
-v0.4.0 で、クラスとメソッドの名前を公式の Linux クライアントにそろえました。古い名前は残していません。
+v0.4.0で、クラス名とメソッド名を公式のLinuxクライアントに合わせました。古い名前は残していません。
 
-| 前の名前 | 新しい名前 | 公式 |
+| 前の名前 | 新しい名前 | 公式の名前 |
 |---|---|---|
 | `RealtimeVoiceCall` | `VoiceCall` | `voice_call.VoiceCall` |
 | `RealtimeVideoCall` | `VideoCall` | `video_call.VideoCall` |
@@ -41,32 +40,31 @@ v0.4.0 で、クラスとメソッドの名前を公式の Linux クライアン
 | `WakeDetector.feed24k` | `feed` | `WakeWordDetector.feed` |
 | `ReconnectDelay.take`（内部） | `Backoff.nextDelay` | `service.Backoff.next_delay` |
 
-公式と違う名前のままのものと、その理由は [conformance.md](conformance.md#名前) にあります。
+公式と異なる名前のまま残したものと、その理由は[conformance.md](conformance.md#名前)にあります。
 
-## アプリに合わせて足したもの
-
-| 内容 | 場所 |
-|---|---|
-| `GadgetService` に `ServicePolicy`（眠った VM を起こさない、`SUSPENDED` を見る、オフラインで待つ）、`retryNow()`、`reconnect()`、`isWaiting`、待つ理由（`WaitReason`）、`VmChosen`、登録した接続（`ServiceConnection`）、`onCommandEvent` を足した。`commands` にその登録のペアリングを渡す | `core/.../GadgetService.kt` |
-| 音声通話の中の利用者の発話の文字起こしを、`VoiceCallEvent.UserTranscript` でアプリに渡す | `media-rtc/.../VoiceCall.kt` |
-| 無音で終わるまでの時間（最初の言葉まで、話したあと、Muse が質問したあと）を外から渡せる。渡さなければ 7・15・30 秒 | `media-rtc/.../CallSilenceTimer.kt` |
-
-## 不具合と速さの直し
+## アプリ向けに追加した機能
 
 | 内容 | 場所 |
 |---|---|
-| 暗号化して送るたびに `pairing.json` を読み直していた（通話中は 1 秒に 25 回以上）。「有効」と読めた結果だけを持ち、`pairing.json` か `rejected.json` の大きさか更新時刻が変わったら読み直す | `core/.../GadgetStateStore.kt` |
-| 映像通話の DNS の問い合わせを取り消すと、共有のスレッドに中断の印が残り、次の処理を失敗させるおそれがあった。問い合わせを使い捨てのスレッドで走らせる | `media-rtc/.../RtcVideoCall.kt` |
-| macOS では 127.0.0.2 に届かないので、`ApiReachabilityTest` のその組み合わせを飛ばす | `core/src/test/.../ApiReachabilityTest.kt` |
+| `GadgetService`に、`ServicePolicy`（スリープ中のVMを起こさない、`SUSPENDED`を確認する、オフライン中は待つ）、`retryNow()`、`reconnect()`、`isWaiting`、待機の理由（`WaitReason`）、`VmChosen`、登録した接続（`ServiceConnection`）、`onCommandEvent`を追加。`commands`にその登録のペアリングを渡す | `core/.../GadgetService.kt` |
+| 音声通話中の利用者の発話の文字起こしを、`VoiceCallEvent.UserTranscript`でアプリに渡す | `media-rtc/.../VoiceCall.kt` |
+| 無音で通話を終えるまでの時間を、外部から指定できる。対象は、最初の発話まで、発話の後、Museが質問した後の時間。指定しない場合は7秒、15秒、30秒 | `media-rtc/.../CallSilenceTimer.kt` |
+
+## 不具合と性能の修正
+
+| 内容 | 場所 |
+|---|---|
+| 暗号化して送信するたびに`pairing.json`を読み直していた（通話中は1秒に25回以上）。「有効」と読めた結果だけを保持し、`pairing.json`か`rejected.json`のサイズか更新時刻が変わったときに読み直す | `core/.../GadgetStateStore.kt` |
+| 映像通話のDNS問い合わせを取り消すと、共有のスレッドに中断の印が残り、次の処理が失敗するおそれがあった。問い合わせを使い捨てのスレッドで実行する | `media-rtc/.../RtcVideoCall.kt` |
+| macOSでは127.0.0.2に到達できないため、`ApiReachabilityTest`のその組み合わせをスキップする | `core/src/test/.../ApiReachabilityTest.kt` |
 
 ## 公開の設定
 
-- JitPack のグループは `com.github.ttsuru.muse-gadget-android` です（本家は `com.github.nuitsjp.muse-gadget-android`）。
-- バージョンはこの repo のタグ（`v0.4.0` など）です。前の付け方のタグ（`v0.3.0-echo.1`、`v0.3.0-echo.2`、`echo-muse-v0.2.0`）は消しました。
+JitPackのグループは`com.github.ttsuru.muse-gadget-android`です。フォーク元のグループは`com.github.nuitsjp.muse-gadget-android`です。バージョンには、このリポジトリのタグ（`v0.4.0`など）を使います。以前の形式のタグ（`v0.3.0-echo.1`、`v0.3.0-echo.2`、`echo-muse-v0.2.0`）は削除しました。
 
-## 本家の新しいバージョンを取り込むとき
+## フォーク元の新しいバージョンを取り込むとき
 
-本家を remote の `upstream` として足し、ブランチ `upstream` を本家の `main` に進めてから、`main` に取り込みます。
+フォーク元をリモート`upstream`として追加し、ブランチ`upstream`をフォーク元の`main`まで進めます。その後、`main`にマージしてください。
 
 ```sh
 git remote add upstream https://github.com/nuitsjp/muse-gadget-android
@@ -76,4 +74,4 @@ git switch main
 git merge <新しいタグ>
 ```
 
-本家に同じ直しが入っていたら、ぶつかったところで本家の形に合わせます。そのあと、テスト（`./gradlew test`）を通してからタグを打ちます。
+フォーク元に同じ修正が入っていた場合は、コンフリクトした箇所をフォーク元の形に合わせてください。その後、`./gradlew test`が通ることを確認してからタグを付けます。
