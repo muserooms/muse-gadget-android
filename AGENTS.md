@@ -13,28 +13,30 @@ A Kotlin library for Android Muse gadgets, implementing Meta's Muse Gadget SDK p
 ## Matching the official SDK
 
 - Behaviour follows the official documents (`protocols/`) and the Linux client. When this library
-  differs, record the difference and the reason in `docs/ja/conformance.md`.
+  differs, record the difference and the reason in `docs/conformance.md` and `docs/ja/conformance.md`.
 - Names follow the Linux client, written the Kotlin way: `voice_call.VoiceCall` becomes `VoiceCall`,
   `retry_after_s` becomes `retryAfterSeconds`. Exceptions end in `Exception`, not `Error`. Keep the
   official name unless it would clash or mislead on Android (`GadgetService`, not `Service`), and list
-  each exception in `docs/ja/conformance.md`.
+  each exception in `docs/conformance.md` and `docs/ja/conformance.md`.
 - Additions the official client lacks are fine when an app needs them. The default must stay the
   official behaviour; put the choice in `ServicePolicy` or a parameter, and list it in
-  `docs/ja/fork-changes.md`.
+  `docs/fork-changes.md` and `docs/ja/fork-changes.md`.
 - Crash reports stay off unless the app turns them on.
 
 ## Documents
 
-- `README.md` is English. Every other document is Japanese and lives in `docs/ja/`, with
-  `docs/ja/README.md` as the Japanese README.
+- Every document has an English and a Japanese version. `README.md` and the documents in `docs/` are
+  English; the Japanese ones live in `docs/ja/` under the same file names, with `docs/ja/README.md`
+  as the Japanese README. Each English document links to its Japanese version under the title.
+  Change both languages in the same commit.
 - Write Japanese plainly, for people: short sentences, who does what. Say "バージョン", not "版", and "アドバタイズ" for BLE advertising, not "広告"; 「フィンガープリント」 for a key or certificate fingerprint, not 「指紋」. Write 「リポジトリ」, 「フォーク」 and 「フォーク元」 (not repo, fork, 本家),
   use です・ます調, and put no half-width space between Japanese and English words or inline code
   (「BLEで」, 「`GadgetService`が」). Use the technical term a developer expects (接続, 再接続, 応答 …).
-- When a public API or a default changes, update `docs/ja/guide.md`, `docs/ja/migration.md` and
-  `docs/ja/fork-changes.md` in the same change.
+- When a public API or a default changes, update `guide.md`, `migration.md` and `fork-changes.md`,
+  in `docs/` and `docs/ja/`, in the same change.
 - Keep the documents true to the code. A change that alters behaviour, a public API, a default,
   a storage format or a version updates every document that describes it in the same commit:
-  `README.md` and `docs/ja/README.md` (including their examples), the pages in `docs/ja/`, and
+  `README.md` and `docs/ja/README.md` (including their examples), the pages in `docs/` and `docs/ja/`, and
   `CHANGELOG.md`. Before committing, search the documents for the old wording (`grep -rn`) and fix
   every hit, both languages. When you find a document that no longer matches the code, fix it even
   if your change did not cause it.

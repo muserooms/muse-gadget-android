@@ -4,7 +4,7 @@
 
 A Kotlin library for building Android gadgets that connect to a Muse VM over Wi-Fi. It implements the protocol of Meta's [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk), following its Linux reference client. It targets Android 11 (API 30) and later. The app provides the UI and device control.
 
-This repository is a fork of [nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android), built from its v0.3.0 candidate, with fixes that bring it closer to the official specification and a few additions. See [docs/ja/fork-changes.md](docs/ja/fork-changes.md) (Japanese) for the full list.
+This repository is a fork of [nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android), built from its v0.3.0 candidate, with fixes that bring it closer to the official specification and a few additions. See [docs/fork-changes.md](docs/fork-changes.md) for the full list.
 
 | Module | What it does | Depends on |
 |---|---|---|
@@ -84,21 +84,21 @@ pairing.start()   // pairing.stop() when the window should close
 
 Voice calls use `VoiceCall` with `AndroidMic24kCapture` and `AndroidPcm24kTrack`, which measure the device's input and output latency for half-duplex gating. Video calls use `VideoCall` with `AndroidH264SurfaceDecoder`.
 
-Class and method names follow the Linux client (`VoiceCall`, `VideoCall`, `WakeAnswer` and so on). The names that still differ are listed in [docs/ja/conformance.md](docs/ja/conformance.md#名前) (Japanese).
+Class and method names follow the Linux client (`VoiceCall`, `VideoCall`, `WakeAnswer` and so on). The names that still differ are listed in [docs/conformance.md](docs/conformance.md#names).
 
 ## Documentation
 
-The detailed documents are in Japanese, under [docs/ja/](docs/ja/README.md).
+The detailed documents are in [docs/](docs/). Each one has a Japanese version under [docs/ja/](docs/ja/README.md).
 
 | Document | Contents |
 |---|---|
 | [CHANGELOG.md](CHANGELOG.md) | Changes in each version (English) |
-| [docs/ja/guide.md](docs/ja/guide.md) | How to use the library: pairing, storage, the control link, commands, `GadgetService`, chat, calls, wake word |
-| [docs/ja/protocol-spec.md](docs/ja/protocol-spec.md) | The official protocol, summarised from meta/muse-gadget-sdk |
-| [docs/ja/conformance.md](docs/ja/conformance.md) | Where this library matches the official specification, where it differs, and why |
-| [docs/ja/fork-changes.md](docs/ja/fork-changes.md) | Changes from nuitsjp/muse-gadget-android, the renames in v0.4.0, and how to take in a new upstream release |
-| [docs/ja/migration.md](docs/ja/migration.md) | API changes since v0.1.0, with call examples |
-| [docs/ja/muse-protocol-scope.md](docs/ja/muse-protocol-scope.md) | Tracking the upstream SDK, interoperability tests against the official Python, rebuilding the native libraries |
+| [docs/guide.md](docs/guide.md) | How to use the library: pairing, storage, the control link, commands, `GadgetService`, chat, calls, wake word |
+| [docs/protocol-spec.md](docs/protocol-spec.md) | The official protocol, summarised from meta/muse-gadget-sdk |
+| [docs/conformance.md](docs/conformance.md) | Where this library matches the official specification, where it differs, and why |
+| [docs/fork-changes.md](docs/fork-changes.md) | Changes from nuitsjp/muse-gadget-android, the renames in v0.4.0, and how to take in a new upstream release |
+| [docs/migration.md](docs/migration.md) | API changes since v0.1.0, with call examples |
+| [docs/muse-protocol-scope.md](docs/muse-protocol-scope.md) | Tracking the upstream SDK, interoperability tests against the official Python, rebuilding the native libraries |
 
 ## Build and test
 
@@ -114,7 +114,7 @@ The AARs are written to each module's `build/outputs/aar/`.
 
 - Crash reports are off unless the app turns them on, and carry only the reason, count, version, uptime and exception class name.
 - The library never runs shell commands or touches files on Muse's behalf: there is no `system.run` or `file.*`.
-- Secrets are stored in the folder the app gives, encrypted when it passes a sealer ([guide](docs/ja/guide.md)). Keep the folder out of backups and logs.
+- Secrets are stored in the folder the app gives, encrypted when it passes a sealer ([guide](docs/guide.md)). Keep the folder out of backups and logs.
 
 ## License
 

@@ -2,25 +2,25 @@
 
 [muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android)は、[nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android)のフォークです。
 
-作業用のブランチは`main`です。フォーク元の`main`は、ブランチ`upstream`にそのまま置いています。このリポジトリは、フォーク元のv0.3.0候補（[PR #2](https://github.com/nuitsjp/muse-gadget-android/pull/2)、ブランチ`sdk-release/v0.3.0`、コミット`6f72bfc`）から作りました。PR #2は、フォーク元ではまだマージされていません。
+作業用のブランチは`main`です。フォーク元の`main`は、そのままブランチ`upstream`に置いています。このリポジトリは、フォーク元のv0.3.0候補から作りました（[PR #2](https://github.com/nuitsjp/muse-gadget-android/pull/2)、ブランチ`sdk-release/v0.3.0`、コミット`6f72bfc`）。PR #2は、フォーク元ではまだマージされていません。
 
 フォーク元にない変更は次のとおりです。
 
 ## 公式仕様に合わせた修正
 
-[conformance.md](conformance.md)の作成中に見つかった、公式との違いを修正しました。
+[conformance.md](conformance.md)を書く中で、公式との違いが見つかりました。次の表は、その違いを直した修正です。
 
 | 内容 | 場所 |
 |---|---|
-| `device.skills`に応答する。公式の結果コードを使う（未知のコマンドには`unknown_skill`、取り消しには`failed`）。失敗の応答はLinuxクライアントと同じ`{"ok":false,"error":"<文字列>"}`にし、結果コードは`onCommandEvent`にだけ渡す。`CommandCodes`を追加。`CommandFailure`のコードを検査する。`Command.followsSkillRules`を追加 | `core/.../Commands.kt` |
-| 暗号の準備が終わった後のテキストフレームを無視する。128 KiBを超えるメッセージを受けたら接続を閉じる。登録の応答より前に届いたコマンドも実行する | `core/.../LinkSession.kt` |
-| `fault.cause`を表示可能なASCIIの47文字以内に、`version`を31文字以内に収める。`watchRun()`と`installUncaughtHandler()`を追加 | `core/.../CrashReports.kt` |
-| ペアリングがなくなったときに、持ち主に属するアプリのデータを削除する（`ownerData`、`onOwnerGone`） | `core/.../GadgetStateStore.kt` |
-| 入力と出力の遅延を`AudioTimestamp`から測る。`fixedInputLatencyMs`と`fixedOutputLatencyMs`で固定値も指定できる | `media-rtc/.../AndroidAudioEngine.kt` |
+| `device.skills`に応答する。公式の結果コードを使う（未知のコマンドには`unknown_skill`、取り消しには`failed`）。失敗時の応答はLinuxクライアントと同じ`{"ok":false,"error":"<文字列>"}`にし、結果コードは`onCommandEvent`にだけ渡す。`CommandCodes`を追加。`CommandFailure`のコードを検査する。`Command.followsSkillRules`を追加 | `core/.../Commands.kt` |
+| 暗号化の準備が終わった後のテキストフレームは無視する。128 KiBを超えるメッセージを受けたら接続を閉じる。登録の応答より前に届いたコマンドも実行する | `core/.../LinkSession.kt` |
+| `fault.cause`を表示できるASCII文字の47文字以内に、`version`を31文字以内に収める。`watchRun()`と`installUncaughtHandler()`を追加 | `core/.../CrashReports.kt` |
+| ペアリングがなくなったら、所有者のものとしてアプリが指定したデータを消す（`ownerData`、`onOwnerGone`） | `core/.../GadgetStateStore.kt` |
+| 入力と出力の遅延を`AudioTimestamp`で測る。`fixedInputLatencyMs`と`fixedOutputLatencyMs`で固定値も指定できる | `media-rtc/.../AndroidAudioEngine.kt` |
 | アドバタイズにサービスUUIDと製造者データを入れ、名前はスキャン応答に入れる。以前は逆だった | `core/.../ble/AndroidBleGattServer.kt` |
 | `wifi_failed`に理由（`reason`）を付ける。`WifiSetup.failureReason()`と`WifiFailure`を追加 | `core/.../BlePairing.kt` |
-| 引退したルート証明書（emSign Root CA - C1、emSign ECC Root CA - C3）を経由する接続で警告を出す | `core/.../MuseTrustManager.kt` |
-| Opusのエンコードとデコードに、AndroidのMediaCodecを使う。`libmuse_opus.so`を削除し、`media-rtc`はネイティブコードを含まなくなった。libopusを使うのは、PCのJVMで実行するテストだけ | `media-rtc/.../MediaCodecOpus.kt` |
+| 引退したルート証明書（emSign Root CA - C1、emSign ECC Root CA - C3）を経由する接続では警告を出す | `core/.../MuseTrustManager.kt` |
+| Opusのエンコードとデコードに、AndroidのMediaCodecを使う。`libmuse_opus.so`を削除し、`media-rtc`にネイティブコードはなくなった。libopusは、PCのJVMで動かすテストでだけ使う | `media-rtc/.../MediaCodecOpus.kt` |
 
 ## 名前を公式に合わせた
 
@@ -40,37 +40,37 @@ v0.4.0で、クラス名とメソッド名を公式のLinuxクライアントに
 | `WakeDetector.feed24k` | `feed` | `WakeWordDetector.feed` |
 | `ReconnectDelay.take`（内部） | `Backoff.nextDelay` | `service.Backoff.next_delay` |
 
-公式と異なる名前のまま残したものと、その理由は[conformance.md](conformance.md#名前)にあります。
+公式と違う名前のまま残したものと、その理由は[conformance.md](conformance.md#名前)に書いています。
 
 ## アプリ向けに追加した機能
 
 | 内容 | 場所 |
 |---|---|
-| `GadgetService`に、`ServicePolicy`（スリープ中のVMを起こさない、`SUSPENDED`を確認する、オフライン中は待つ）、`retryNow()`、`reconnect()`、`isWaiting`、待機の理由（`WaitReason`）、`VmChosen`、登録した接続（`ServiceConnection`）、`onCommandEvent`を追加。`commands`にその登録のペアリングを渡す | `core/.../GadgetService.kt` |
-| SDKトークンとペアリングの情報を暗号化して保存できる（`SecretSealer`、`AndroidKeystoreSealer`）。指定しなければ公式と同じ平文 | `core/.../SecretSealer.kt`、`core/.../GadgetStateStore.kt` |
-| 音声通話中の利用者の発話の文字起こしを、`VoiceCallEvent.UserTranscript`でアプリに渡す | `media-rtc/.../VoiceCall.kt` |
-| Museの声を流す音の種類を、`AndroidPcm24kTrack(usage = ...)`で選べる。指定しなければ`USAGE_ASSISTANT`で、公式と同じ | `media-rtc/.../AndroidAudioEngine.kt` |
-| 無音で通話を終えるまでの時間を、外部から指定できる。対象は、最初の発話まで、発話の後、Museが質問した後の時間。指定しない場合は7秒、15秒、30秒 | `media-rtc/.../CallSilenceTimer.kt` |
+| `GadgetService`に次を追加：`ServicePolicy`（スリープ中のVMを起こさない、`SUSPENDED`のVMに接続しない、オフラインの間は待つ）、`retryNow()`、`reconnect()`、`isWaiting`、待っている理由（`WaitReason`）、`VmChosen`、登録した接続（`ServiceConnection`）、`onCommandEvent`。`commands`には、その登録のペアリングを渡す | `core/.../GadgetService.kt` |
+| SDKトークンとペアリングの情報を、暗号化して保存できる（`SecretSealer`、`AndroidKeystoreSealer`）。指定しなければ、公式と同じく平文で保存する | `core/.../SecretSealer.kt`、`core/.../GadgetStateStore.kt` |
+| 音声通話中に利用者が話した内容の文字起こしを、`VoiceCallEvent.UserTranscript`でアプリに渡す | `media-rtc/.../VoiceCall.kt` |
+| Museの声を流すときのオーディオの用途（usage）を、`AndroidPcm24kTrack(usage = ...)`で選べる。指定しなければ`USAGE_ASSISTANT`で、公式と同じ | `media-rtc/.../AndroidAudioEngine.kt` |
+| 無音が続いたら通話を終えるまでの時間を、アプリから指定できる。指定できるのは、最初の発話までの時間、発話の後の時間、Museが質問した後の時間の3つ。既定は7秒、15秒、30秒 | `media-rtc/.../CallSilenceTimer.kt` |
 
 ## 不具合と性能の修正
 
 | 内容 | 場所 |
 |---|---|
-| 暗号化して送信するたびに`pairing.json`を読み直していた（通話中は1秒に25回以上）。「有効」と読めた結果だけを保持し、`pairing.json`か`rejected.json`のサイズか更新時刻が変わったときに読み直す | `core/.../GadgetStateStore.kt` |
-| 映像通話のDNS問い合わせを取り消すと、共有のスレッドに中断の印が残り、次の処理が失敗するおそれがあった。問い合わせを使い捨てのスレッドで実行する | `media-rtc/.../RtcVideoCall.kt` |
-| 16kHzでしか動かないマイクでは、Androidが24kHzへの変換を直線補間で行うため、ウェイクワードの点数が下がり、日本語の発音の「Hey Muse」を逃していた。マイクを16kHzで開き、窓付きsincで24kHzに変換する（`Pcm16To24`、`AndroidMic24kCapture.nativeInputRate()`） | `media-rtc/.../Pcm16To24.kt`、`media-rtc/.../AndroidAudioEngine.kt` |
-| 端末がAudioTrackのバッファを頼んだより小さく作ると（`USAGE_VOICE_COMMUNICATION`で起きた）、書き込みが一部だけになり、通話が「Incomplete AudioTrack write」で終わっていた。実際のバッファの大きさを`queueCapacityBytes`にし、満杯のときは40ミリ秒まで待ってから、残りを捨てて通話を続ける | `media-rtc/.../AndroidAudioEngine.kt` |
-| 無音のタイマーは、Museの返事を最後まで流し終えてから始める。以前は、聞こえる大きさの音が流れていないと数え始めたため、長い返事の途中（文の間や、確定待ち・端末のバッファに残った音声）で数えて、話の途中で通話が終わることがあった（`VoicePlayback.replying`。最後の聞こえる音から10秒まで） | `media-rtc/.../VoicePlayback.kt`、`VoiceCall.kt` |
-| 通話全体の上限（`overallTimeoutSec`）に来たとき、Museがまだ話しているか考えているなら、話し終わるまで最大2分待ってから終える（`overallDue`、`OVERALL_GRACE_MS`）。公式は話の途中でも切る | `media-rtc/.../OverallLimit.kt`、`VoiceCall.kt`、`VideoCall.kt` |
-| macOSでは127.0.0.2に到達できないため、`ApiReachabilityTest`のその組み合わせをスキップする | `core/src/test/.../ApiReachabilityTest.kt` |
+| 暗号化して送るたびに`pairing.json`を読み直していた（通話中は1秒に25回以上）。「有効」と読めた結果だけを覚えておき、`pairing.json`か`rejected.json`のサイズか更新時刻が変わったときだけ読み直す | `core/.../GadgetStateStore.kt` |
+| 映像通話のDNSの問い合わせを取り消すと、共有のスレッドに割り込みの印が残り、次の処理が失敗するおそれがあった。問い合わせは使い捨てのスレッドで行う | `media-rtc/.../RtcVideoCall.kt` |
+| 16kHzでしか動かないマイクでは、Androidが24kHzへの変換を直線補間で行う。そのためウェイクワードの点数が下がり、日本語の発音の「Hey Muse」を聞き逃していた。マイクを16kHzで開き、窓付きsincで24kHzに変換する（`Pcm16To24`、`AndroidMic24kCapture.nativeInputRate()`） | `media-rtc/.../Pcm16To24.kt`、`media-rtc/.../AndroidAudioEngine.kt` |
+| 端末がAudioTrackのバッファを要求より小さく作ると（`USAGE_VOICE_COMMUNICATION`で起きた）、一部しか書き込めず、通話が「Incomplete AudioTrack write」で終わっていた。実際のバッファの大きさを`queueCapacityBytes`にする。満杯のときは40ミリ秒まで待ち、書けなかった分は捨てて通話を続ける | `media-rtc/.../AndroidAudioEngine.kt` |
+| 無音のタイマーは、Museの返事を最後まで流し終えてから動かし始める。以前は、聞こえる大きさの音が出ていないだけで数え始めていた。そのため長い返事の途中（文の切れ目や、確定待ちの間、端末のバッファに音声が残っている間）で数え始め、話の途中で通話が終わることがあった（`VoicePlayback.replying`。最後に聞こえる音が出てから10秒まで） | `media-rtc/.../VoicePlayback.kt`、`VoiceCall.kt` |
+| 通話全体の上限（`overallTimeoutSec`）に達したとき、Museがまだ話しているか処理中、または利用者が話している間は、最大2分待ってから通話を終える（`overallDue`、`OVERALL_GRACE_MS`）。公式は話の途中でも切る | `media-rtc/.../OverallLimit.kt`、`VoiceCall.kt`、`VideoCall.kt` |
+| macOSでは127.0.0.2に到達できないため、`ApiReachabilityTest`のその組み合わせを飛ばす | `core/src/test/.../ApiReachabilityTest.kt` |
 
 ## 公開の設定
 
-JitPackのグループは`com.github.muserooms.muse-gadget-android`です。フォーク元のグループは`com.github.nuitsjp.muse-gadget-android`です。バージョンには、このリポジトリのタグ（`v0.4.0`など）を使います。以前の形式のタグ（`v0.3.0-echo.1`、`v0.3.0-echo.2`、`echo-muse-v0.2.0`）は削除しました。
+JitPackのグループは`com.github.muserooms.muse-gadget-android`です。フォーク元のグループは`com.github.nuitsjp.muse-gadget-android`です。バージョンには、このリポジトリのタグ（`v0.4.0`など）を指定します。以前の形式のタグ（`v0.3.0-echo.1`、`v0.3.0-echo.2`、`echo-muse-v0.2.0`）は削除しました。
 
 ## フォーク元の新しいバージョンを取り込むとき
 
-フォーク元をリモート`upstream`として追加し、ブランチ`upstream`をフォーク元の`main`まで進めます。その後、`main`にマージしてください。
+フォーク元をリモート`upstream`として追加し、ブランチ`upstream`をフォーク元の`main`まで進めます。その後、それを`main`にマージしてください。
 
 ```sh
 git remote add upstream https://github.com/nuitsjp/muse-gadget-android
@@ -80,4 +80,4 @@ git switch main
 git merge <新しいタグ>
 ```
 
-フォーク元に同じ修正が入っていた場合は、コンフリクトした箇所をフォーク元の形に合わせてください。その後、`./gradlew test`が通ることを確認してからタグを付けます。
+フォーク元にも同じ修正が入っていた場合は、コンフリクトした箇所をフォーク元の書き方に合わせてください。その後、`./gradlew test`が通ることを確かめてから、タグを付けます。
