@@ -1,6 +1,7 @@
 plugins { id("com.android.library") }
 
 android.defaultConfig.consumerProguardFiles("consumer-rules.pro")
+android.defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
 dependencies {
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
@@ -11,6 +12,8 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20261213")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
 }
 
 tasks.register("interopClasspath") {

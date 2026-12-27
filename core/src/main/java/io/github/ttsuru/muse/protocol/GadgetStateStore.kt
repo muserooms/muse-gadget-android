@@ -117,10 +117,14 @@ class AlreadyPairedException : IllegalStateException("Device is already paired")
  *   or a new pairing replacing it), so the next owner never sees them.
  * @param onOwnerGone runs after that wipe, under the store's lock: keep it short (clear caches,
  *   preferences). It runs on whatever thread removed the pairing; its failures are ignored.
+ * @param sealer encrypts the SDK token and the pairing (with its device tokens) at rest, for
+ *   example [AndroidKeystoreSealer]. Without one they are plain files, as in the official SDK.
+ *   Plain files already there are sealed when the store opens.
  */
 class GadgetStateStore(
     internal val dir: File,
     private val ownerData: List<File> = emptyList(),
+    private val sealer: SecretSealer? = null,
     private val onOwnerGone: () -> Unit = {},
 ) {
     init {
@@ -165,6 +169,38 @@ class GadgetStateStore(
     private val rotationFile = File(dir, ".rotation.json")
     private val heldFile = File(dir, ".pairing.held")
 
+    init {
+        // Seal what an earlier version (or a store without a sealer) left in plain text.
+        if (sealer != null) synchronized(lock) {
+            for (f in listOf(sdkTokenFile, pairingFile)) runCatching {
+                if (f.isFile && !f.readText(Charsets.UTF_8).startsWith(SEALED_PREFIX)) writeSecret(f, f.readText(Charsets.UTF_8))
+            }
+        }
+    }
+
+    /** A sealed secret file that cannot be opened: no sealer, another key, or changed bytes. */
+    private class SealedUnreadable(cause: Throwable?) : Exception("sealed secret cannot be opened", cause)
+
+    /** The text of a secret file, opening it when sealed. */
+    private fun readSecret(file: File): String {
+        val raw = file.readText(Charsets.UTF_8)
+        if (!raw.startsWith(SEALED_PREFIX)) return raw
+        val s = sealer ?: throw SealedUnreadable(null)
+        return try {
+            String(s.open(java.util.Base64.getDecoder().decode(raw.substring(SEALED_PREFIX.length).trim())), Charsets.UTF_8)
+        } catch (e: Exception) {
+            throw SealedUnreadable(e)
+        }
+    }
+
+    /** What a secret file holds for [text]: sealed when the store has a sealer. */
+    private fun secretContent(text: String): String {
+        val s = sealer ?: return text
+        return SEALED_PREFIX + java.util.Base64.getEncoder().encodeToString(s.seal(text.toByteArray(Charsets.UTF_8)))
+    }
+
+    private fun writeSecret(file: File, text: String) = writeAtomic(file, secretContent(text))
+
     /** A refused refresh following an interrupted rotation. No credentials survive in this note. */
     fun heldPairing(): HeldPairing? = synchronized(lock) {
         val note = readJson(heldFile) ?: return null
@@ -199,7 +235,10 @@ class GadgetStateStore(
         val mark = readRejectMark()
         if (!pairingFile.exists()) return SavedPairingStatus(SavedPairingState.GONE, null)
         val raw = try {
-            pairingFile.readText(Charsets.UTF_8)
+            readSecret(pairingFile)
+        } catch (_: SealedUnreadable) {
+            // Sealed with a key this app no longer has: like a damaged file, pair again.
+            return SavedPairingStatus(SavedPairingState.INVALID, null)
         } catch (_: Exception) {
             return SavedPairingStatus(SavedPairingState.UNCLEAR, null)
         }
@@ -227,7 +266,7 @@ class GadgetStateStore(
     fun reject(pairing: SavedPairing, hold: Boolean = false): Boolean = synchronized(lock) {
         if (!pairingFile.exists()) return true
         val currentObj = try {
-            strictObject(pairingFile.readText(Charsets.UTF_8))
+            strictObject(readSecret(pairingFile))
         } catch (_: Exception) {
             return false
         }
@@ -297,7 +336,8 @@ class GadgetStateStore(
 
     fun loadSdkToken(): String? = synchronized(lock) {
         if (!sdkTokenFile.isFile) return null
-        val raw = sdkTokenFile.readText(Charsets.UTF_8).trim()
+        // Sealed with a key this app no longer has: as if no token were set, so it is entered again.
+        val raw = try { readSecret(sdkTokenFile) } catch (_: SealedUnreadable) { return null }.trim()
         if (raw.isEmpty()) return null
         validateSdkToken(raw)
         raw
@@ -306,7 +346,7 @@ class GadgetStateStore(
     fun saveSdkToken(token: String) = synchronized(lock) {
         val cleaned = token.trim()
         validateSdkToken(cleaned)
-        writeAtomic(sdkTokenFile, cleaned)
+        writeSecret(sdkTokenFile, cleaned)
     }
 
     fun clearSdkToken() = synchronized(lock) {
@@ -331,7 +371,7 @@ class GadgetStateStore(
         crashReports.clear()
         rotationFile.delete()
         forgetPairingCache()
-        writeAtomic(pairingFile, record.toJson().toString(2))
+        writeSecret(pairingFile, record.toJson().toString(2))
         rejectedFile.delete()
     }
 
@@ -391,7 +431,7 @@ class GadgetStateStore(
                 )
                 forgetPairingCache()
                 try {
-                    writeFile(pairingFile, updated.toJson().toString(2))
+                    writeFile(pairingFile, secretContent(updated.toJson().toString(2)))
                 } catch (_: Exception) {
                     // The server already rotated the token; keep .rotation.json and hold retries.
                     return false to MuseApi.NO_ANSWER
@@ -452,6 +492,8 @@ class GadgetStateStore(
         // mgst_ plus 43 canonical base64url characters, as issued by gadgets.muse.ai.
         val SDK_TOKEN_RE = Regex("^mgst_[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$")
         private val HEX64_RE = Regex("^[0-9a-f]{64}$")
+        /** Marks a sealed secret file: the rest is base64 of the sealer's output. */
+        internal const val SEALED_PREFIX = "muse-sealed:v1:"
 
         fun pairingFingerprint(pairing: SavedPairing): String = pairingFingerprint(pairing.toJson())
 

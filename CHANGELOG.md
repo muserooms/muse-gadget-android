@@ -9,8 +9,15 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
 ### Added
 
+- Secrets encrypted at rest: `GadgetStateStore(dir, sealer = AndroidKeystoreSealer())` keeps the SDK
+  token and the pairing (with its device tokens) sealed with AES-256-GCM under a key in Android
+  Keystore. Plain files already there are sealed when the store opens. `SecretSealer` lets an app
+  bring its own. Without a sealer the files stay plain, as in the official SDK. The store's new
+  parameter comes before `onOwnerGone`, so a trailing lambda still means `onOwnerGone`.
 - Tests that pair as the phone against a real `BleSetupController` and check each `wifi_failed` reason.
 - Device tests for the platform Opus codec (`media-rtc`) and the bundled wake-word library
   (`wakeword`). Run them with `./gradlew connectedDebugAndroidTest`.
@@ -114,5 +121,6 @@ First release of this fork, built from the nuitsjp/muse-gadget-android v0.3.0 ca
 - `pairing.json` was read again for every encrypted frame; it is now read when the file changes.
 - Cancelling a video call's DNS lookup could leave an interrupt on a shared thread.
 
-[Unreleased]: https://github.com/ttsuru/muse-gadget-android/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/ttsuru/muse-gadget-android/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/ttsuru/muse-gadget-android/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ttsuru/muse-gadget-android/releases/tag/v0.4.0
