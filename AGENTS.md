@@ -73,6 +73,6 @@ Check the diff for these before every commit.
   `gh actions-lock --no-narrow` (extension `github/gh-actions-lock`) and commit the lockfile with it.
   `--no-narrow` keeps the major-version tags; without it the tool rewrites them to full versions.
 - To move to a newer commit of the same major version, run `gh actions-lock --no-narrow --relock`.
-- `verify-lockfile.yml` fails when the lockfile does not cover the workflows.
+- GitHub Actions itself checks the locked commits when a job starts; there is no separate verify workflow.
 - Dependabot (`.github/dependabot.yml`) opens weekly grouped pull requests for actions and Gradle
   dependencies, and updates the lockfile in the same pull request.
