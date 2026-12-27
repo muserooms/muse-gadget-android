@@ -88,7 +88,6 @@ object MuseApi {
             .addNetworkInterceptor(SAFE_RETRY_AFTER_INTERCEPTOR)
             .followRedirects(false)
             .followSslRedirects(false)
-            .dns(BoundedDns())
             .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)

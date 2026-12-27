@@ -9,6 +9,13 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-27
+
+### Removed
+
+- `BoundedDns` (added in 0.6.1). Name resolution is left to the system and the network again;
+  `MuseApi.httpClient` uses OkHttp's default lookup.
+
 ## [0.6.2] - 2026-12-27
 
 ### Added
