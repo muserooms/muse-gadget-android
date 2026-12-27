@@ -27,7 +27,7 @@ A Kotlin library for Android Muse gadgets, implementing Meta's Muse Gadget SDK p
 
 - `README.md` is English. Every other document is Japanese and lives in `docs/ja/`, with
   `docs/ja/README.md` as the Japanese README.
-- Write Japanese plainly, for people: short sentences, who does what. Say "バージョン", not "版", and "アドバタイズ" for BLE advertising, not "広告". Write 「リポジトリ」, 「フォーク」 and 「フォーク元」 (not repo, fork, 本家),
+- Write Japanese plainly, for people: short sentences, who does what. Say "バージョン", not "版", and "アドバタイズ" for BLE advertising, not "広告"; 「フィンガープリント」 for a key or certificate fingerprint, not 「指紋」. Write 「リポジトリ」, 「フォーク」 and 「フォーク元」 (not repo, fork, 本家),
   use です・ます調, and put no half-width space between Japanese and English words or inline code
   (「BLEで」, 「`GadgetService`が」). Use the technical term a developer expects (接続, 再接続, 応答 …).
 - When a public API or a default changes, update `docs/ja/guide.md`, `docs/ja/migration.md` and
