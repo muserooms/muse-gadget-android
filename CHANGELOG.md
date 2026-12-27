@@ -9,6 +9,15 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-27
+
+### Fixed
+
+- A name lookup no longer holds a request for minutes. The system lookup cannot be interrupted and
+  OkHttp's timeouts do not cover it, so right after boot or a network change a VM lookup could wait
+  far past its 15 s deadline. `MuseApi.httpClient` now gives up on a lookup after 5 s
+  (`BoundedDns`).
+
 ## [0.6.0] - 2026-12-27
 
 ### Added
