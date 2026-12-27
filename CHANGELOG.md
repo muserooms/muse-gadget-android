@@ -5,9 +5,19 @@ All notable changes to this library are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0, a minor version may break the API.
 
 Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
-`com.github.ttsuru.muse-gadget-android:<module>:vX.Y.Z`.
+`com.github.muserooms.muse-gadget-android:<module>:vX.Y.Z`.
 
 ## [Unreleased]
+
+## [0.7.0] - 2026-12-28
+
+### Changed
+
+- The repository moved to [muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android).
+  JitPack builds it as `com.github.muserooms.muse-gadget-android:<module>:vX.Y.Z` (was
+  `com.github.ttsuru.muse-gadget-android`).
+- **Breaking:** the packages are now `io.github.muserooms.muse.*` (were `io.github.ttsuru.muse.*`).
+  Change the imports. The wake word libraries are rebuilt with the new JNI names.
 
 ## [0.6.5] - 2026-12-28
 
@@ -107,7 +117,7 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 ### Changed
 
 - **Breaking:** the Kotlin package and Android namespace moved from `jp.nuits.muse` to
-  `io.github.ttsuru.muse`. Replace `import jp.nuits.muse.` with `import io.github.ttsuru.muse.`.
+  `io.github.muserooms.muse`. Replace `import jp.nuits.muse.` with `import io.github.muserooms.muse.`.
   `libmuse_wakeword.so` was rebuilt for the new JNI names; its code is otherwise unchanged.
 - Opus uses Android's own codec (MediaCodec). `media-rtc` no longer ships `libmuse_opus.so` and has
   no native code. `decode(null)` now returns 20 ms of silence instead of libopus loss concealment.
@@ -191,7 +201,7 @@ First release of this fork, built from the nuitsjp/muse-gadget-android v0.3.0 ca
 - Command results use the official codes: `unknown_skill` for an unknown command, `failed` for a
   cancelled handler.
 - `fault.cause` and `version` in crash reports are trimmed to the official lengths.
-- Published under `com.github.ttsuru.muse-gadget-android`.
+- Published under `com.github.muserooms.muse-gadget-android`.
 
 ### Fixed
 
@@ -200,8 +210,8 @@ First release of this fork, built from the nuitsjp/muse-gadget-android v0.3.0 ca
 - `pairing.json` was read again for every encrypted frame; it is now read when the file changes.
 - Cancelling a video call's DNS lookup could leave an interrupt on a shared thread.
 
-[Unreleased]: https://github.com/ttsuru/muse-gadget-android/compare/v0.6.0...HEAD
-[0.6.0]: https://github.com/ttsuru/muse-gadget-android/compare/v0.5.1...v0.6.0
-[0.5.1]: https://github.com/ttsuru/muse-gadget-android/compare/v0.5.0...v0.5.1
-[0.5.0]: https://github.com/ttsuru/muse-gadget-android/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/ttsuru/muse-gadget-android/releases/tag/v0.4.0
+[Unreleased]: https://github.com/muserooms/muse-gadget-android/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/muserooms/muse-gadget-android/compare/v0.5.1...v0.6.0
+[0.5.1]: https://github.com/muserooms/muse-gadget-android/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/muserooms/muse-gadget-android/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/muserooms/muse-gadget-android/releases/tag/v0.4.0

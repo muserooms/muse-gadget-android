@@ -16,7 +16,7 @@ muse-gadget-androidは、Android端末をMuseのガジェットにするため�
 
 ## 導入
 
-使うモジュールは、[JitPack](https://jitpack.io/#ttsuru/muse-gadget-android)からすべて同じバージョンで取得してください。バージョンには、このリポジトリのタグ（`v0.4.0`など）を指定します。
+使うモジュールは、[JitPack](https://jitpack.io/#muserooms/muse-gadget-android)からすべて同じバージョンで取得してください。バージョンには、このリポジトリのタグ（`v0.4.0`など）を指定します。
 
 ```kotlin
 // settings.gradle.kts の dependencyResolutionManagement の中
@@ -24,7 +24,7 @@ repositories {
     google()
     mavenCentral()
     maven("https://jitpack.io") {
-        content { includeGroup("com.github.ttsuru.muse-gadget-android") }
+        content { includeGroup("com.github.muserooms.muse-gadget-android") }
     }
 }
 ```
@@ -33,8 +33,8 @@ repositories {
 // app/build.gradle.kts
 dependencies {
     val version = "v0.4.0"
-    implementation("com.github.ttsuru.muse-gadget-android:media-rtc:$version")
-    implementation("com.github.ttsuru.muse-gadget-android:wakeword:$version")
+    implementation("com.github.muserooms.muse-gadget-android:media-rtc:$version")
+    implementation("com.github.muserooms.muse-gadget-android:wakeword:$version")
 }
 ```
 

@@ -7,8 +7,8 @@ plugins {
 subprojects {
     apply(plugin = "com.android.library")
     apply(plugin = "maven-publish")
-    // JitPack builds this fork as com.github.ttsuru.muse-gadget-android.
-    group = "com.github.ttsuru.muse-gadget-android"
+    // JitPack builds this fork as com.github.muserooms.muse-gadget-android.
+    group = "com.github.muserooms.muse-gadget-android"
     version = providers.gradleProperty("releaseVersion").getOrElse("0.3.0-SNAPSHOT")
 
     val noticeDir = layout.buildDirectory.dir("generated/notices").get().asFile
@@ -24,7 +24,7 @@ subprojects {
 
     extensions.configure<LibraryExtension> {
         sourceSets.getByName("main").assets.directories.add(noticeDir.absolutePath)
-        namespace = "io.github.ttsuru.muse." + project.name.replace("-", "")
+        namespace = "io.github.muserooms.muse." + project.name.replace("-", "")
         compileSdk = 35
         defaultConfig { minSdk = 30 }
         compileOptions {
@@ -42,7 +42,7 @@ subprojects {
                 pom {
                     name.set(project.name)
                     description.set("Muse Gadget Android client – " + project.name)
-                    url.set("https://github.com/ttsuru/muse-gadget-android")
+                    url.set("https://github.com/muserooms/muse-gadget-android")
                     licenses { license {
                         name.set("MIT License")
                         url.set("https://opensource.org/license/mit")

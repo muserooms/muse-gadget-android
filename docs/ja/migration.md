@@ -9,11 +9,11 @@ v0.4.0では、クラス名とメソッド名を公式に合わせて変更し�
 `vmId`には接続先のVMを、`threadId`にはアプリが選んだサイドチャットのIDを渡します。メインチャットの場合は`null`にします。空文字や空白だけの値は受け付けません。通話の`callId`や準備応答の`sessionId`は、チャットのIDとして使わないでください。
 
 ```kotlin
-import io.github.ttsuru.muse.audio.AndroidMic24kCapture
-import io.github.ttsuru.muse.audio.AndroidPcm24kTrack
-import io.github.ttsuru.muse.protocol.GadgetStateStore
-import io.github.ttsuru.muse.protocol.VoiceCall
-import io.github.ttsuru.muse.protocol.withCallSession
+import io.github.muserooms.muse.audio.AndroidMic24kCapture
+import io.github.muserooms.muse.audio.AndroidPcm24kTrack
+import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.muse.protocol.VoiceCall
+import io.github.muserooms.muse.protocol.withCallSession
 
 // アプリで録音の許可を取得してから呼ぶ。
 suspend fun talk(store: GadgetStateStore, vmId: String, threadId: String?): String =

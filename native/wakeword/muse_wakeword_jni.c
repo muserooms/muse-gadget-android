@@ -60,7 +60,7 @@ static size_t read_model(JNIEnv *env, jbyteArray path, jni_ww_ctx_t *ctx) {
 }
 
 JNIEXPORT jlong JNICALL
-Java_io_github_ttsuru_muse_wakeword_MuseWakeWordNative_nativeCreate(
+Java_io_github_muserooms_muse_wakeword_MuseWakeWordNative_nativeCreate(
     JNIEnv *env,
     jclass clazz,
     jint sensitivity,
@@ -105,7 +105,7 @@ Java_io_github_ttsuru_muse_wakeword_MuseWakeWordNative_nativeCreate(
 }
 
 JNIEXPORT void JNICALL
-Java_io_github_ttsuru_muse_wakeword_MuseWakeWordNative_nativeDestroy(
+Java_io_github_muserooms_muse_wakeword_MuseWakeWordNative_nativeDestroy(
     JNIEnv *env,
     jclass clazz,
     jlong handle
@@ -129,7 +129,7 @@ Java_io_github_ttsuru_muse_wakeword_MuseWakeWordNative_nativeDestroy(
 }
 
 JNIEXPORT jboolean JNICALL
-Java_io_github_ttsuru_muse_wakeword_MuseWakeWordNative_nativeReset(
+Java_io_github_muserooms_muse_wakeword_MuseWakeWordNative_nativeReset(
     JNIEnv *env,
     jclass clazz,
     jlong handle
@@ -152,7 +152,7 @@ Java_io_github_ttsuru_muse_wakeword_MuseWakeWordNative_nativeReset(
  * Returns: 1 = wake detected, 0 = no wake, -1 = error.
  */
 JNIEXPORT jint JNICALL
-Java_io_github_ttsuru_muse_wakeword_MuseWakeWordNative_nativeFeed24k(
+Java_io_github_muserooms_muse_wakeword_MuseWakeWordNative_nativeFeed24k(
     JNIEnv *env,
     jclass clazz,
     jlong handle,
@@ -208,7 +208,7 @@ Java_io_github_ttsuru_muse_wakeword_MuseWakeWordNative_nativeFeed24k(
 }
 
 JNIEXPORT jfloat JNICALL
-Java_io_github_ttsuru_muse_wakeword_MuseWakeWordNative_nativeTakePeakScore(
+Java_io_github_muserooms_muse_wakeword_MuseWakeWordNative_nativeTakePeakScore(
     JNIEnv *env,
     jclass clazz,
     jlong handle

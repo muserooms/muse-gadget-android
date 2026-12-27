@@ -207,7 +207,7 @@ def build(abi: str, target: str) -> None:
     exports_map.write_text(
         "{\n"
         "  global:\n"
-        "    Java_io_github_ttsuru_muse_rtc_MuseOpusNative_*;\n"
+        "    Java_io_github_muserooms_muse_rtc_MuseOpusNative_*;\n"
         "  local: *;\n"
         "};\n",
         encoding="utf-8",

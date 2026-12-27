@@ -1,6 +1,6 @@
 # フォーク元からの変更
 
-[ttsuru/muse-gadget-android](https://github.com/ttsuru/muse-gadget-android)は、[nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android)のフォークです。
+[muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android)は、[nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android)のフォークです。
 
 作業用のブランチは`main`です。フォーク元の`main`は、ブランチ`upstream`にそのまま置いています。このリポジトリは、フォーク元のv0.3.0候補（[PR #2](https://github.com/nuitsjp/muse-gadget-android/pull/2)、ブランチ`sdk-release/v0.3.0`、コミット`6f72bfc`）から作りました。PR #2は、フォーク元ではまだマージされていません。
 
@@ -66,7 +66,7 @@ v0.4.0で、クラス名とメソッド名を公式のLinuxクライアントに
 
 ## 公開の設定
 
-JitPackのグループは`com.github.ttsuru.muse-gadget-android`です。フォーク元のグループは`com.github.nuitsjp.muse-gadget-android`です。バージョンには、このリポジトリのタグ（`v0.4.0`など）を使います。以前の形式のタグ（`v0.3.0-echo.1`、`v0.3.0-echo.2`、`echo-muse-v0.2.0`）は削除しました。
+JitPackのグループは`com.github.muserooms.muse-gadget-android`です。フォーク元のグループは`com.github.nuitsjp.muse-gadget-android`です。バージョンには、このリポジトリのタグ（`v0.4.0`など）を使います。以前の形式のタグ（`v0.3.0-echo.1`、`v0.3.0-echo.2`、`echo-muse-v0.2.0`）は削除しました。
 
 ## フォーク元の新しいバージョンを取り込むとき
 

@@ -1,1 +1,1 @@
--keep class io.github.ttsuru.muse.wakeword.MuseWakeWordNative { native <methods>; }
+-keep class io.github.muserooms.muse.wakeword.MuseWakeWordNative { native <methods>; }

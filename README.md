@@ -16,7 +16,7 @@ This repository is a fork of [nuitsjp/muse-gadget-android](https://github.com/nu
 
 ## Install
 
-Get the modules from [JitPack](https://jitpack.io/#ttsuru/muse-gadget-android), all at the same version (a tag of this repository, such as `v0.4.0`).
+Get the modules from [JitPack](https://jitpack.io/#muserooms/muse-gadget-android), all at the same version (a tag of this repository, such as `v0.4.0`).
 
 ```kotlin
 // settings.gradle.kts, in dependencyResolutionManagement
@@ -24,7 +24,7 @@ repositories {
     google()
     mavenCentral()
     maven("https://jitpack.io") {
-        content { includeGroup("com.github.ttsuru.muse-gadget-android") }
+        content { includeGroup("com.github.muserooms.muse-gadget-android") }
     }
 }
 ```
@@ -33,12 +33,12 @@ repositories {
 // app/build.gradle.kts
 dependencies {
     val version = "v0.4.0"
-    implementation("com.github.ttsuru.muse-gadget-android:media-rtc:$version")
-    implementation("com.github.ttsuru.muse-gadget-android:wakeword:$version")
+    implementation("com.github.muserooms.muse-gadget-android:media-rtc:$version")
+    implementation("com.github.muserooms.muse-gadget-android:wakeword:$version")
 }
 ```
 
-For text only, depend on `com.github.ttsuru.muse-gadget-android:core:$version`. To work against a local checkout, substitute the same coordinates with `includeBuild`.
+For text only, depend on `com.github.muserooms.muse-gadget-android:core:$version`. To work against a local checkout, substitute the same coordinates with `includeBuild`.
 
 ## Quick start
 

@@ -4,7 +4,7 @@
 
 ## 導入
 
-必要なモジュールを、[JitPack](https://jitpack.io/#ttsuru/muse-gadget-android)から同じバージョンで取得してください。バージョンには、このリポジトリのタグ（`v0.4.0`など）を指定します。
+必要なモジュールを、[JitPack](https://jitpack.io/#muserooms/muse-gadget-android)から同じバージョンで取得してください。バージョンには、このリポジトリのタグ（`v0.4.0`など）を指定します。
 
 ```kotlin
 // settings.gradle.kts の dependencyResolutionManagement 内
@@ -12,7 +12,7 @@ repositories {
     google()
     mavenCentral()
     maven("https://jitpack.io") {
-        content { includeGroup("com.github.ttsuru.muse-gadget-android") }
+        content { includeGroup("com.github.muserooms.muse-gadget-android") }
     }
 }
 ```
@@ -21,12 +21,12 @@ repositories {
 // アプリの build.gradle.kts
 dependencies {
     val version = "v0.4.0"
-    implementation("com.github.ttsuru.muse-gadget-android:media-rtc:$version")
-    implementation("com.github.ttsuru.muse-gadget-android:wakeword:$version")
+    implementation("com.github.muserooms.muse-gadget-android:media-rtc:$version")
+    implementation("com.github.muserooms.muse-gadget-android:wakeword:$version")
 }
 ```
 
-テキストでの対話だけなら、`com.github.ttsuru.muse-gadget-android:core:$version`の指定で足ります。ソースをgit submoduleとして取り込み、`includeBuild`の`dependencySubstitution`で同じ座標を置き換えることもできます。
+テキストでの対話だけなら、`com.github.muserooms.muse-gadget-android:core:$version`の指定で足ります。ソースをgit submoduleとして取り込み、`includeBuild`の`dependencySubstitution`で同じ座標を置き換えることもできます。
 
 ## ペアリングと保存
 
@@ -73,7 +73,7 @@ SDKトークンを使う場合は、ペアリングを開始する前に`store.s
 ペアリング済みの端末から、サイドチャットに1件送信する例です。`thread`には、アプリが用意した空でないスレッドIDを渡します。接続を維持するアプリでは、`run`の終了結果（`LinkOutcome`）に応じて再接続や再認証を行ってください。
 
 ```kotlin
-import io.github.ttsuru.muse.protocol.*
+import io.github.muserooms.muse.protocol.*
 import kotlinx.coroutines.*
 import org.json.JSONObject
 
