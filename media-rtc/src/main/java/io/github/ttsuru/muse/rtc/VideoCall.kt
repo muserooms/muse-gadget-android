@@ -261,8 +261,9 @@ class VideoCall(
             checkOwner()
             val now = monotonicMs()
             if (rtc.lost.isCompleted || now - rtc.lastMediaMs.get() > mediaMs) return "media_lost"
-            if (now - started >= overallMs) return "overall_timeout"
             val playing = now < playingUntilMs
+            // At the overall limit Muse's reply still playing finishes first (up to OVERALL_GRACE_MS).
+            if (io.github.ttsuru.muse.protocol.overallDue(now - started, overallMs, playing)) return "overall_timeout"
             if (silenceTimer?.expired(playing, now) ?: (!playing && now - activityMs >= idleMs)) return "idle_timeout"
             delay(100)
         }

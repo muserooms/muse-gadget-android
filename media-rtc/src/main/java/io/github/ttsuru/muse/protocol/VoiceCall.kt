@@ -547,18 +547,21 @@ class VoiceCall(
         while (true) {
             val now = monotonicMs()
             val elapsed = now - started
-            if (elapsed >= overallMs) return "overall_timeout"
             if (!ready.isCompleted && elapsed >= readyMs) throw SocketTimeoutException("Voice readiness timed out")
             synchronized(playback) {
                 playback.observe()
+                // Muse's reply counts until all of its audio has played, so silence is counted only after it.
+                val busy = turns.busy || turns.working || playback.held || playback.replying
+                // At the overall limit a reply still playing finishes first (up to OVERALL_GRACE_MS).
+                if (overallDue(elapsed, overallMs, busy)) return "overall_timeout"
                 if (ready.isCompleted) {
-                    val expired = silenceTimer?.expired(turns.busy || turns.working || playback.held || playback.speaking, now)
+                    val expired = silenceTimer?.expired(busy, now)
                         ?: (!turns.busy && now - playback.lastActivity() >= idleMs)
                     if (expired) return "idle_timeout"
                 }
             }
             if (mic.noSpeech) return "no_speech"
-            delay(minOf(100L, idleMs, overallMs - elapsed, if (ready.isCompleted) Long.MAX_VALUE else readyMs - elapsed))
+            delay(minOf(100L, idleMs, (overallMs - elapsed).coerceAtLeast(100L), if (ready.isCompleted) Long.MAX_VALUE else readyMs - elapsed))
         }
     }
 }

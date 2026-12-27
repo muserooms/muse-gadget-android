@@ -72,6 +72,34 @@ class VoicePlaybackTest {
         assertNull(chunks.last().responseId)
     }
 
+    @Test fun replyLastsUntilAllItsAudioHasPlayed() {
+        playback.audio(provider("p"), sound, true, null)
+        playback.audio(provider("p"), quiet, true, null)
+        playback.play()
+        playback.play()
+        sink.queuedBytes = quiet.size
+        now += 40
+        playback.observe()
+        now += 201
+        // The pause after a sentence: no longer audible, but the reply is still playing.
+        assertFalse(playback.speaking)
+        assertTrue(playback.replying)
+        sink.queuedBytes = 0
+        assertFalse(playback.replying)
+    }
+
+    @Test fun silenceLeftLongAfterTheReplyDoesNotCount() {
+        playback.audio(provider("p"), sound, true, null)
+        playback.play()
+        sink.queuedBytes = 0
+        playback.observe()
+        now += 1000
+        playback.audio(provider("p"), quiet, true, null)
+        assertTrue(playback.replying)
+        now += REPLY_TAIL_MS
+        assertFalse(playback.replying)
+    }
+
     @Test fun aFullOutputGetsOneBoundedWaitAndThenARealWrite() {
         sink.queuedBytes = sink.queueCapacityBytes
         playback.audio(provider("p"), sound, true, "r")

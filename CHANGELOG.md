@@ -9,6 +9,19 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-28
+
+### Changed
+
+- The silence timer starts only after Muse's reply has fully played. Before, it counted once no
+  frame above the audible threshold was playing, so quiet stretches and audio still waiting in the
+  queue or the device's buffer let it run during a long reply and end the call mid-sentence.
+  `VoicePlayback.replying` covers that audio, for up to `REPLY_TAIL_MS` (10 s) after the last
+  audible frame.
+- At a call's overall limit (`overallTimeoutSec`), a reply that Muse is still speaking or working on
+  finishes before the call ends, for up to two more minutes (`OVERALL_GRACE_MS`). Before, a long
+  reply was cut off mid-sentence. Voice and video calls both wait.
+
 ## [0.6.4] - 2026-12-27
 
 ### Fixed
