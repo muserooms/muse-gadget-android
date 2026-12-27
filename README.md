@@ -114,7 +114,7 @@ The AARs are written to each module's `build/outputs/aar/`.
 
 - Crash reports are off unless the app turns them on, and carry only the reason, count, version, uptime and exception class name.
 - The library never runs shell commands or touches files on Muse's behalf: there is no `system.run` or `file.*`.
-- Pairing data and the SDK token are stored in the folder the app gives. Pass `sealer = AndroidKeystoreSealer()` to keep them encrypted with a key in Android Keystore; without it they are plain files, as in the official SDK. Either way, keep the folder out of backups and logs.
+- Secrets are stored in the folder the app gives, encrypted when it passes a sealer ([guide](docs/ja/guide.md)). Keep the folder out of backups and logs.
 
 ## License
 
