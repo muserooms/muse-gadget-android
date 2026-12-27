@@ -32,6 +32,12 @@ A Kotlin library for Android Muse gadgets, implementing Meta's Muse Gadget SDK p
   (「BLEで」, 「`GadgetService`が」). Use the technical term a developer expects (接続, 再接続, 応答 …).
 - When a public API or a default changes, update `docs/ja/guide.md`, `docs/ja/migration.md` and
   `docs/ja/fork-changes.md` in the same change.
+- Keep the documents true to the code. A change that alters behaviour, a public API, a default,
+  a storage format or a version updates every document that describes it in the same commit:
+  `README.md` and `docs/ja/README.md` (including their examples), the pages in `docs/ja/`, and
+  `CHANGELOG.md`. Before committing, search the documents for the old wording (`grep -rn`) and fix
+  every hit, both languages. When you find a document that no longer matches the code, fix it even
+  if your change did not cause it.
 
 ## Code and commits
 
