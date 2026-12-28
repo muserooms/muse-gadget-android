@@ -9,6 +9,10 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-28
+
+### Added
+
 - `soundPlayCommand` takes an optional `name` and `description`, so an app can register the same MP3
   playback a second time under its own name, with its own player.
 
@@ -221,7 +225,8 @@ First release of this fork, built from the nuitsjp/muse-gadget-android v0.3.0 ca
 - `pairing.json` was read again for every encrypted frame; it is now read when the file changes.
 - Cancelling a video call's DNS lookup could leave an interrupt on a shared thread.
 
-[Unreleased]: https://github.com/muserooms/muse-gadget-android/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/muserooms/muse-gadget-android/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/muserooms/muse-gadget-android/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/muserooms/muse-gadget-android/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/muserooms/muse-gadget-android/compare/v0.6.5...v0.7.0
 [0.6.5]: https://github.com/muserooms/muse-gadget-android/compare/v0.6.4...v0.6.5

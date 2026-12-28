@@ -16,7 +16,7 @@ This repository is a fork of [nuitsjp/muse-gadget-android](https://github.com/nu
 
 ## Install
 
-Get the modules from [JitPack](https://jitpack.io/#muserooms/muse-gadget-android), all at the same version (a tag of this repository, such as `v0.8.0`).
+Get the modules from [JitPack](https://jitpack.io/#muserooms/muse-gadget-android), all at the same version (a tag of this repository, such as `v0.8.1`).
 
 ```kotlin
 // settings.gradle.kts, in dependencyResolutionManagement
@@ -32,7 +32,7 @@ repositories {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    val version = "v0.8.0"
+    val version = "v0.8.1"
     implementation("com.github.muserooms.muse-gadget-android:media-rtc:$version")
     implementation("com.github.muserooms.muse-gadget-android:wakeword:$version")
 }
