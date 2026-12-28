@@ -9,6 +9,9 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+- `soundPlayCommand` takes an optional `name` and `description`, so an app can register the same MP3
+  playback a second time under its own name, with its own player.
+
 ## [0.8.0] - 2026-12-28
 
 ### Changed
