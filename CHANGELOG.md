@@ -9,6 +9,18 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-28
+
+### Added
+
+- `VoiceCall` takes `greeting`, sent as `proactive_greeting_enabled`, as the ESP32 SDK's call admission
+  does. Muse speaks first when the call opens. The default stays `false`.
+
+### Removed
+
+- The `name` and `description` parameters of `soundPlayCommand` (added in 0.8.1). No official SDK has
+  them; an app that needs another MP3 command registers its own.
+
 ## [0.8.1] - 2026-12-28
 
 ### Added
@@ -225,7 +237,8 @@ First release of this fork, built from the nuitsjp/muse-gadget-android v0.3.0 ca
 - `pairing.json` was read again for every encrypted frame; it is now read when the file changes.
 - Cancelling a video call's DNS lookup could leave an interrupt on a shared thread.
 
-[Unreleased]: https://github.com/muserooms/muse-gadget-android/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/muserooms/muse-gadget-android/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/muserooms/muse-gadget-android/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/muserooms/muse-gadget-android/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/muserooms/muse-gadget-android/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/muserooms/muse-gadget-android/compare/v0.6.5...v0.7.0

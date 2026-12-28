@@ -229,6 +229,8 @@ class VoiceCall(
     collectMicStats: Boolean = false,
     private val device: String? = null,
     private val timezone: String? = null,
+    /** Muse speaks first when the call opens (proactive_greeting_enabled), as the ESP32 SDK's admission allows. */
+    private val greeting: Boolean = false,
     onRemoteCleanupFailed: ((callId: String, bodyBytes: ByteArray) -> Unit)? = null,
     private val onEvent: (VoiceCallEvent) -> Unit = {},
 ) : RealtimeCall {
@@ -385,7 +387,7 @@ class VoiceCall(
             .put("call_id", callId)
             .put("device_id", deviceId)
             .put("call_media_type", "audio")
-            .put("proactive_greeting_enabled", false)
+            .put("proactive_greeting_enabled", greeting)
         threadId?.let { start.put("thread_id", it) }
         device?.let { start.put("device", it) }
         timezone?.let { start.put("timezone", it) }

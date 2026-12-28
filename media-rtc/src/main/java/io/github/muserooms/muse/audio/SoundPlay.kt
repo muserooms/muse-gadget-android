@@ -227,17 +227,9 @@ private suspend fun LinkSession.downloadSound(path: String, checkPlayback: () ->
     return data.toByteArray()
 }
 
-/**
- * `sound.play`: plays an MP3 from the VM on [player]. An app can register the same command again
- * under another [name] and [description], with its own [player], for MP3s it treats differently.
- */
-fun LinkSession.soundPlayCommand(
-    player: SoundPlayer,
-    name: String = "sound.play",
-    description: String = "Play an MP3 from this VM, up to 512 KiB and 30 seconds.",
-): Command {
+fun LinkSession.soundPlayCommand(player: SoundPlayer): Command {
     val preparing = AtomicBoolean()
-    return Command(name, description,
+    return Command("sound.play", "Play an MP3 from this VM, up to 512 KiB and 30 seconds.",
         timeoutMs = 55_000,
         required = mapOf("path" to Parameter(JsonType.STRING, "MP3 path on the VM, e.g. workspace/chime.mp3")),
     ) { args ->

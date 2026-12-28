@@ -239,7 +239,7 @@ The Linux client opens a Noise channel for audio for each call. This channel doe
 
 A call starts with `POST /voice/realtime?call_id=<uuid4>`. `Content-Type` is `application/x-ndjson; charset=utf-8`.
 
-The first line of the body is `{"type":"hatch.voice.call.start","call_id","device_id","call_media_type":"audio","proactive_greeting_enabled":false}`. `thread_id` may be added.
+The first line of the body is `{"type":"hatch.voice.call.start","call_id","device_id","call_media_type":"audio","proactive_greeting_enabled":false}`. `proactive_greeting_enabled` may be `true` (the ESP32 SDK takes it as a parameter of the call admission); Muse then speaks first. `thread_id` may be added.
 
 - Do not declare a device type (required). Declaring one such as `mcu-wearable` drops the start of what the user says.
 - Do not send `screen:true` (required). Leave this field out even on a gadget with a screen.

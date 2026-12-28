@@ -237,7 +237,7 @@ Linuxクライアントは、通話のたびに音声用のNoiseチャネルを�
 
 通話は、`POST /voice/realtime?call_id=<uuid4>`で始めます。`Content-Type`は`application/x-ndjson; charset=utf-8`です。
 
-本文の1行目は`{"type":"hatch.voice.call.start","call_id","device_id","call_media_type":"audio","proactive_greeting_enabled":false}`です。`thread_id`を加えることもできます。
+本文の1行目は`{"type":"hatch.voice.call.start","call_id","device_id","call_media_type":"audio","proactive_greeting_enabled":false}`です。`proactive_greeting_enabled`は`true`にもできます（ESP32のSDKでは通話の開始の引数です）。そのときはMuseが先に話します。`thread_id`を加えることもできます。
 
 - 端末の種類は名乗りません（必須）。`mcu-wearable`などを名乗ると、話し始めの言葉が抜け落ちるためです。
 - `screen:true`は送りません（必須）。画面のあるガジェットでも、この項目は入れません。
