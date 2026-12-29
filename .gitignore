@@ -8,3 +8,7 @@ local.properties
 downloads/
 .venv/
 __pycache__/
+
+# Voice recordings and wake words trained from them are private.
+*.mrwake
+/voice-samples/
