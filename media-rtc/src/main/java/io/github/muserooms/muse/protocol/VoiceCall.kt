@@ -488,6 +488,7 @@ class VoiceCall(
             val start = position
             if (!eof) position += bytes.size
             if (realtime && !eof && synchronized(playback) { playback.gated }) {
+                mic.gated(bytes, eof)
                 activity.reset()
                 onEvent(VoiceCallEvent.AudioLevel(0, speaking = true))
                 yield()
@@ -503,7 +504,10 @@ class VoiceCall(
             if (activity.update(frame.rms, bytes.size / 2)) silenceTimer?.speech()
             if (eof || !live) delay(next - monotonicMs())
             yield()
-            if (ended || synchronized(playback) { epoch != playback.epoch || playback.gated }) continue
+            if (ended || synchronized(playback) { epoch != playback.epoch || playback.gated }) {
+                mic.gated(bytes, eof)
+                continue
+            }
             var started = 0L
             try {
                 send(JSONObject()
@@ -516,6 +520,7 @@ class VoiceCall(
                     }
                 }
             } catch (_: Gated) {
+                mic.gated(bytes, eof)
                 continue
             }
             mic.sent(frame, eof, start)

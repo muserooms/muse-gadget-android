@@ -28,3 +28,22 @@ jobs:
         run: ./gradlew --no-daemon test lint assembleRelease
       - name: Publish to the local Maven repository (what JitPack runs)
         run: ./gradlew --no-daemon -PreleaseVersion=ci publishToMavenLocal
+
+  interop:
+    name: Compare with the official SDK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Install uv and the system Opus the official client loads
+        run: |
+          pipx install uv==0.14.0
+          sudo apt-get update -q
+          sudo apt-get install -qy libopus0
+      # Fetches the official SDK at the baselineCommit of upstream/muse-gadget-sdk.json.
+      - name: Run Kotlin and the official Python client against each other
+        run: uv run --frozen --project tools/interop python tools/interop/verify_interop.py

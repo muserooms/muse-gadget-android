@@ -43,6 +43,16 @@ def verify_link(kt):
                 raw = json.dumps(message).encode()
                 chunk(paths["/api/gadget/control"], len(raw).to_bytes(4, "little") + raw)
 
+            # A failed command answers with a plain message, as the Linux client does; its code stays on the device.
+            messages = {
+                "bad_params": {"Invalid MP3 path"},
+                "not_found": {"Check the MP3 path on this VM"},
+                "too_large": {"The MP3 exceeds 512 KiB"},
+                "download_failed": {"Incomplete or changed MP3"},
+                "empty": {"The MP3 file is empty"},
+                "interrupted": {"Sound interrupted", "Sound was stopped"},
+                "busy": {"Another sound is being downloaded", "Wait until the current sound ends"},
+            }
             sound_cases = {
                 "sound.invalid": ("../x", "bad_params"),
                 "sound.missing": ("missing", "not_found"),
@@ -254,7 +264,7 @@ def verify_link(kt):
                         elif cmd == "device.guide":
                             assert msg["payload"]["capabilities"]["audio"]
                         elif cmd == "downloading":
-                            assert not msg["ok"] and msg["error"]["code"] == "busy"
+                            assert not msg["ok"] and msg["error"] in messages["busy"], msg
                             chunk(paths["/fs/raw/a%20b.mp3"], b"audio", True)
                         elif cmd in sound_cases:
                             if cmd in ("sound.split", "sound.unsized"):
@@ -264,8 +274,7 @@ def verify_link(kt):
                                 assert msg["payload"] == {"queued": True, "duration_ms": 42,
                                                           "truncated": False, "bytes": 10}
                             else:
-                                assert not msg["ok"] and msg["error"]["code"] == sound_cases[cmd][1], msg
-                                assert msg["error"]["message"]
+                                assert not msg["ok"] and msg["error"] in messages[sound_cases[cmd][1]], msg
                             play_next()
                         else:
                             assert cmd == "file.read" and not msg["ok"]

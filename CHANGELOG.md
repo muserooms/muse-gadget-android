@@ -9,6 +9,19 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+Follows the official SDK up to commit `e03fbcc` (2026-12-29).
+
+### Added
+
+- `MicStats.gatedSamples` and `gatedSeconds`: microphone audio discarded before sending, for example
+  while Muse speaks in half duplex or the input is held. It is never part of `sentSamples`.
+
+### Fixed
+
+- H.264 video: when the last packet of a frame is lost, its parts are no longer joined to the next
+  frame. The unfinished frame is dropped, and a keyframe that follows shows at once.
+- A UTF-8 byte order mark at the start of an NDJSON line is accepted, as in the official Python client.
+
 ## [0.8.2] - 2026-12-28
 
 ### Added

@@ -156,6 +156,16 @@ class VoicePlaybackTest {
         assertEquals(960L, input.stats!!.sentSamples)
     }
 
+    @Test fun discardedCaptureIsCountedApartFromWhatWasSent() {
+        val input = MicInput(0, true)
+        input.gated(sound.copyOf(480), eof = false)
+        input.gated(quiet, eof = true) // Silence made after the input ended is not capture.
+        input.sent(input.prepare(sound, false, now))
+        assertEquals(0.01, input.stats!!.gatedSeconds, 0.0)
+        assertEquals(960L, input.stats.sentSamples)
+        assertEquals(0L, input.stats.mutedSamples)
+    }
+
     @Test fun micThresholdIsCheckedBeforeCapture() {
         for (threshold in listOf(-1, 32768)) {
             assertThrows(IllegalArgumentException::class.java) { MicInput(threshold, false) }

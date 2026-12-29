@@ -166,6 +166,40 @@ class VideoStreamTest {
         }
     }
 
+    // The cases of the official test_rtc_rtp.py.
+    private fun h264(seq: Int, timestamp: Long, marker: Boolean, vararg payload: Int) =
+        RtpPacket(127, marker, seq, timestamp, 201, ByteArray(payload.size) { payload[it].toByte() })
+    private fun unit(vararg nals: Int) = nals.map { RtpCodec.START_CODE + byteArrayOf(it.toByte(), 1) }.reduce(ByteArray::plus)
+
+    @Test fun aNewTimestampDropsTheUnfinishedUnit() {
+        for (old in listOf(intArrayOf(0x41, 1), intArrayOf(0x7C, 0x85, 1))) {
+            val dep = H264Depacketizer()
+            assertNull(dep.push(h264(1, 100, false, *old)))
+            assertArrayEquals(unit(0x65), dep.push(h264(2, 200, true, 0x65, 1)))
+            assertFalse(dep.needsKeyframe)
+        }
+    }
+
+    @Test fun aNewTimestampNeedsAKeyframeAndKeepsNalsOfOneTimestamp() {
+        val dep = H264Depacketizer()
+        assertNotNull(dep.push(h264(1, 10, true, 0x65, 1)))
+        assertNull(dep.push(h264(2, 20, false, 0x41, 1)))
+        assertNull(dep.push(h264(3, 30, true, 0x41, 1)))
+        assertTrue(dep.needsKeyframe)
+        assertNull(dep.push(h264(4, 40, false, 0x67, 1)))
+        assertArrayEquals(unit(0x67, 0x65), dep.push(h264(5, 40, true, 0x65, 1)))
+        assertFalse(dep.needsKeyframe)
+    }
+
+    @Test fun paddingBetweenFramesKeepsTheNextFrame() {
+        val dep = H264Depacketizer()
+        assertNotNull(dep.push(h264(1, 0, true, 0x65, 1)))
+        assertNull(dep.push(h264(2, 0, false)))
+        assertNull(dep.push(h264(3, 3000, false)))
+        assertArrayEquals(unit(0x41), dep.push(h264(4, 6000, true, 0x41, 1)))
+        assertFalse(dep.needsKeyframe)
+    }
+
     @Test fun mediaDnsFallbackUsesAdvertisedAddressesAndFailsWithoutThem() = runBlocking {
         val offer = RtcJoin.buildJoin(threadId = null, edgeHost = "unreachable.invalid", edgePort = 9, vipType = 1, video = true)
         val noIpAnswer = JoinAnswer(serverUfrag = "srv-u", status = 0, ipv4 = "", ipv6 = "")

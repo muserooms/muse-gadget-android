@@ -2,7 +2,7 @@
 
 [日本語](ja/conformance.md)
 
-This document lists where this SDK matches the [official specification](protocol-spec.md) and where it differs. It covers commit `761f983` of [meta/muse-gadget-sdk](https://github.com/meta/muse-gadget-sdk). It was compared against the official documents (`protocols/`) and the Linux reference client (`linux/src/musegadget/`), which connects directly over Wi-Fi. The comparison was made on 2026-12-27.
+This document lists where this SDK matches the [official specification](protocol-spec.md) and where it differs. It covers commit `e03fbcc` of [meta/muse-gadget-sdk](https://github.com/meta/muse-gadget-sdk). It was compared against the official documents (`protocols/`) and the Linux reference client (`linux/src/musegadget/`), which connects directly over Wi-Fi. The comparison was made on 2026-12-27.
 
 In the tables, "same" means this SDK follows the rule in the official documents or the Linux client's implementation. "Selectable" means the official behaviour is the default and an app can change it. "Different" means this SDK behaves differently from the official one.
 

@@ -1,6 +1,6 @@
 # 公式仕様との対応
 
-この文書では、このSDKが[公式の仕様](protocol-spec.md)とどこまで同じで、どこが違うかをまとめます。対象は[meta/muse-gadget-sdk](https://github.com/meta/muse-gadget-sdk)のコミット`761f983`です。比べた相手は、公式の文書（`protocols/`）と、Linuxの参照クライアント（`linux/src/musegadget/`）です。Linuxクライアントは、Wi-Fiで直接接続するクライアントです。比べた日は2026-12-27です。
+この文書では、このSDKが[公式の仕様](protocol-spec.md)とどこまで同じで、どこが違うかをまとめます。対象は[meta/muse-gadget-sdk](https://github.com/meta/muse-gadget-sdk)のコミット`e03fbcc`です。比べた相手は、公式の文書（`protocols/`）と、Linuxの参照クライアント（`linux/src/musegadget/`）です。Linuxクライアントは、Wi-Fiで直接接続するクライアントです。比べた日は2026-12-27です。
 
 表の「同じ」は、公式の文書の規則か、Linuxクライアントの実装にこのSDKが合わせている項目です。「選べる」は、既定では公式どおりに動き、アプリが設定で変えられる項目です。「違う」は、このSDKが公式と違う動きをする項目です。
 

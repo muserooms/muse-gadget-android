@@ -18,6 +18,12 @@ class NdjsonTest {
         }
     }
 
+    @Test fun aByteOrderMarkIsNotPartOfTheRecord() = runBlocking {
+        var got = ""
+        NdjsonReader(32).feed("\uFEFF{\"a\":\"b\"}\n".encodeToByteArray()) { got = it.getString("a"); true }
+        assertEquals("b", got)
+    }
+
     @Test fun boundsCountLfAndRejectTruncationInvalidJsonAndUtf8() {
         runBlocking { NdjsonReader(3).feed("{}\n".encodeToByteArray()) { true } }
         assertThrows(Exception::class.java) {

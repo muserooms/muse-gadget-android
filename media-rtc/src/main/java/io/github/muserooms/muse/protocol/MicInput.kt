@@ -1,5 +1,6 @@
 package io.github.muserooms.muse.protocol
 
+/** Source audio on one call, excluding generated silence after EOF. */
 class MicStats {
     var sentSamples = 0L
         internal set
@@ -7,6 +8,10 @@ class MicStats {
         internal set
     var belowThresholdFrames = 0L
         internal set
+    /** Discarded before sending, never part of [sentSamples]. */
+    var gatedSamples = 0L
+        internal set
+    val gatedSeconds get() = gatedSamples / 24000.0
     val sentSeconds get() = sentSamples / 24000.0
     val mutedSeconds get() = mutedSamples / 24000.0
     val mutedFraction get() = if (sentSamples == 0L) 0.0 else mutedSamples.toDouble() / sentSamples
@@ -46,6 +51,11 @@ internal class MicInput(
         val active = rms >= maxOf(300, threshold)
         val muted = eof || rms < threshold && lastSpeech?.let { now - it <= 400 } != true
         return Frame(if (muted && !eof) ByteArray(pcm.size) else pcm, rms, active, muted, now)
+    }
+
+    /** A frame the input gate discarded. */
+    fun gated(pcm: ByteArray, eof: Boolean) {
+        if (!eof) stats?.let { it.gatedSamples += pcm.size / 2 }
     }
 
     fun sent(frame: Frame, eof: Boolean = false, position: Long = 0) {

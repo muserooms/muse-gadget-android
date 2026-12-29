@@ -58,7 +58,9 @@ uv run --frozen --project tools/interop python tools/interop/verify_interop.py -
 .\gradlew.bat test lint assembleRelease
 ```
 
-To run every test on Linux, leave out `--linux-reference`. This needs libopus and curses as Linux system libraries. On another OS, create the following JSON in a Linux environment with the same commit checked out, and put it at the path above. Without the JSON, the Linux-only comparisons are `SKIP`ped, and the run does not count as a pass before release.
+CI runs every test on Linux on each push to `main` and each pull request, against the `baselineCommit` in `upstream/muse-gadget-sdk.json`.
+
+To run every test on Linux yourself, leave out `--linux-reference`. This needs libopus and curses as Linux system libraries. On another OS, create the following JSON in a Linux environment with the same commit checked out, and put it at the path above. Without the JSON, the Linux-only comparisons are `SKIP`ped, and the run does not count as a pass before release.
 
 ```bash
 mkdir -p build

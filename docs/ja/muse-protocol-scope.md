@@ -56,6 +56,8 @@ uv run --frozen --project tools/interop python tools/interop/verify_interop.py -
 .\gradlew.bat test lint assembleRelease
 ```
 
+CIは、`main`へのプッシュとプルリクエストのたびに、すべての検証をLinuxで実行します。比べる相手は、`upstream/muse-gadget-sdk.json`の`baselineCommit`です。
+
 Linux上ですべてのテストを実行するときは、`--linux-reference`を省略します。この場合は、Linuxのシステムライブラリとしてlibopusとcursesが必要です。ほかのOSで実行するときは、同じコミットを展開したLinux環境で次のJSONを作り、上のパスに置いてください。JSONがないと、Linux専用の比較は`SKIP`になります。この状態は、配布前の合格とはみなしません。
 
 ```bash
