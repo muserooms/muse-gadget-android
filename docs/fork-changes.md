@@ -60,7 +60,7 @@ The names that still differ from the official ones, and why, are in [conformance
 |---|---|
 | `pairing.json` was read again for every encrypted send (25 or more times a second during a call). Now only a result read as "valid" is kept, and the file is read again only when the size or modification time of `pairing.json` or `rejected.json` changes | `core/.../GadgetStateStore.kt` |
 | Cancelling the DNS lookup for a video call could leave an interrupt flag on a shared thread and make the next task fail. The lookup now runs on a throwaway thread | `media-rtc/.../RtcVideoCall.kt` |
-| On microphones that only run at 16kHz, Android converts to 24kHz with linear interpolation. This lowered the wake-word score and missed "Hey Muse" spoken with a Japanese accent. The microphone is now opened at 16kHz and converted to 24kHz with windowed sinc (`Pcm16To24`, `AndroidMic24kCapture.nativeInputRate()`) | `media-rtc/.../Pcm16To24.kt`, `media-rtc/.../AndroidAudioEngine.kt` |
+| On microphones that only run at 16kHz, Android converts to 24kHz with linear interpolation. This lowered the wake-word score and missed "Hey Muse" spoken with a Japanese accent. The microphone is now opened at 16kHz and converted to 24kHz with a windowed-sinc filter (Blackman window) (`Pcm16To24`, `AndroidMic24kCapture.nativeInputRate()`) | `media-rtc/.../Pcm16To24.kt`, `media-rtc/.../AndroidAudioEngine.kt` |
 | When a device created an AudioTrack buffer smaller than requested (seen with `USAGE_VOICE_COMMUNICATION`), writes were partial and the call ended with "Incomplete AudioTrack write". `queueCapacityBytes` is now the actual buffer size. When the buffer is full, the SDK waits up to 40 milliseconds, then drops what it could not write and keeps the call going | `media-rtc/.../AndroidAudioEngine.kt` |
 | The silence timer now starts only after Muse's reply has finished playing. It used to start counting whenever no audible sound was playing. So during a long reply (between sentences, while waiting for a final result, or while audio was still in the device buffer) it could start counting and end the call mid-conversation (`VoicePlayback.replying`; up to 10 seconds after the last audible sound) | `media-rtc/.../VoicePlayback.kt`, `VoiceCall.kt` |
 | When a call reaches its overall limit (`overallTimeoutSec`) while Muse is still speaking or working, or the user is talking, the call waits up to 2 minutes before ending (`overallDue`, `OVERALL_GRACE_MS`). The official client cuts the call even mid-reply | `media-rtc/.../OverallLimit.kt`, `VoiceCall.kt`, `VideoCall.kt` |
@@ -68,7 +68,7 @@ The names that still differ from the official ones, and why, are in [conformance
 
 ## Publishing
 
-The JitPack group is `com.github.muserooms.muse-gadget-android`. The upstream group is `com.github.nuitsjp.muse-gadget-android`. Use a tag of this repository as the version (such as `v0.4.0`). Tags in the old formats (`v0.3.0-echo.1`, `v0.3.0-echo.2`, `echo-muse-v0.2.0`) were deleted.
+The JitPack group is `com.github.muserooms.muse-gadget-android`. The upstream group is `com.github.nuitsjp.muse-gadget-android`. Use a tag of this repository as the version (such as `v0.8.2`). Tags in the old formats (`v0.3.0-echo.1`, `v0.3.0-echo.2`, `echo-muse-v0.2.0`) were deleted.
 
 ## Taking in a new upstream release
 

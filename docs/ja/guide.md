@@ -10,7 +10,7 @@
 
 ## 導入
 
-必要なモジュールを[JitPack](https://jitpack.io/#muserooms/muse-gadget-android)から取得します。どのモジュールも同じバージョンにそろえてください。バージョンには、このリポジトリのタグ（`v0.4.0`など）を指定します。
+必要なモジュールを[JitPack](https://jitpack.io/#muserooms/muse-gadget-android)から取得します。どのモジュールも同じバージョンにそろえてください。バージョンには、このリポジトリのタグ（`v0.8.2`など）を指定します。
 
 ```kotlin
 // settings.gradle.kts の dependencyResolutionManagement 内
@@ -26,7 +26,7 @@ repositories {
 ```kotlin
 // アプリの build.gradle.kts
 dependencies {
-    val version = "v0.4.0"
+    val version = "v0.8.2"
     implementation("com.github.muserooms.muse-gadget-android:media-rtc:$version")
     implementation("com.github.muserooms.muse-gadget-android:wakeword:$version")
 }
@@ -52,9 +52,9 @@ SDKトークンとペアリングの情報（デバイスのアクセストー�
 
 ### BLEペアリング
 
-`AndroidBlePairingServer`を使うには、Bluetoothが有効で、BLE Peripheralとして動作できる端末が必要です。Android 12以降では、アプリが実行時に`BLUETOOTH_CONNECT`と`BLUETOOTH_ADVERTISE`の権限を要求してください。
+`AndroidBlePairingServer`を使うには、Bluetoothが有効で、BLEペリフェラルとして動作できる端末が必要です。Android 12以降では、アプリが実行時に`BLUETOOTH_CONNECT`と`BLUETOOTH_ADVERTISE`の権限を要求してください。
 
-ペアリングのたびにインスタンスを作成し、`start()`を呼んでください。読み込める登録がすでにある場合、`start()`は`AlreadyPairedException`を投げます。`store.hasUnreadablePairing()`が`true`を返す場合は、以前の登録を読み込めないことを画面で利用者に伝えてください。そのうえで、利用者が操作したときに`start()`を呼びます。`start()`を呼んだ時点では、以前の登録は消えません。新しい登録が保存された時点で置き換わります。`start(force = true)`は、利用者が再設定を選んだときだけ使ってください。
+ペアリングのたびにインスタンスを作成し、`start()`を呼んでください。読み込めるペアリングがすでにある場合、`start()`は`AlreadyPairedException`を投げます。`store.hasUnreadablePairing()`が`true`を返す場合は、以前のペアリングを読み込めないことを画面で利用者に伝えてください。そのうえで、利用者が操作したときに`start()`を呼びます。`start()`を呼んだ時点では、以前のペアリングは消えません。新しいペアリングが保存された時点で置き換わります。ファイルやKeystoreを一時的に読めないだけのときも、`hasUnreadablePairing()`は`true`を返しますが、`start()`は`AlreadyPairedException`を投げます。この場合は、しばらく待ってからやり直してください。`start(force = true)`は、利用者が再設定を選んだときだけ使ってください。
 
 受付中は、SDKが端末のBluetooth名を一時的に変更します。元の名前が空の場合や名前を変更できない場合は、端末名を含めずにアドバタイズします。このとき、Museアプリが端末を検出できるかどうかは、端末とスキャン条件によります。
 
@@ -62,7 +62,7 @@ SDKトークンとペアリングの情報（デバイスのアクセストー�
 
 ### SDKトークン
 
-SDKトークンを使う場合は、ペアリングを始める前に`store.saveSdkToken(...)`を呼んでください。SDKは、`confirm_app`の確認後に送る暗号化ステータスにこのトークンを含めます。
+SDKトークンを使う場合は、ペアリングを始める前に`store.saveSdkToken(...)`を呼んでください。SDKは、`confirm_app`の確認後に送る暗号化したステータスにこのトークンを含めます。
 
 ### 接続の確認
 
@@ -74,18 +74,18 @@ SDKトークンを使う場合は、ペアリングを始める前に`store.save
 
 ### トークンの更新とVMの起動
 
-使い捨てのトークンを更新するには`store.refresh(pairing)`を、VMを起動するには`store.wake(pairing, vmId)`を使います。トークンを更新した後は、ペアリングの情報を読み直してください。別のプロセスや複製した保存先から、同じトークンを同時に更新しないでください。
+トークンを更新するには`store.refresh(pairing)`を、VMを起動するには`store.wake(pairing, vmId)`を使います。更新すると、アクセストークンもリフレッシュトークンも新しくなります。更新した後は、ペアリングの情報を読み直してください。別のプロセスや複製した保存先から、同じトークンを同時に更新しないでください。
 
-### 持ち主のデータ
+### 所有者のデータ
 
-ペアリングの持ち主に属するアプリのファイルやフォルダは、`GadgetStateStore(dir, ownerData = listOf(...), onOwnerGone = { ... })`で渡してください。Museが作った画面や、保存した設定などがこれにあたります。ペアリングがなくなると、SDKは渡されたファイルを削除し、その後に`onOwnerGone`を呼びます。ペアリングがなくなるのは、次のときです。
+ペアリングの所有者に属するアプリのファイルやフォルダは、`GadgetStateStore(dir, ownerData = listOf(...), onOwnerGone = { ... })`で渡してください。Museが作った画面や、保存した設定などがこれにあたります。ペアリングがなくなると、SDKは渡されたファイルを削除し、その後に`onOwnerGone`を呼びます。ペアリングがなくなるのは、次のときです。
 
 - 解除したとき
 - Museが拒否したとき
 - トークンが失効したとき
 - 新しいペアリングで置き換えたとき
 
-公式のLinuxクライアントも、前の持ち主のファイルを次の持ち主に残しません。
+公式のLinuxクライアントも、前の所有者のファイルを次の所有者に残しません。
 
 SDKは`onOwnerGone`を保存先のロックの中で呼びます。処理は短く終えてください。保存先のフォルダそのものや、保存先を含むフォルダは`ownerData`に渡せません。
 
@@ -178,9 +178,9 @@ Museが`device.skills`を呼ぶと、SDKは登録済みのコマンドの一覧�
 
 `LinkSession`を自分で作り直す場合は、同じ`CommandSlots`を渡してください。そうすると、切断前から実行中のコマンドも含めて、同時実行を4件までに制限できます。詳しくは[常時接続](#常時接続gadgetservice)を参照してください。
 
-### 障害報告
+### クラッシュレポート
 
-障害報告は任意の機能です。既定では、SDKは何も記録せず、何も送信しません。使う場合は、常駐サービスの実行全体を`store.crashReports.trackService { ... }`で囲み、同じ`crashReports`をLinkに渡してください。`GadgetService`を使う場合は、`reportCrashes = true`を指定します。
+クラッシュレポートは任意の機能です。既定では、SDKは何も記録せず、何も送信しません。使う場合は、常駐サービスの実行全体を`store.crashReports.trackService { ... }`で囲み、同じ`crashReports`をLinkに渡してください。`GadgetService`を使う場合は、`reportCrashes = true`を指定します。
 
 サービスの処理が1つのコルーチンにまとまらないアプリでは、`val run = store.crashReports.watchRun()`で記録を始めます。正常に停止するときは`run.close()`を呼んでください。`store.crashReports.installUncaughtHandler()`を呼ぶと、SDKは捕捉されなかった例外も記録し、その後で元のハンドラーに渡します。
 
@@ -190,7 +190,7 @@ SDKが送信するのは、次の項目だけです。
 - 回数
 - バージョン（31文字まで）
 - 稼働秒数
-- 例外のクラス名（表示可能なASCIIで47文字まで）
+- 例外のクラス名（印字可能なASCII文字で47文字まで）
 
 例外の本文やスタックトレースは送信しません。端末を再起動していないのに、前回の実行が正常終了の記録を残していない場合は、`unclean_exit`として扱います。
 

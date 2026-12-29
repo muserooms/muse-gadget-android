@@ -12,7 +12,7 @@ This page explains how to use [muse-gadget-android](../README.md). Related docum
 
 ## Setup
 
-Get the modules you need from [JitPack](https://jitpack.io/#muserooms/muse-gadget-android). Use the same version for every module. The version is a tag of this repository (such as `v0.4.0`).
+Get the modules you need from [JitPack](https://jitpack.io/#muserooms/muse-gadget-android). Use the same version for every module. The version is a tag of this repository (such as `v0.8.2`).
 
 ```kotlin
 // settings.gradle.kts, inside dependencyResolutionManagement
@@ -28,7 +28,7 @@ repositories {
 ```kotlin
 // The app's build.gradle.kts
 dependencies {
-    val version = "v0.4.0"
+    val version = "v0.8.2"
     implementation("com.github.muserooms.muse-gadget-android:media-rtc:$version")
     implementation("com.github.muserooms.muse-gadget-android:wakeword:$version")
 }
@@ -56,7 +56,7 @@ To use your own encryption, implement `SecretSealer`. When given data that can n
 
 `AndroidBlePairingServer` needs a device with Bluetooth turned on that can act as a BLE peripheral. On Android 12 and later, the app must request the `BLUETOOTH_CONNECT` and `BLUETOOTH_ADVERTISE` permissions at runtime.
 
-Create a new instance for each pairing and call `start()`. If a readable registration already exists, `start()` throws `AlreadyPairedException`. If `store.hasUnreadablePairing()` returns `true`, tell the user on screen that the previous registration cannot be read. Then call `start()` when the user asks for it. Calling `start()` does not remove the previous registration. It is replaced when the new registration is saved. Use `start(force = true)` only when the user chooses to set the device up again.
+Create a new instance for each pairing and call `start()`. If a readable pairing already exists, `start()` throws `AlreadyPairedException`. If `store.hasUnreadablePairing()` returns `true`, tell the user on screen that the previous pairing cannot be read. Then call `start()` when the user asks for it. Calling `start()` does not remove the previous pairing. It is replaced when the new pairing is saved. When the file or the Keystore only cannot be read for the moment, `hasUnreadablePairing()` also returns `true`, but `start()` throws `AlreadyPairedException`. In that case, wait a while and try again. Use `start(force = true)` only when the user chooses to set the device up again.
 
 While pairing is open, the SDK changes the device's Bluetooth name for a while. If the original name is empty or cannot be changed, it advertises without the device name. Whether the Muse app can then find the device depends on the device and the scan settings.
 
@@ -76,7 +76,7 @@ To join a new network, pass `CONFIGURE_WIFI` and a `WifiSetup`. `WifiSetup` must
 
 ### Token refresh and waking a VM
 
-Use `store.refresh(pairing)` to refresh the single-use token, and `store.wake(pairing, vmId)` to wake a VM. After refreshing the token, read the pairing again. Do not refresh the same token at the same time from another process or from a copied storage folder.
+Use `store.refresh(pairing)` to refresh the tokens, and `store.wake(pairing, vmId)` to wake a VM. A refresh replaces both the access token and the refresh token. Read the pairing again afterwards. Do not refresh the same token at the same time from another process or from a copied storage folder.
 
 ### Owner data
 

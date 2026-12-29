@@ -105,7 +105,7 @@ If a refresh returns 401, the pairing has been revoked, and the gadget deletes t
 - `GET {root}/fetch_vms` carries the Bearer token, `X-API-Version: 1.0.0` and a User-Agent. The timeout is 15 seconds. From `vm_list[]` in the response, it reads `vm_ws_url` (or `vm_url`), `vm_auth_token`, `vm_name`, `vm_id` and `default`. If the body contains `error_title` or `backend_error_code`, the call has failed. Fields that describe the VM's state, such as whether it is sleeping, are not read (linux/muse_api.py:202-253).
 - The body of `POST {root}/vm/wake` is `{"vm_id"}`, and the timeout is 10 seconds (linux/muse_api.py:299-326).
 - Redirects are followed only when the scheme, host and port stay the same. GET follows any redirect; POST follows only 307/308. At most 5 redirects are followed, and `Proxy-Authorization` is removed when following them (linux/muse_api.py:99-149).
-- TLS uses the certificates the OS trusts. The Linux client refuses to start if two compromised root certificates (emSign ECC G3, Comodo AAA) are trusted. For two retired root certificates, it only prints a warning (linux/tls.py:33-55).
+- TLS uses the certificates the OS trusts. The Linux client refuses to start if the OS trusts either of two root certificates whose intermediates had their private keys leaked (emSign ECC G3, Comodo AAA). For two retired root certificates, it only prints a warning (linux/tls.py:33-55).
 
 ---
 
@@ -242,7 +242,7 @@ A call starts with `POST /voice/realtime?call_id=<uuid4>`. `Content-Type` is `ap
 The first line of the body is `{"type":"hatch.voice.call.start","call_id","device_id","call_media_type":"audio","proactive_greeting_enabled":false}`. `proactive_greeting_enabled` may be `true` (the ESP32 SDK takes it as a parameter of the call admission); Muse then speaks first. `thread_id` may be added.
 
 - Do not declare a device type (required). Declaring one such as `mcu-wearable` drops the start of what the user says.
-- Do not send `screen:true` (required). Leave this field out even on a gadget with a screen.
+- Do not send `screen:true` (required). A gadget with a screen leaves this field out. A gadget without a screen sends `screen:false` (DEVICE.md:82).
 
 The second line is `{"type":"hatch.voice.capability.offer","end_call_stop":1}`. Do not add other capabilities or invent events that are not in the specification.
 
@@ -284,7 +284,7 @@ While audio is playing, microphone audio is not sent. Here, "playing" means soun
 
 However the call ends, the gadget sends `POST /voice/end-call` (required). The body is `call_id`, `call_started_at`, `call_ended_at` and the accepted `thread_id`. Times are ISO format with milliseconds, and the end time must be after the start time.
 
-If `ok`, `response.ok` and `response.result.ok` are all true, the server is considered to have received it. Cleanup takes at most 10 seconds.
+If the response is HTTP 2xx and both `ok` and `result.ok` in its body are true, the server is considered to have received it. Cleanup takes at most 10 seconds.
 
 When receipt cannot be confirmed:
 
@@ -309,7 +309,7 @@ Detection stops during a call, and the detector is reset before going back to li
 
 - To set up, first call `GET /voice/calls/media-endpoint` to get `host`, `port` and `vip_type`. Then send `POST /voice/calls/join`. The body is `payload_b64`, `call_id`, `call_media_type:"video"`, `device_id`, `proactive_greeting_enabled:false` and `enable_media_to_cosmos`, and may also contain `thread_id`. Again, do not declare a device type.
 - The JOIN payload is Thrift Compact. The client creates the ICE ufrag and password and the SRTP key (AES_CM_128_HMAC_SHA1_80, 30 bytes). DTLS is not used.
-- The connection uses ICE-lite. The client tries UDP and TCP (RFC 4571) at the same time, to the announced address and to the address from DNS, and uses the first path that answers. Connectivity checks are sent every 0.2 seconds. Keepalives are sent every 4 seconds, and the connection is treated as lost if nothing arrives for 30 seconds. A TCP connection attempt is limited to 5 seconds.
+- The connection uses ICE-lite. The client tries UDP and TCP (RFC 4571) at the same time, to the announced address and to the address from DNS, and uses the first path that answers. Connectivity checks are sent every 0.2 seconds. Consent freshness checks (RFC 7675) are sent every 4 seconds, and the connection is treated as lost if none is answered for 30 seconds. A TCP connection attempt is limited to 5 seconds.
 - Audio is Opus (PT 111, 48 kHz, 20 ms, VOIP, 32 kbit/s) and video is H.264 (PT 127). Keyframe requests are limited to once per second. The call does not end when video stops.
 - In half duplex, silence is sent instead of microphone audio until 0.3 seconds plus the input latency have passed since playback ended.
 - If nothing arrives for 10 seconds, the call ends with `media_lost`. The timeouts are 300 seconds for the whole call and 45 seconds of silence. However the call ends, end-call is sent.

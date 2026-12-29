@@ -37,7 +37,7 @@ Museアプリの「設定 > デバイス」で「コミュニティデバイス�
 
 長いメッセージは、フラグメントに分けて送ります。各フラグメントは`0xFE, 番号, 総数`で始まります。`0xFE`で始まらないパケットは、それだけで1つのメッセージです。
 
-フラグメントの大きさは、min(MTU−3, 160) − 3です。1つのメッセージは、最大255フラグメント、8192バイトまでです。フラグメントは50 msおきに送ります。受信側は、番号順に届いたフラグメントだけを組み立てます。番号0のフラグメントが届くか、総数が変わったら、組み立てを最初からやり直します。総数が0のとき、順番が違うとき、サイズを超えたときは、受信の状態をリセットします（linux/ble_framing.py:24-83）。
+フラグメントのサイズは、min(MTU−3, 160) − 3です。1つのメッセージは、最大255フラグメント、8192バイトまでです。フラグメントは50 msおきに送ります。受信側は、番号順に届いたフラグメントだけを再構成します。番号0のフラグメントが届くか、総数が変わったら、再構成を最初からやり直します。総数が0のとき、順番が違うとき、サイズを超えたときは、受信の状態をリセットします（linux/ble_framing.py:24-83）。
 
 暗号化を始める前のエラー（`error_encryption_required`、`error_pairing_invalid_hello`、`error_pairing_unavailable`、`error_pairing_decrypt`）は、フラグメントに分けずにそのまま送ります（linux/ble_setup.py:48-53）。
 
@@ -48,8 +48,8 @@ Linuxクライアントのアドバタイズには、名前、サービスUUID�
 - 使う定数は、version 5、model `hatch_link`、suite `p256-hkdf-sha256-aes-gcm-v1`、`pairing_auth "none"`、epoch 0です（linux/pairing.py:45-59）。
 - スマホが送る`pairing_client_hello`には、`version`、`pairing_auth`、`pairing_policy`、`mobile_pub`（P-256の非圧縮点、65バイト）、`mobile_nonce`（16バイト）が入ります。鍵とnonceはbase64url（パディングなし）で書き、それぞれ4096文字までです。条件に合わなければ、ガジェットは`error_pairing_invalid_hello`を返します（linux/pairing.py:263-291）。
 - ガジェットは`pairing_ready`で応答します。中身は、device_id、node_id、mac、model、firmware_version、auth、epoch、policyと、device_pub、device_nonce、transcript_hash、session_idです（linux/pairing.py:325-340）。
-- transcriptは、`hatch-link-pairing-v5`で始まる18行のテキストです。この中に`confirm_timeout_seconds`も入ります。値は、`confirm_press`のとき60、`confirm_app`のとき0です（linux/pairing.py:113-156）。
-- 鍵は次の手順で導出します。まず、saltをSHA-256(mobile_nonce‖device_nonce‖transcript_hash)とし、HKDF（info `hatch-link ble setup v1`）でセッションの秘密を作ります。そこから、`mobile->device`と`device->mobile`の2本の鍵を導出します。session_idは、SHA-256("hatch-link session id v1"‖hash‖ecdh)の先頭16バイトです（linux/pairing.py:159-184）。
+- トランスクリプトは、`hatch-link-pairing-v5`で始まる18行のテキストです。この中に`confirm_timeout_seconds`も入ります。値は、`confirm_press`のとき60、`confirm_app`のとき0です（linux/pairing.py:113-156）。
+- 鍵は次の手順で導出します。まず、saltをSHA-256(mobile_nonce‖device_nonce‖transcript_hash)とし、HKDF（info `hatch-link ble setup v1`）でセッションの鍵素材を作ります。そこから、`mobile->device`と`device->mobile`の2本の鍵を導出します。session_idは、SHA-256("hatch-link session id v1"‖hash‖ecdh)の先頭16バイトです（linux/pairing.py:159-184）。
 - 暗号化したメッセージ（`pairing_encrypted`）には、AES-GCMを使います。nonceは`向き,0,0,0‖カウンタ（8バイト、ビッグエンディアン）`です。AADは`label|sid|<向き>|カウンタ`で、`<向き>`は`m2d`か`d2m`です。カウンタが順番どおりでないと、復号に失敗します。復号に失敗したら、ガジェットはセッションを消し、`error_pairing_decrypt`を送って0.3秒後に切断します（linux/pairing.py:187-193、342-373）。
 - 最初の暗号化メッセージは、`{"action":"pairing_client_finished"}`でなければなりません。そのあとの確認の方法は、ガジェットの種類で決まります（protocols/README.md:307-342）。
   - Linuxクライアント（Wi-Fiガジェット）は`confirm_app`を使います。アプリ側の確認だけで成立し、ガジェットは`pairing_confirmed`を返します。
@@ -68,7 +68,7 @@ Linuxクライアントのアドバタイズには、名前、サービスUUID�
 
 - 必須の項目は、`access_token`、`refresh_token`、`token_type:"device"`です。Linuxクライアントは、`ssid`と`password`も文字列であることを求めます。ただし、すでにネットワークに接続している前提なので、この2つの値は使いません。項目が足りなければ、`error_missing_credentials`を返します（linux/ble_setup.py:273-305）。
 - 接続先のサーバーを指定する`api_url`、`api_url_v2`、`noise_host`は、空か、決められた値（`https://api.muse.ai`、`https://hatch-api.meta.ai`、`hatch.metaaivm.com`）のどれかでなければなりません。違う値があれば、ガジェットは何も適用せずに`error_invalid_host`を返します。APIのルートに使うのは`api_url_v2`だけで、既定値はapi.muse.aiです（linux/server_hosts.py:34-58）。
-- `preferred_vm_id`は、1〜64文字の表示可能なASCII（空白なし）です。条件に合わない値は、何も通知せずに無視します（linux/ble_setup.py:88-104）。
+- `preferred_vm_id`は、1〜64文字の印字可能なASCII文字（空白なし）です。条件に合わない値は、何も通知せずに無視します（linux/ble_setup.py:88-104）。
 - ガジェットは、進み具合を状態として通知します。まず`wifi_connecting`、次に`wifi_failed`か`wifi_connected`、確認が済んだら`auth_ok`です。`wifi_failed`のあとは、同じセッションのままやり直せます。確認に失敗したら、`auth_failed`か`error_storage`を送り、0.5秒後に切断します（linux/ble_setup.py:320-345）。
 - Linuxクライアントは、受け取った内容を保存する前に`fetch_vms`を呼びます。VMが1つも返らなければ、`auth_failed`にします（linux/pair.py:105-111）。
 - `wifi_failed`には、理由（`reason`）を付けられます。値は、`not_found`、`wrong_password`、`unsupported_security`、`no_ip`、`timeout`、`muse_unreachable`のどれかです。理由がなければ、通常の失敗として扱います（protocols/README.md:132-148）。
@@ -78,7 +78,7 @@ Linuxクライアントのアドバタイズには、名前、サービスUUID�
 
 Linuxクライアントがセットアップを受け付けるのは、ペアリングがないとき、解除されたとき、保存したペアリングを読めないときだけです。それ以外のときにセットアップするには、`pair --force`が必要です（linux/pair.py:163-170）。新しくペアリングする前に、前の所有者のファイルを消します（linux/config.py:453-458）。
 
-ペアリングを解除するきっかけは3つです。手元での操作、リンク上で受け取る`link.unpaired`/`node.unpaired`、トークンの失効です。解除すると、状態フォルダの中身を、残すと決めたもの以外すべて消します。残すのは識別情報、SDKトークン、実行記録、ロックで、あとから増えたファイルも消します。解除したペアリングには印を付け、再起動したあとに再び使わないようにします（linux/config.py:44-53、569-588）。
+ペアリングを解除するきっかけは3つです。ガジェット側での操作、リンク上で受け取る`link.unpaired`/`node.unpaired`、トークンの失効です。解除すると、状態フォルダの中身を、残すと決めたもの以外すべて消します。残すのは識別情報、SDKトークン、実行記録、ロックで、あとから増えたファイルも消します。解除したペアリングには印を付け、再起動したあとに再び使わないようにします（linux/config.py:44-53、569-588）。
 
 ガジェットは、保存したnode idを書き換えません。idが記録されていないペアリングは使わずに、ペアリングし直します。保存したペアリングを読めないときは、読めるようになるまでトークンを送りません（protocols/README.md:239-273）。
 
@@ -92,7 +92,7 @@ Linuxクライアントがセットアップを受け付けるのは、ペアリ
 
 サーバーに届いた可能性のある更新要求は、再送しません。サーバーは更新を受け付けるたびにトークンを新しくし、1つ前のトークンまでしか受け付けないためです。届いていないと判断できるのは、要求がAPIまで届かなかったときと、応答が3xx、4xx、503のときです。応答が欠けていたり読めなかったりした場合は、急ぎの更新でも300秒は再送しません（linux/muse_api.py:353-361）。
 
-ガジェットは、更新要求を送る前に、refresh tokenのハッシュを記録します。新しいトークンを受け取ったら、使い始める前にまとめて保存します（linux/service.py:162-216）。
+ガジェットは、更新要求を送る前に、リフレッシュトークンのハッシュを記録します。新しいトークンを受け取ったら、使い始める前にまとめて保存します（linux/service.py:162-216）。
 
 更新に401が返ったら、ペアリングは失効しています。ガジェットはペアリングを消します。ただし、前の更新が途中で切れていた場合は、`.pairing.held`にnode idだけを残します（linux/service.py:885-897）。
 
@@ -103,7 +103,7 @@ Linuxクライアントがセットアップを受け付けるのは、ペアリ
 - `GET {root}/fetch_vms`には、Bearer、`X-API-Version: 1.0.0`、User-Agentを付けます。タイムアウトは15秒です。応答の`vm_list[]`からは、`vm_ws_url`（または`vm_url`）、`vm_auth_token`、`vm_name`、`vm_id`、`default`を読みます。本文に`error_title`か`backend_error_code`があれば、失敗として扱います。休止中かどうかなど、VMの状態を示す項目は読みません（linux/muse_api.py:202-253）。
 - `POST {root}/vm/wake`の本文は`{"vm_id"}`で、タイムアウトは10秒です（linux/muse_api.py:299-326）。
 - リダイレクトをたどるのは、スキーム、ホスト、ポートが同じ場合だけです。GETはどのリダイレクトもたどり、POSTは307/308だけをたどります。たどるのは最大5回までで、そのとき`Proxy-Authorization`を外します（linux/muse_api.py:99-149）。
-- TLSの検証には、OSが信頼している証明書を使います。安全でなくなった2つのルート証明書（emSign ECC G3、Comodo AAA）が信頼されていると、Linuxクライアントは起動しません。廃止された2つのルート証明書については、警告を出すだけです（linux/tls.py:33-55）。
+- TLSの検証には、OSが信頼している証明書を使います。中間証明書の秘密鍵が漏えいした2つのルート証明書（emSign ECC G3、Comodo AAA）のどちらかをOSが信頼していると、Linuxクライアントは起動しません。廃止された2つのルート証明書については、警告を出すだけです（linux/tls.py:33-55）。
 
 ---
 
@@ -141,11 +141,11 @@ Noiseのパターンは`Noise_XX_25519_AESGCM_SHA256`です。プロローグは
 
 ### 6.2 フレームとサービス
 
-- 暗号文1つが、`NoiseTransportFrame`（protobuf）1つに対応します。フラグメントは1つ最大65489バイトで、1つのメッセージは最大256フラグメントです。組み立て中のメッセージは16個まで、1つ16 MiBまでで、60秒たったものは破棄します（linux/noise/framing.py:38-42）。
+- 暗号文1つが、`NoiseTransportFrame`（protobuf）1つに対応します。フラグメントは1つ最大65489バイトで、1つのメッセージは最大256フラグメントです。再構成中のメッセージは16個まで、1つ16 MiBまでで、60秒たったものは破棄します（linux/noise/framing.py:38-42）。
 - サービス番号は、DAEMONが0、GADGETが6です。
 - ガジェットは制御用に、GADGETサービスで`POST /api/gadget/control`を開いたままにします。`/chat/stream`や`/voice/end-call`などには、DAEMONサービスを使います。
-- 制御メッセージは、4バイトのリトルエンディアンの長さのあとに、JSONを続けたものです。長さ0のメッセージは生存確認なので、読み飛ばします。受信できるのは4 MiBまでで、超えたらチャネルのエラーとして扱います。壊れたJSONは捨てます。
-- VMが受け付けるメッセージは、1つ256 KBまでです。`link.register`もこの大きさに収めます（linux/AGENTS.md:351-352）。
+- 制御メッセージは、4バイトのリトルエンディアンの長さのあとに、JSONを続けたものです。長さ0のメッセージはキープアライブなので、読み飛ばします。受信できるのは4 MiBまでで、超えたらチャネルのエラーとして扱います。壊れたJSONは捨てます。
+- VMが受け付けるメッセージは、1つ256 KBまでです。`link.register`もこのサイズに収めます（linux/AGENTS.md:351-352）。
 
 ---
 
@@ -159,7 +159,7 @@ protocols/DEVICE.mdは、これらの値について次の規則を定めてい�
 
 - `device_family`は、必ず`"gadget"`にします。
 - `model_id`は`[a-z0-9-]{1,64}`です。機種を表す値なので、あとから変えません。`muse-`と`esp-link`で始まる値は使えません。
-- `model_name`は、1〜128文字の表示可能なASCIIです。ただし、`"`と`\`は使えません。
+- `model_name`は、1〜128文字の印字可能なASCII文字です。ただし、`"`と`\`は使えません。
 - クライアントは、これらの規則に合わない値を拒否しなければなりません。
 
 登録の応答は、要求と同じ`id`を持ち、`method`を持たないメッセージです。応答に`error`があるか、`ok:false`なら、登録は拒否されています。ガジェットは、再接続するたびに登録し直します。
@@ -213,7 +213,7 @@ Skillsの規則では、Wi-Fiガジェットは`device.skills`に`{"v":1,"skills
 - 再接続の待ち時間は2秒から始め、2倍ずつ増やして、最大60秒にします。登録が認証エラーか403で拒否されたあとと、更新したトークンも拒否されたあとは、少なくとも15秒待ちます。
 - 登録してから30秒以上続いたセッションが閉じたら、待ち時間を初期値に戻し、1秒後に再接続します。
 - ペアリングがないときは、30秒おきに確認します。
-- VMに届かないとき（502/503/504）は、`/vm/wake`でVMを起こします。
+- VMに届かないとき（502/503/504）は、`/vm/wake`でVMを起動します。
 
 ---
 
@@ -240,7 +240,7 @@ Linuxクライアントは、通話のたびに音声用のNoiseチャネルを�
 本文の1行目は`{"type":"hatch.voice.call.start","call_id","device_id","call_media_type":"audio","proactive_greeting_enabled":false}`です。`proactive_greeting_enabled`は`true`にもできます（ESP32のSDKでは通話の開始の引数です）。そのときはMuseが先に話します。`thread_id`を加えることもできます。
 
 - 端末の種類は名乗りません（必須）。`mcu-wearable`などを名乗ると、話し始めの言葉が抜け落ちるためです。
-- `screen:true`は送りません（必須）。画面のあるガジェットでも、この項目は入れません。
+- `screen:true`は送りません（必須）。画面のあるガジェットでは、この項目を入れません。画面のないガジェットは`screen:false`を送ります（DEVICE.md:82）。
 
 2行目は`{"type":"hatch.voice.capability.offer","end_call_stop":1}`です。ほかの機能を追加したり、仕様にないイベントを作ったりしてはいけません。
 
@@ -274,7 +274,7 @@ Linuxクライアントは、既定では半二重で動きます。全二重も
 ### 12.5 タイムアウト（クライアントが決める値）
 
 - 無音のタイムアウトは45秒です。このタイマーは、ターンが進んでいる間は止まり、聞こえる音を再生すると延長されます。通話全体のタイムアウトは300秒です。
-- ウェイクワードで始めた音声通話は、pre-rollのあと5秒間声がなければ、`no_speech`で終了します。
+- ウェイクワードで始めた音声通話は、プリロールのあと5秒間声がなければ、`no_speech`で終了します。
 - Linuxクライアントには、切断前のカウントダウンはありません。
 - Museが終了を指示したとき（`conversation.item.added`の`session_control`、`name:"stop"`）と、ガジェットが送信を終えたときは、残りの音声を再生してから通話を終えます。再生するのは、最大5.2秒に出力の遅延を足した時間です。
 
@@ -282,11 +282,11 @@ Linuxクライアントは、既定では半二重で動きます。全二重も
 
 どの終わり方でも、ガジェットは`POST /voice/end-call`を送ります（必須）。本文は、`call_id`、`call_started_at`、`call_ended_at`と、受け付けられた`thread_id`です。時刻はミリ秒まで含むISO形式で書き、終了時刻は開始時刻より後にします。
 
-`ok`、`response.ok`、`response.result.ok`がすべてtrueなら、サーバーが受信したとみなします。後片付けにかける時間は10秒までです。
+応答がHTTP 2xxで、本文の`ok`と`result.ok`がどちらもtrueなら、サーバーが受信したとみなします。終了処理にかける時間は10秒までです。
 
 受信を確認できなかったときの扱いは、次のとおりです。
 
-- Linuxクライアントは、後片付けの失敗として扱います。ウェイクワードの待ち受けには戻りません。
+- Linuxクライアントは、終了処理の失敗として扱います。ウェイクワードの待ち受けには戻りません。
 - ESP32のファームウェアは、確認できなかった終了の要求を1つ保持します。再接続したら、新しい通話を始める前に、同じ本文を再送します（10秒まで）。再送は10分間に3回までで、4xxが返ったときは再送しません。それでも確認できなければ、接続を切ります。
 
 ---
@@ -297,7 +297,7 @@ Linuxクライアントは、既定では半二重で動きます。全二重も
 
 検出は16 kHzで行います（24 kHzから変換します）。感度は低・標準・高の3段階で、値はそれぞれ0、1、2です。
 
-ガジェットは、ウェイクワードを含む直前1秒（24 kHz）の音声も、pre-rollとしてMuseに送ります。通話の準備中に溜めておけるのは91秒分で、溢れたら通話を失敗させます。
+ガジェットは、ウェイクワードを含む直前1秒（24 kHz）の音声も、プリロールとしてMuseに送ります。通話の準備中に溜めておけるのは91秒分で、溢れたら通話を失敗させます。
 
 通話中は検出を止め、待ち受けに戻る前に検出器をリセットします。待ち時間や効果音はありません。
 
@@ -307,7 +307,7 @@ Linuxクライアントは、既定では半二重で動きます。全二重も
 
 - 準備では、まず`GET /voice/calls/media-endpoint`を呼び、`host`、`port`、`vip_type`を受け取ります。続いて`POST /voice/calls/join`を送ります。本文は`payload_b64`、`call_id`、`call_media_type:"video"`、`device_id`、`proactive_greeting_enabled:false`、`enable_media_to_cosmos`で、`thread_id`を加えることもできます。ここでも端末の種類は名乗りません。
 - JOINの中身はThrift Compactです。ICEのufragとpassword、SRTPの鍵（AES_CM_128_HMAC_SHA1_80、30バイト）は、クライアントが作ります。DTLSは使いません。
-- 接続にはICE-liteを使います。通知されたアドレスとDNSで引いたアドレスに、UDPとTCP（RFC 4571）で同時に接続を試し、最初に応答した経路を使います。接続確認は0.2秒おきに送ります。生存確認は4秒おきで、30秒届かなければ切断とみなします。TCPの接続は5秒までです。
+- 接続にはICE-liteを使います。通知されたアドレスとDNSで引いたアドレスに、UDPとTCP（RFC 4571）で同時に接続を試し、最初に応答した経路を使います。ICEの接続性チェックは0.2秒おきに送ります。接続後は、consent freshnessの確認（RFC 7675）を4秒おきに送り、30秒応答がなければ切断とみなします。TCPの接続は5秒までです。
 - 音声はOpus（PT 111、48 kHz、20 ms、VOIP、32 kbit/s）、映像はH.264（PT 127）です。キーフレームの要求は、1秒に1回までです。映像が止まっても、通話は終えません。
 - 半二重のときは、再生が終わってから0.3秒と入力の遅延が過ぎるまで、マイクの音声の代わりに無音を送ります。
 - 10秒届かなければ`media_lost`です。タイムアウトは、通話全体が300秒、無音が45秒です。どの終わり方でも、end-callを送ります。

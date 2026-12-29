@@ -1,6 +1,6 @@
 # v0.1.0からの移行
 
-この文書では、このブランチのAPIと既定値をまとめます。アプリが取得するのは、このリポジトリのタグ（`v0.4.0`など）です。使うモジュールは、すべて同じバージョンにそろえてください。このフォークで追加したAPIは、[fork-changes.md](fork-changes.md)で説明しています。
+この文書では、このブランチのAPIと既定値をまとめます。アプリが取得するのは、このリポジトリのタグ（`v0.8.2`など）です。使うモジュールは、すべて同じバージョンにそろえてください。このフォークで追加したAPIは、[fork-changes.md](fork-changes.md)で説明しています。
 
 v0.4.0で、クラス名とメソッド名を公式に合わせて変えました。前の名前との対応は、[fork-changes.mdの「名前を公式に合わせた」](fork-changes.md#名前を公式に合わせた)を参照してください。
 
@@ -44,7 +44,7 @@ suspend fun talk(store: GadgetStateStore, vmId: String, threadId: String?): Stri
 |---|---|
 | 画面と無音終了 | 音声通話の`screen`の既定値は`false`です。画面のある端末では、`true`を明示してください。アプリ独自の短いカウントダウンを使う場合は、`silenceTimer`を渡します。 |
 | 期限 | 既定値は、無音45秒、全体300秒、準備35秒、終了処理10秒です。映像通話には、メディアが届かないときの期限もあり、既定値は10秒です。引数名は順に`idleTimeoutSec`、`overallTimeoutSec`、`readyTimeoutSec`、`cleanupTimeoutSec`、`mediaTimeoutSec`です。 |
-| PCM入力 | 24 kHz、モノラル、PCM16LEです。自作のマイク入力では、`VoicePcmSource.realtime = true`を明示してください。SDKは、ライブ入力では保留中の音声を捨て、有限の入力では待機します。入力をキューで渡す場合は、残量がゼロのときも`backlogBytes()`で報告してください。`null`は、キューがないことを表します。入出力の遅延は、`VoicePcmSource.inputLatencyMs`と`VoicePcmSink.outputLatencyMs`で報告します（最大2000 ms）。SDKはこの値を、半二重での入力の抑止と、通話終了時の再生待ちに使います。`AndroidPcm24kTrack`と`AndroidMic24kCapture`は、`AudioTimestamp`で測った値を報告します。測定できない間は0を報告します。固定の値を使うときは、`AndroidPcm24kTrack(fixedOutputLatencyMs = ...)`と`AndroidMic24kCapture(fixedInputLatencyMs = ...)`で渡します。この引数名はv0.4.0で変わりました。Museの声は、既定では`USAGE_ASSISTANT`の音声として再生されます。`AndroidPcm24kTrack(usage = ...)`で別の種類に変えられます。マイクは、`AndroidMic24kCapture(deviceRate = ...)`で、16000、24000、48000 Hzのどれかで開きます。マイクが実際に動いている周波数で開くと、Androidの直線補間による変換を通らずに済みます。その周波数は`AndroidMic24kCapture.nativeInputRate()`で調べられます。`captureRateFor()`を使うと、開くときの周波数に変換できます。 |
+| PCM入力 | 24 kHz、モノラル、PCM16LEです。自作のマイク入力では、`VoicePcmSource.realtime = true`を明示してください。SDKは、ライブ入力では保留中の音声を捨て、有限の入力では待機します。入力をキューで渡す場合は、残量がゼロのときも`backlogBytes()`で報告してください。`null`は、キューがないことを表します。入出力の遅延は、`VoicePcmSource.inputLatencyMs`と`VoicePcmSink.outputLatencyMs`で報告します（最大2000 ms）。SDKはこの値を、半二重での入力の抑止と、通話終了時の再生待ちに使います。`AndroidPcm24kTrack`と`AndroidMic24kCapture`は、`AudioTimestamp`で測った値を報告します。測定できない間は0を報告します。固定の値を使うときは、`AndroidPcm24kTrack(fixedOutputLatencyMs = ...)`と`AndroidMic24kCapture(fixedInputLatencyMs = ...)`で渡します。この引数名はv0.4.0で変わりました。Museの声は、既定では`USAGE_ASSISTANT`の音声として再生されます。`AndroidPcm24kTrack(usage = ...)`で別の種類に変えられます。マイクは、`AndroidMic24kCapture(deviceRate = ...)`で、16000、24000、48000 Hzのどれかで開きます。マイクが実際に動いているサンプリング周波数で開くと、Androidの線形補間によるリサンプリングを通らずに済みます。その周波数は`AndroidMic24kCapture.nativeInputRate()`で調べられます。`captureRateFor()`を使うと、開くときの周波数に変換できます。 |
 | ペアリング状態 | `GadgetStateStore.pairingState()`で、`GONE`、`VALID`、`INVALID`、`UNCLEAR`、`REJECTED`を区別できます。Muse側で削除または失効したペアリングは、`reject()`で`rejected.json`に記録されます。記録されたペアリングでは、再起動後も再接続しません。解除の通知を受けた直後に処理するには、`LinkSession`の`onUnpaired`を使います。 |
 | マイク | 既定は半二重です。ヘッドホンなどで全二重にする場合は、`halfDuplex = false`にします。`micThreshold`は0〜32767で、0にすると無効です。閾値を設定すると、送信した発話を収録した時点から400ミリ秒の間は、小さな声も通します。保留などで送信前に捨てた発話では、この期間は延びません。音声通話で`collectMicStats = true`にすると、`micStats`を参照できます。 |
 | WAV入力 | `data`の長さが`0xffffffff`か`0x7fffffff`のとき、`WavAudio`は入力の終わりまで読みます。このとき最後のサンプルが1バイトしかないと、`nextFrame()`が`IllegalArgumentException`を投げます。長さが確定している入力で、必要なサンプルが足りない場合も同じです。通話中の読み取りエラーにも備えてください。 |
@@ -68,7 +68,7 @@ suspend fun talk(store: GadgetStateStore, vmId: String, threadId: String?): Stri
 
 v0.8.0から、コマンドが失敗したときの応答は、公式のLinuxクライアントと同じ`{"ok":false,"error":"<文字列>"}`になりました。v0.7.0までは`error:{code, message}`でした。`CommandFailure(code, message)`の書き方は変わりませんが、Museに届くのはメッセージだけです。結果コードで理由を伝えていた場合は、メッセージだけで理由が分かるように書き直してください。結果コードは、これまでどおり`onCommandEvent`で受け取れます。
 
-登録用の接続を何度も張り直すアプリでは、`GadgetService`を使うか、接続の間で`CommandSlots`を共有してください。`device.health`はSDKに組み込まれています。ガイドを提供しない場合は、`guide = null`にし、`capabilities`も省略します。障害報告は任意です。
+登録用の接続を何度も張り直すアプリでは、`GadgetService`を使うか、接続の間で`CommandSlots`を共有してください。`device.health`はSDKに組み込まれています。ガイドを提供しない場合は、`guide = null`にし、`capabilities`も省略します。クラッシュレポートは任意です。
 
 `streamHttp`は、応答の順序と上限を検査します。ストリームのHTTP要求が拒否されたときは、`HttpStatusException`の状態コードと、長さを制限した本文を確認してください。送信したチャットが成功したかどうかを区別するには、`sendAndWait`を使います。結果の`ChatResult.problem`と`partial`を確認してください。
 
@@ -76,4 +76,4 @@ v0.8.0から、コマンドが失敗したときの応答は、公式のLinuxク
 
 `start(force = true)`は、BLEで設定をやり直すときだけ使います。既定のモードでは、端末の今のネットワーク接続でVMへの接続を確認します。Wi-Fiの設定をアプリに任せる場合は、`mode = ProvisioningMode.CONFIGURE_WIFI`と`wifiSetup`を一緒に渡してください。`TOKENS_ONLY`では接続を確認しないため、`SavedPairing.vmVerifiedAtSetup`が`false`になります。
 
-独自の`SoundPlayer`には`interruptions: Long`を持たせます。通話の開始、消音、停止のたびに、この値を増やしてください。`play(mp3, limitMs, beforeStart)`では、準備が終わったあと、再生の直前に`beforeStart()`を呼びます。消音中は、状態として`State.MUTED`を返します。上限は、MP3が512 KiB、ダウンロードが45秒、再生が30秒です。取得が終わる前に中断された場合も、古い音を再生しないでください。
+独自の`SoundPlayer`には`interruptions: Long`を持たせます。通話の開始、ミュート、停止のたびに、この値を増やしてください。`play(mp3, limitMs, beforeStart)`では、準備が終わったあと、再生の直前に`beforeStart()`を呼びます。ミュート中は、状態として`State.MUTED`を返します。上限は、MP3が512 KiB、ダウンロードが45秒、再生が30秒です。取得が終わる前に中断された場合も、古い音を再生しないでください。

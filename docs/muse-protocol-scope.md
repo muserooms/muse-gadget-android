@@ -83,9 +83,9 @@ uv run --frozen --project tools/interop python tools/interop/contracts.py $env:M
 What each script tests:
 
 - `linux_reference.py` compares the official Service's VM wake interval, owner change, retries and the connecting app ID. Subscription results of the official `LiveUsers` and `LiveReplies` are compared post by post. The official `VideoCall.run` is also connected to the same mock media server.
-- `voice_peer.py` tests the call target, the ready response, input holding, the order of audio and captions, call end, and reading streams to the end. When the conversation partner differs or the call stops before it is ready, the same responses are passed to the official `VoiceCall.run` and the results compared.
+- `voice_peer.py` tests the call target, the ready response, input holding, the order of audio and captions, call end, and reading streams to the end. When the thread ID in the response does not match or the call stops before it is ready, the same responses are passed to the official `VoiceCall.run` and the results compared.
 - `chat_peer.py` tests main replies with no parent ID, creating a new thread, and extra replies that arrive while history is being matched. Sending WAV and images, and the fallback when TTS returns HTTP 404, are covered too. For `sendAndWait`, it checks send status, partial answers, empty answers and task failure. It also checks history paging, range fetches and chunked uploads on the VM side. 2 MiB of audio and of image data are each rebuilt from pieces of 16 KiB or less and compared with the data before sending. Follow-up questions and the exclusion of past turns are compared event by event with upstream Python.
-- `avatar_peer.py` checks that missing or mismatched Range responses, oversize data and changes during transfer do not overwrite the existing file and update number.
+- `avatar_peer.py` checks that missing or mismatched Range responses, oversize data and changes during transfer do not overwrite the existing file and revision.
 - `video_peer.py` tests TCP and UDP connections, aborting while connecting, disconnect requests, cancellation, a BYE from the peer, and ending on silence. For each call, it also checks how many times media was released and how many end requests were sent.
 
 When the official vectors change, update the two files in `media-rtc/src/test/resources/vectors/`, keeping the same names.

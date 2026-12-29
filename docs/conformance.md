@@ -33,7 +33,7 @@ The following match the official SDK.
 - Advertising contents (flags, the setup service UUID, manufacturer data `FF FF <flags>`). The name goes in the scan response.
 - The reasons (`reason`) sent with `wifi_failed`
 - The `device_info` fields, node id rules, the server allow list, and validation of `preferred_vm_id`
-- Checking with `fetch_vms` before saving, and the `sdk_token` received in `pairing_confirmed`
+- Checking with `fetch_vms` before saving, and the `sdk_token` sent in `pairing_confirmed`
 
 ### Tokens and the API
 
@@ -75,7 +75,7 @@ The previous owner's files are deleted when the pairing is removed, when Muse re
 - The first two lines (`call.start` and `capability.offer`) match. Not sending the device type or `screen:true`, the readiness check, not sending microphone audio before ready, and error handling also match.
 - The 24 kHz format and send pacing, and sending queued audio at 3x speed, match. Playback, barge-in, `response.cancel`, half-duplex and latency compensation also follow the official client. Latency is measured with Android's `AudioTimestamp`.
 - The default timeouts (45 seconds of silence, 300 seconds overall) match. The 5-second `no_speech` for calls started by the wake word, the end-call body and the receive checks also match.
-- For video calls, media-endpoint and JOIN, ICE, keepalive, PT and SSRC, the keyframe request rate, the 0.3-second tail, and the 10-second `media_lost` also match.
+- For video calls, media-endpoint and JOIN, ICE, consent freshness checks, PT and SSRC, the keyframe request rate, the 0.3-second microphone hold after playback, and the 10-second `media_lost` also match.
 
 ### Crash reports
 
