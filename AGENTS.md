@@ -58,6 +58,10 @@ A Kotlin library for Android Muse gadgets, implementing Meta's Muse Gadget SDK p
 - A release is a tag `vX.Y.Z` on `main` (no suffix), with a GitHub release whose notes are that
   version's CHANGELOG section. JitPack builds it as
   `com.github.muserooms.muse-gadget-android:<module>:vX.Y.Z`.
+- The version says what kind of change it is (Semantic Versioning): **major** for an API change that breaks an app; **minor** for a new API;
+  **patch** for fixes that leave the API as it is. The biggest change decides. Before 1.0.0, a minor covers what would be a major.
+- The owner decides the number. Before a release, propose major, minor or patch with the reason in one line, and ask. Never tag
+  a number the owner did not confirm.
 - After pushing a tag, check `https://jitpack.io/api/builds/com.github.muserooms/muse-gadget-android/<tag>`
   reports `ok` before an app moves to it.
 
