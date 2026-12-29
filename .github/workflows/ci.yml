@@ -25,9 +25,46 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
       - name: Test, lint and build the release AARs
-        run: ./gradlew --no-daemon test lint assembleRelease
+        run: ./gradlew --no-daemon test createDebugUnitTestCoverageReport lint assembleRelease
+      - name: Keep the reports for Codecov
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            */build/reports/coverage/test/debug/report.xml
+            */build/test-results/testDebugUnitTest/*.xml
+          retention-days: 1
       - name: Publish to the local Maven repository (what JitPack runs)
         run: ./gradlew --no-daemon -PreleaseVersion=ci publishToMavenLocal
+
+  # A job of its own: only this one may ask GitHub for an identity token (OIDC), and it runs no code of the SDK.
+  codecov:
+    name: Send coverage and test results to Codecov
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-reports
+      - name: Coverage
+        uses: codecov/codecov-action@v7
+        with:
+          use_oidc: true
+          disable_search: true
+          files: core/build/reports/coverage/test/debug/report.xml,media-rtc/build/reports/coverage/test/debug/report.xml,wakeword/build/reports/coverage/test/debug/report.xml
+      # Also after a failed test: that is when they are wanted.
+      - name: Test results
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v7
+        with:
+          use_oidc: true
+          report_type: test_results
 
   interop:
     name: Compare with the official SDK

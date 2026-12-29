@@ -32,6 +32,8 @@ subprojects {
             targetCompatibility = JavaVersion.VERSION_17
         }
         testOptions.unitTests.isReturnDefaultValues = true
+        // For createDebugUnitTestCoverageReport, which CI sends to Codecov. The published release AARs are not touched.
+        buildTypes.getByName("debug").enableUnitTestCoverage = true
         publishing.singleVariant("release") { withSourcesJar() }
     }
 
