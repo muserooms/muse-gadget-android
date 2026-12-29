@@ -2,7 +2,7 @@
 
 [日本語](ja/migration.md)
 
-This document summarizes the APIs and defaults on this branch. Apps fetch a tag of this repository (such as `v0.8.2`). Use the same version for every module you use. APIs added in this fork are described in [fork-changes.md](fork-changes.md).
+This document summarizes the APIs and defaults on this branch. Apps fetch a tag of this repository (such as `v0.9.0`). Use the same version for every module you use. APIs added in this fork are described in [fork-changes.md](fork-changes.md).
 
 In v0.4.0, class and method names changed to match the official SDK. For the mapping from the old names, see [Names aligned with the official SDK in fork-changes.md](fork-changes.md#renamed-to-match-the-official-client).
 

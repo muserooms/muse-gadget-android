@@ -10,7 +10,7 @@
 
 ## 導入
 
-必要なモジュールを[JitPack](https://jitpack.io/#muserooms/muse-gadget-android)から取得します。どのモジュールも同じバージョンにそろえてください。バージョンには、このリポジトリのタグ（`v0.8.2`など）を指定します。
+必要なモジュールを[JitPack](https://jitpack.io/#muserooms/muse-gadget-android)から取得します。どのモジュールも同じバージョンにそろえてください。バージョンには、このリポジトリのタグ（`v0.9.0`など）を指定します。
 
 ```kotlin
 // settings.gradle.kts の dependencyResolutionManagement 内
@@ -26,7 +26,7 @@ repositories {
 ```kotlin
 // アプリの build.gradle.kts
 dependencies {
-    val version = "v0.8.2"
+    val version = "v0.9.0"
     implementation("com.github.muserooms.muse-gadget-android:media-rtc:$version")
     implementation("com.github.muserooms.muse-gadget-android:wakeword:$version")
 }
