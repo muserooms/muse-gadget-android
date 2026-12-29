@@ -68,7 +68,7 @@ The names that still differ from the official ones, and why, are in [conformance
 
 ## Publishing
 
-The JitPack group is `com.github.muserooms.muse-gadget-android`. The upstream group is `com.github.nuitsjp.muse-gadget-android`. Use a tag of this repository as the version (such as `v0.8.2`). Tags in the old formats (`v0.3.0-echo.1`, `v0.3.0-echo.2`, `echo-muse-v0.2.0`) were deleted.
+The JitPack group is `com.github.muserooms.muse-gadget-android`. The upstream group is `com.github.nuitsjp.muse-gadget-android`. Use a tag of this repository as the version (such as `v0.9.0`). Tags in the old formats (`v0.3.0-echo.1`, `v0.3.0-echo.2`, `echo-muse-v0.2.0`) were deleted.
 
 ## Taking in a new upstream release
 
