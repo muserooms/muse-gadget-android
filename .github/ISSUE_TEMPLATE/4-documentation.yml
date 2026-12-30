@@ -1,0 +1,34 @@
+name: Documentation
+description: A page that is wrong, out of date or hard to follow.
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please write in English.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you post
+      options:
+        - label: I searched the issues, closed ones too.
+          required: true
+        - label: I removed private things (tokens, keys, names, addresses, serial numbers) from the text, code and logs.
+          required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      placeholder: https://github.com/muserooms/muse-gadget-android/blob/main/docs/guide.md
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or hard to follow?
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: How should it read?

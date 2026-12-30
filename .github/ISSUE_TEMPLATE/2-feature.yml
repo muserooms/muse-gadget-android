@@ -1,0 +1,45 @@
+name: Feature request
+description: Something the official Muse Gadget SDK has and this library does not.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please write in English. One request per issue, please.
+        We have plans of our own too, so please wait for a reply here before you start on the code.
+
+        This library covers only what the official [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk) has. Anything else belongs in the app that uses it.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you post
+      options:
+        - label: I searched the issues, closed ones too, and did not find the same request.
+          required: true
+        - label: This is what I want myself, not a list of ideas by an AI.
+          required: true
+        - label: The official Muse Gadget SDK has it.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: When do you need it, and what is the trouble now?
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: What should happen?
+    validations:
+      required: true
+  - type: textarea
+    id: official
+    attributes:
+      label: Where is it in the official SDK?
+      description: A link to the document or the code.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What do you do for now?
