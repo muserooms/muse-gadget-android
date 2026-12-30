@@ -111,8 +111,12 @@ class KotlinHelper:
         subprocess.run([*cmd, "-q", ":core:interopClasspath"], cwd=REPO_ROOT, check=True)
         subprocess.run([sys.executable, str(REPO_ROOT / "scripts/build_opus.py"), "--host"], check=True)
         cp = (REPO_ROOT / "core/build/interop-classpath.txt").read_text(encoding="utf-8")
+        # For ./gradlew :core:interopCoverageReport.
+        coverage = REPO_ROOT / "core/build/interop-coverage"
+        (coverage / "interop.exec").unlink(missing_ok=True)
+        agent = f"-javaagent:{coverage / 'jacocoagent.jar'}=destfile={coverage / 'interop.exec'},includes=io.github.muserooms.*"
         self.proc = subprocess.Popen(
-            [str(Path(os.environ["JAVA_HOME"]) / "bin/java"), "-Dfile.encoding=UTF-8", f"-Djava.library.path={REPO_ROOT / 'downloads/opus-build-host'}", "-cp", cp, "io.github.muserooms.muse.protocol.InteropCliMainKt"],
+            [str(Path(os.environ["JAVA_HOME"]) / "bin/java"), agent, "-Dfile.encoding=UTF-8", f"-Djava.library.path={REPO_ROOT / 'downloads/opus-build-host'}", "-cp", cp, "io.github.muserooms.muse.protocol.InteropCliMainKt"],
             cwd=str(REPO_ROOT),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
@@ -702,6 +706,8 @@ def main() -> None:
         verify_link(kt)
         from voice_peer import verify_voice
         verify_voice(kt)
+        from esp32_peer import verify_esp32
+        verify_esp32(kt, sdk_dir)
     finally:
         kt.close()
     if args.linux_reference or sys.platform == "linux":

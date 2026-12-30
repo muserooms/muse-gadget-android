@@ -42,6 +42,25 @@ private fun vector(v: JSONObject): JSONObject {
         "mobile_rx_hex" to derived.mobileRxKey.hex(), "session_id" to PairingV5.b64UrlEncode(derived.sessionId))
 }
 
+/** VoiceTurns belongs to media-rtc alone, so another module's tests reach it by reflection. */
+private class CallTurns {
+    private val type = Class.forName("io.github.muserooms.muse.protocol.VoiceTurns")
+    private val emit: (Any) -> Unit = {}
+    private val turns = type.declaredConstructors.single().newInstance(emit)
+
+    private fun call(name: String, vararg args: Any?) = type.declaredMethods.single { it.name == name }.invoke(turns, *args)
+
+    /** Takes one server event as VoiceCall does: whether Muse works, a turn is open, and its reply is over. */
+    fun feed(event: JSONObject): List<Any?> {
+        when (val kind = event.getString("type")) {
+            "hatch.voice.turn_started", "hatch.voice.turn_settled" -> call("turn", event)
+            "hatch.voice.input_suppressed" -> call("suppressed", event.getString("item_id"))
+            "response.created", "response.done" -> call("response", kind, event.optJSONObject("response"))
+        }
+        return listOf(call("getWorking"), call("getBusy"), call("getReplyDone"))
+    }
+}
+
 private class Interop {
     private lateinit var initiator: NoiseXX.Initiator
     private lateinit var responder: NoiseXX.Responder
@@ -88,6 +107,11 @@ private class Interop {
                 }
             }
             "local_link" -> exerciseLink(p.getInt("port"))
+            "call_turns" -> {
+                val turns = CallTurns()
+                val events = p.getJSONArray("events")
+                result("states" to (0 until events.length()).map { turns.feed(events.getJSONObject(it)) })
+            }
             "turns" -> {
                 val scope = ReplayScope()
                 val steps = p.getJSONArray("steps")

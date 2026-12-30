@@ -12,19 +12,31 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 Follows the official SDK up to commit `b09e6df` (2026-12-29). The one change since `e03fbcc` is in the Linux
 client's terminal chat input, which this library does not have.
 
+### Added
+
+- `VoiceCall` takes `holdMicDuringReply`. In half duplex it keeps the microphone shut through the pauses between
+  the sentences of Muse's reply, as the ESP32 SDK does. The default stays `false`, as in the Linux client.
+
 ### Fixed
 
-- Text that the server or the phone sends as an explicit `null` counts as missing. Before, Android read it as the
-  word "null": a VM list could look like an error, a pairing could be refused, and Muse could be named "null".
-  `params: null` in a command means no parameters.
-- Video calls: a passing network error on UDP, such as "port unreachable", no longer ends the call. If the
-  connection does not come back, the media and consent timeouts end it, as in the Linux client.
-- Video calls: an Opus decoder that failed is replaced. Before, the rest of the call had no sound.
 - `AndroidH264SurfaceDecoder`: when the decoder has no room for a frame, the picture now waits for the next
   keyframe and asks for one. Before, the frames after the lost one were decoded without it and could look broken.
   `dropped` counts the frames that were not shown.
 - A control stream refused with 403 now waits at least 15 seconds before the next connection, as the Linux
   client does. Before, it was treated as a dropped connection and retried sooner.
+- Text that the server or the phone sends as an explicit `null` counts as missing. Before, Android read it as the
+  word "null": a VM list could look like an error, a pairing could be refused, and Muse could be named "null".
+  `params: null` in a command means no parameters.
+- Voice calls end on silence again after a question that Muse answered without settling it by name, and after
+  speech that the server dropped. Before, such a call stayed open, with its microphone, until the overall limit.
+- Voice calls: the result of earlier work, such as a search, is heard once the current reply is finished, and after
+  noise that the server dropped. It used to be discarded without sound or captions.
+- Voice calls: a finished reply plays to its end when the next one starts. Its last words used to be cut off.
+- Voice calls: a reply that arrives faster than it plays waits for its turn. More than 5 seconds of it used to end
+  the call with "Voice playback buffer full".
+- Video calls: a passing network error on UDP, such as "port unreachable", no longer ends the call. If the
+  connection does not come back, the media and consent timeouts end it, as in the Linux client.
+- Video calls: an Opus decoder that failed is replaced. Before, the rest of the call had no sound.
 
 ## [0.9.0] - 2026-12-30
 

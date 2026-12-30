@@ -113,20 +113,23 @@ class VoicePlaybackTest {
         assertEquals(VoiceCallEvent.PlaybackFlushed(listOf("r")), events.last())
     }
 
-    @Test fun heldTextCountBytesAndPcmLimitsAreEnforcedWithoutTruncation() {
+    @Test fun whatWaitsForConfirmationIsBoundedAndTooMuchOfItDoesNotEndTheCall() {
+        fun said() = events.filterIsInstance<VoiceCallEvent.TranscriptDelta>().map { it.text }
         hear()
         create("a")
         words("a", "é".repeat(32768))
-        assertThrows(IllegalArgumentException::class.java) { words("a", "x") }
-        playback.flush()
-        repeat(4096) { words("a", "a") }
-        assertThrows(IllegalArgumentException::class.java) { words("a", "x") }
-        playback.flush()
-        val audio = provider("one")
-        repeat(125) { playback.audio(audio, sound, true, "a") }
-        assertThrows(IllegalArgumentException::class.java) { playback.audio(audio, sound, true, "a") }
+        words("a", "x")
         confirm()
-        assertThrows(IllegalArgumentException::class.java) { playback.audio(audio, sound, true, "a") }
+        assertEquals(listOf("é".repeat(32768)), said())
+        events.clear()
+        playback.event(JSONObject().put("type", "input_audio_buffer.speech_started").put("item_id", "j"))
+        create("b")
+        repeat(4097) { words("b", "a") }
+        val audio = provider("one")
+        repeat(126) { playback.audio(audio, sound, true, "b") }
+        playback.event(JSONObject().put("type", "hatch.voice.turn_started").put("item_id", "j").put("submission_message_id", "n"))
+        assertEquals(emptyList<String>(), said()) // The words go with their sound.
+        assertEquals(0, heard())
     }
 
     @Test fun defaultFalseWakeGuardStartsAfterThePreRollAndOnlyForVoiceActivation() {
@@ -233,5 +236,130 @@ class VoicePlaybackTest {
         assertEquals(2_000L, safeDeviceLatencyMs { latSink.outputLatencyMs })
         assertEquals(0L, safeDeviceLatencyMs { inLat })
         assertEquals(0L, safeDeviceLatencyMs { error("boom") })
+    }
+
+    private var over = false
+    private val holding = VoicePlayback(sink, true, { events.add(it) }, holdThroughReply = true, replyDone = { over }) { now }
+
+    /** Plays one stretch of sound to its end, and past the settle time after it. */
+    private fun sentence(on: VoicePlayback) {
+        on.audio(provider("p"), sound, true, null)
+        on.play()
+        assertTrue(on.gated)
+        sink.queuedBytes = 0
+        now += 40
+        on.observe()
+        now += 201
+    }
+
+    @Test fun microphoneOpensBetweenSentencesUnlessItIsHeldThroughTheReply() {
+        sentence(playback)
+        assertFalse(playback.gated)
+        sentence(holding)
+        assertTrue(holding.gated)
+        assertTrue(holding.speaking)
+        sentence(holding)
+        assertTrue(holding.gated)
+        over = true
+        assertFalse(holding.gated)
+        assertFalse(holding.speaking)
+    }
+
+    @Test fun replyWhoseEndNeverComesHoldsTheMicrophoneThreeSeconds() {
+        sentence(holding)
+        val left = REPLY_QUIET_MS - 201
+        now += left - 1
+        assertTrue(holding.gated)
+        now += 201
+        assertFalse(holding.gated)
+    }
+
+    @Test fun wordsHoldTheMicrophoneUntilTheirSoundCanFollow() {
+        over = true
+        holding.words(VoiceCallEvent.TranscriptDelta(null, "hello"), "hello")
+        assertTrue(holding.gated)
+        now += REPLY_WORDS_MS - 1
+        assertTrue(holding.gated)
+        now += 1
+        assertFalse(holding.gated)
+    }
+
+    @Test fun talkingOverTheReplyOrAServerHoldEndsIt() {
+        sentence(holding)
+        assertTrue(holding.gated)
+        holding.interrupt()
+        assertFalse(holding.gated)
+        now += 1
+        val next = VoicePlayback(sink, true, { events.add(it) }, holdThroughReply = true, replyDone = { false }) { now }
+        sentence(next)
+        next.hold(true)
+        assertTrue(next.gated)
+        next.hold(false)
+        assertFalse(next.gated)
+    }
+
+    private fun finish(id: String) = playback.event(JSONObject().put("type", "response.done")
+        .put("response", JSONObject().put("id", id)))
+    private fun report() = playback.event(JSONObject().put("type", "hatch.voice.turn_started").put("item_id", "earlier")
+        .put("submission_message_id", "late"))
+    private fun heard() = events.filterIsInstance<VoiceCallEvent.AudioChunk>().size
+
+    @Test fun earlierWorkIsHeardOnceTheReplyIsFinishedAndNotBefore() {
+        hear()
+        confirm()
+        create("a")
+        playback.audio(provider("one"), sound, true, "a")
+        report()
+        playback.audio(provider("two"), sound, true, "a")
+        assertEquals(1, heard())
+        confirm()
+        create("b")
+        playback.audio(provider("three"), sound, true, "b")
+        finish("b")
+        report()
+        playback.audio(provider("four"), sound, true, "c")
+        assertEquals(3, heard())
+    }
+
+    @Test fun earlierWorkIsHeardAfterDroppedNoiseButNotAfterATapToStop() {
+        hear()
+        playback.event(JSONObject().put("type", "hatch.voice.input_suppressed").put("item_id", "i"))
+        report()
+        playback.audio(provider("one"), sound, true, "a")
+        assertEquals(1, heard())
+        playback.interrupt()
+        report()
+        playback.audio(provider("two"), sound, true, "a")
+        assertEquals(1, heard())
+    }
+
+    @Test fun aFinishedReplyIsNotCutOffByTheNextOne() {
+        hear()
+        confirm()
+        create("a")
+        playback.audio(provider("one"), sound, true, "a")
+        finish("a")
+        playback.audio(provider("two"), sound, true, "b")
+        assertEquals(2, heard())
+        assertTrue(events.none { it is VoiceCallEvent.PlaybackFlushed })
+    }
+
+    @Test fun aReplyTooLongToHoldIsDroppedAndTheCallGoesOn() {
+        hear()
+        val second = ByteArray(48_000) { 2 }
+        repeat(6) { playback.audio(provider("one"), second, true, "a") }
+        confirm()
+        assertEquals(0, heard())
+        playback.audio(provider("two"), sound, true, "b")
+        assertEquals(1, heard())
+    }
+
+    @Test fun theQueueTellsWhenItHasRoom() {
+        assertTrue(playback.hasRoom(VoiceCall.MAX_AUDIO_BYTES))
+        playback.audio(provider("p"), ByteArray(VoiceCall.MAX_PLAYBACK_BYTES - 1920) { 2 }, true, null)
+        assertTrue(playback.hasRoom(1920))
+        assertFalse(playback.hasRoom(1922))
+        playback.play()
+        assertTrue(playback.hasRoom(1922))
     }
 }

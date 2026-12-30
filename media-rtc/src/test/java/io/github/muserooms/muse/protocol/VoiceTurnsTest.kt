@@ -22,7 +22,8 @@ class VoiceTurnsTest {
         assertTrue(settle("a", 0))
         assertFalse(settle("a", 0))
         assertTrue(turns.working)
-        assertTrue(settle("alias", 0))
+        // Nothing was pending, so "alias" is over too. "b" has no reply yet and stays.
+        assertFalse(settle("alias", 0))
         assertTrue(turns.working)
         assertTrue(turns.busy)
         assertFalse(start("a", "first"))
@@ -47,12 +48,12 @@ class VoiceTurnsTest {
         assertTrue(turns.working)
         turns.response("response.created", JSONObject().put("id", "r2"))
         turns.response("response.done", JSONObject().put("id", "r2"))
-        assertFalse(settle(null, 0))
+        assertTrue(settle(null, 0))
         assertFalse(turns.working)
-        assertTrue(turns.busy)
-        assertTrue(settle("b"))
-        assertTrue(settle("a"))
+        // Nothing is open any more, so the call can end on silence.
         assertFalse(turns.busy)
+        assertFalse(settle("b"))
+        assertFalse(settle("a"))
     }
 
     @Test fun boundariesIncludeReplaysAtCapacityAndUtf8IdentityLimits() {
@@ -72,4 +73,43 @@ class VoiceTurnsTest {
         start("t1024")
         assertThrows(IllegalArgumentException::class.java) { settle("t1024") }
     }
+
+    private fun create(id: String, turn: String? = null) =
+        turns.response("response.created", JSONObject().put("id", id).put("submission_message_id", turn))
+    private fun finish(id: String) = turns.response("response.done", JSONObject().put("id", id))
+
+    @Test fun replyIsOverWithItsOwnResponseNotAnOlderOne() {
+        assertTrue(turns.replyDone)
+        start("t", "i")
+        create("old", "t")
+        start("u", "j")
+        finish("old")
+        assertFalse(turns.replyDone)
+        create("new", "u")
+        assertFalse(turns.replyDone)
+        finish("new")
+        assertTrue(turns.replyDone)
+    }
+
+    @Test fun turnSettledWithoutAResponseDoneEndsItsReply() {
+        start("t", "i")
+        create("r", "t")
+        settle("t")
+        assertTrue(turns.replyDone)
+    }
+
+    @Test fun droppedSpeechLeavesNothingOpenEvenWhenItsTurnStartsLater() {
+        start("t", "i")
+        turns.suppressed("i")
+        assertFalse(turns.busy)
+        assertFalse(turns.working)
+        assertTrue(turns.replyDone)
+        turns.suppressed("j")
+        assertFalse(start("u", "j"))
+        assertFalse(turns.busy)
+        assertTrue(start("v", "k"))
+        turns.suppressed(null)
+        assertTrue(turns.busy)
+    }
+
 }

@@ -29,6 +29,11 @@ sealed class VoiceCallEvent {
 internal fun safeDeviceLatencyMs(read: () -> Long): Long =
     runCatching(read).getOrDefault(0L).coerceIn(0L, VoiceCall.MAX_DEVICE_LATENCY_MS)
 
+/**
+ * Decides which reply may be heard once the caller has spoken, as the Linux client's ReplyGate. Two rules come from
+ * the ESP32 SDK's: a finished reply plays to its end when the next one starts, and earlier work that reports back
+ * after it, such as the result of a search, is heard.
+ */
 class ReplyGate {
     companion object {
         const val MAX_IDS = 128
@@ -36,6 +41,8 @@ class ReplyGate {
         const val WAITING = 1
         const val PLAYING = 2
         const val CONTINUING = 3
+        /** The reply is finished; what still arrives of it plays, and a new one does not cut it off. */
+        const val TAIL = 4
 
         const val VERDICT_DROP = 0
         const val VERDICT_HOLD = 1
@@ -65,6 +72,13 @@ class ReplyGate {
     var blocked = false
         private set
     private var turnFresh = false
+    private var lastSpoken: String? = null
+    private var dropped = false
+    // The current turn's own reply: the response.created after its turn_started.
+    private var wantResponse = false
+    private var turnResponse: String? = null
+    private var turnResponseOpen = false
+    private var replyPlayed = false
     private var flushPlaying = false
     private var flushWaiting = false
     var openResponse: String? = null
@@ -92,6 +106,11 @@ class ReplyGate {
         confirmed = false
         blocked = false
         turnFresh = false
+        dropped = false
+        wantResponse = false
+        turnResponse = null
+        turnResponseOpen = false
+        replyPlayed = false
         openResponse = null
         flushPlaying = true
         flushWaiting = true
@@ -119,15 +138,30 @@ class ReplyGate {
                     check(items.size < MAX_IDS) { "Too many caller input identities" }
                     items.add(itId)
                 }
+                lastSpoken = itId
                 interrupt(itId)
             }
             "hatch.voice.turn_started" -> {
                 val itId = identifier(event.opt("item_id"))
-                val curItem = item
-                if (curItem == null || itId == null || identifier(event.opt("submission_message_id")) == null) {
+                if (itId == null || identifier(event.opt("submission_message_id")) == null) return
+                if (item == null && !dropped) return
+                if (itId != item && itId == lastSpoken && !dropped) {
+                    // Back to the latest question, after earlier work: that work's reply stops, without a flush.
+                    replaceStates(setOf(PLAYING, CONTINUING), STALE)
+                    item = itId
+                } else if (itId != item && itId != lastSpoken && (dropped || replyFinished)) {
+                    // Earlier work reports back. What already plays without a turn of its own was its reply.
+                    val early = playing
+                    replaceStates(setOf(CONTINUING), PLAYING)
+                    item = itId
+                    confirmed = true
+                    dropped = false
+                    turnFresh = !early
+                    awaitResponse(early)
                     return
                 }
-                if (itId != curItem) {
+                if (itId != item) {
+                    if (item == null) return
                     flushWaiting = flushWaiting || waiting
                     flushPlaying = flushPlaying || ids.values.any { it == CONTINUING }
                     replaceStates(setOf(WAITING, CONTINUING), STALE)
@@ -140,10 +174,12 @@ class ReplyGate {
                 confirmed = true
                 blocked = false
                 turnFresh = !hadReply
+                awaitResponse(playing)
             }
             "hatch.voice.input_suppressed" -> {
                 if (item != null && identifier(event.opt("item_id")) == item) {
                     interrupt(null)
+                    dropped = true
                 }
             }
             "response.created", "response.done", "response.completed" -> {
@@ -156,19 +192,45 @@ class ReplyGate {
                 if (respId != null) {
                     if (kind == "response.created") {
                         openResponse = respId
+                        if (wantResponse) {
+                            wantResponse = false
+                            turnResponse = respId
+                            turnResponseOpen = true
+                        }
                     } else if (respId == openResponse) {
                         openResponse = null
+                    }
+                    if (kind != "response.created" && turnResponseOpen && respId == turnResponse) {
+                        turnResponseOpen = false
+                        replaceStates(setOf(PLAYING, CONTINUING), TAIL)
                     }
                 }
             }
         }
     }
 
+    /** The current question is answered in full, so that earlier work cannot be mistaken for its reply. */
+    private val replyFinished get() =
+        confirmed && !blocked && turnResponse != null && !turnResponseOpen && replyPlayed && !waiting
+
+    private fun awaitResponse(played: Boolean) {
+        replyPlayed = played
+        turnResponse = null
+        turnResponseOpen = false
+        wantResponse = true
+    }
+
+    /** What waits outgrew its buffer: it is dropped, and the call goes on. */
+    fun overflow() {
+        flushWaiting = flushWaiting || waiting
+        replaceStates(setOf(WAITING), STALE)
+    }
+
     fun wordsVerdict(): Int {
         if (wordsFenced) return VERDICT_DROP
         if (wordsIds.isNotEmpty()) {
             val states = wordsIds.mapNotNull { ids[it] }.toSet()
-            if (PLAYING in states || CONTINUING in states) return VERDICT_PLAY
+            if (PLAYING in states || CONTINUING in states || TAIL in states) return VERDICT_PLAY
             return if (WAITING in states) VERDICT_HOLD else VERDICT_DROP
         }
         if (fenced && (item == null || blocked)) return VERDICT_DROP
@@ -182,7 +244,10 @@ class ReplyGate {
             return when (existing) {
                 WAITING -> VERDICT_HOLD
                 STALE -> VERDICT_DROP
-                else -> VERDICT_PLAY
+                else -> {
+                    if (existing != TAIL) replyPlayed = true
+                    VERDICT_PLAY
+                }
             }
         }
         check(ids.size < MAX_IDS) { "Too many provider response identities" }
@@ -191,7 +256,8 @@ class ReplyGate {
             item == null || blocked -> STALE
             confirmed -> {
                 flushPlaying = flushPlaying || playing
-                replaceStates(setOf(PLAYING, CONTINUING), STALE)
+                replaceStates(setOf(PLAYING, CONTINUING, TAIL), STALE)
+                replyPlayed = true
                 val s = if (turnFresh) PLAYING else CONTINUING
                 turnFresh = false
                 s
@@ -231,6 +297,11 @@ class VoiceCall(
     private val timezone: String? = null,
     /** Muse speaks first when the call opens (proactive_greeting_enabled), as the ESP32 SDK's admission allows. */
     private val greeting: Boolean = false,
+    /**
+     * In half duplex, keeps the microphone shut through the pauses between the sentences of Muse's reply, as the
+     * ESP32 SDK does. Off by default, as in the Linux client: it opens 0.2 seconds after each audible stretch.
+     */
+    private val holdMicDuringReply: Boolean = false,
     onRemoteCleanupFailed: ((callId: String, bodyBytes: ByteArray) -> Unit)? = null,
     private val onEvent: (VoiceCallEvent) -> Unit = {},
 ) : RealtimeCall {
@@ -248,6 +319,8 @@ class VoiceCall(
         const val MAX_AUDIO_BYTES = SAMPLE_RATE * 2 * 4
         const val MAX_PLAYBACK_BYTES = SAMPLE_RATE * 2 * 5
         const val SETTLE_MS = 200L
+        /** Over a minute of a reply that waits to be played. */
+        private const val MAX_UNREAD_BYTES = 4 * 1024 * 1024
         const val MAX_DEVICE_LATENCY_MS = 2_000L
 
         fun pcmRms(pcm: ByteArray): Int {
@@ -260,6 +333,12 @@ class VoiceCall(
                 sumSq += s * s
             }
             return sqrt(sumSq / count).toInt()
+        }
+
+        private fun encodedAudio(event: JSONObject): String? = when (event.opt("type")) {
+            "continuous_audio_video.delta" -> (event.opt("audio_delta") as? JSONObject)?.opt("audio_frames") as? String
+            "response.output_audio.delta", "response.audio.delta" -> event.opt("delta") as? String
+            else -> null
         }
 
         fun extractAudioFromEvent(event: JSONObject): ByteArray? {
@@ -351,7 +430,12 @@ class VoiceCall(
         }) {
             val started = monotonicMs()
             source.wakePreRollBytes?.let(mic::armWake)
-            playback = VoicePlayback(sink, halfDuplex, onEvent, inputLatency = { source.inputLatencyMs })
+            playback = VoicePlayback(
+                sink, halfDuplex, onEvent,
+                inputLatency = { source.inputLatencyMs },
+                holdThroughReply = halfDuplex && holdMicDuringReply,
+                replyDone = turns::replyDone,
+            )
             if (stop.isCompleted) return@runOnce stop.await()
             // A suspended capture finalizer cannot delay explicit end-call past the join bound.
             val owner = SupervisorJob()
@@ -380,6 +464,8 @@ class VoiceCall(
         val stream = session.streamRequest(
             "POST", "/voice/realtime?call_id=$callId",
             headers = listOf(NoiseHeader("Content-Type", "application/x-ndjson; charset=utf-8")),
+            maxBufferBytes = MAX_UNREAD_BYTES,
+            coalesce = true,
         )
         admission.stream = stream
         val start = JSONObject()
@@ -398,6 +484,9 @@ class VoiceCall(
         stream.waitResponse()
         var result = "remote_end"
         stream.readNdjson { event ->
+            // After a network stall a long reply arrives at once: it waits in the stream until there is room to play it.
+            val encoded = encodedAudio(event)?.length ?: 0
+            while (encoded > 0 && !synchronized(playback) { playback.hasRoom(encoded / 4 * 3) }) delay(FRAME_MS)
             val keep = synchronized(playback) { handle(event) }
             if (!keep) result = "remote_stop"
             keep
@@ -446,6 +535,7 @@ class VoiceCall(
                     if (kind == "hatch.voice.turn_started") silenceTimer?.speech()
                 }
             }
+            "hatch.voice.input_suppressed" -> turns.suppressed(ReplyGate.identifier(event.opt("item_id")))
             "response.created", "response.done", "response.completed" -> {
                 playback.active()
                 turns.response(kind, event.optJSONObject("response"))
@@ -558,7 +648,7 @@ class VoiceCall(
             synchronized(playback) {
                 playback.observe()
                 // Muse's reply counts until all of its audio has played, so silence is counted only after it.
-                val busy = turns.busy || turns.working || playback.held || playback.replying
+                val busy = turns.busy || playback.held || playback.replying
                 // At the overall limit a reply still playing finishes first (up to OVERALL_GRACE_MS).
                 if (overallDue(elapsed, overallMs, busy)) return "overall_timeout"
                 if (ready.isCompleted) {

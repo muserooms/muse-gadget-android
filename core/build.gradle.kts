@@ -23,3 +23,25 @@ tasks.register("interopClasspath") {
         layout.buildDirectory.file("interop-classpath.txt").get().asFile.writeText(tests.get().classpath.asPath)
     }
 }
+
+// tools/interop/verify_interop.py runs the calls, chats and downloads that unit tests cannot: count its coverage too.
+val interopAgent = tasks.register<Copy>("interopCoverageAgent") {
+    from({ configurations["jacocoAgent"].map(::zipTree) }) { include("jacocoagent.jar") }
+    into(layout.buildDirectory.dir("interop-coverage"))
+}
+tasks.named("interopClasspath") { dependsOn(interopAgent) }
+
+tasks.register<JacocoReport>("interopCoverageReport") {
+    description = "Reports what the last run of verify_interop.py covered."
+    executionData(layout.buildDirectory.file("interop-coverage/interop.exec"))
+    for (module in listOf("core", "media-rtc")) {
+        val classes = "intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes"
+        classDirectories.from(project(":$module").layout.buildDirectory.dir(classes))
+        sourceDirectories.from(rootProject.file("$module/src/main/java"))
+    }
+    reports {
+        xml.required = true
+        xml.outputLocation = layout.buildDirectory.file("interop-coverage/report.xml")
+        html.required = false
+    }
+}
