@@ -1,0 +1,45 @@
+name: Question
+description: How to use the library.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please write in English.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you post
+      options:
+        - label: I searched the issues, closed ones too, and looked in the documents.
+          required: true
+        - label: I removed private things (tokens, keys, names, addresses, serial numbers) from the text, code and logs.
+          required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: What would you like to know?
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried or read?
+  - type: checkboxes
+    id: module
+    attributes:
+      label: Module
+      options:
+        - label: core
+        - label: media-rtc
+        - label: wakeword
+  - type: input
+    id: version
+    attributes:
+      label: Library version
+      placeholder: v0.9.0
+  - type: input
+    id: system
+    attributes:
+      label: Device and Android version
+      placeholder: Pixel Tablet, Android 16

@@ -1,0 +1,80 @@
+name: Bug report
+description: The library does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please write in English. One bug per issue, please.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you post
+      options:
+        - label: I searched the issues, closed ones too, and did not find the same bug.
+          required: true
+        - label: It still happens on the latest release.
+          required: true
+        - label: I saw this happen when I ran it myself. It is not a guess by an AI from reading the code.
+          required: true
+        - label: I removed private things (tokens, keys, names, addresses, serial numbers) from the text, code and logs.
+          required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often?
+      options:
+        - Not sure
+        - Every time
+        - Sometimes
+        - Only once so far
+    validations:
+      required: true
+  - type: textarea
+    id: official
+    attributes:
+      label: What does the official SDK do in the same case?
+      description: If you know. The official Linux client is the reference for this library.
+  - type: checkboxes
+    id: module
+    attributes:
+      label: Module
+      options:
+        - label: core
+        - label: media-rtc
+        - label: wakeword
+  - type: input
+    id: version
+    attributes:
+      label: Library version
+      placeholder: v0.9.0
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Device and Android version
+      placeholder: Pixel Tablet, Android 16
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Code and logs
+      description: Logs can hold private things. Read them before you post.
