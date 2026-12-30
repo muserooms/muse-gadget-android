@@ -376,6 +376,7 @@ class VoiceCall(
     private val readyMs = timeoutMs(readyTimeoutSec)
     private val mic = MicInput(micThreshold, collectMicStats, speechTimeoutSec, speechAfterBytes)
     private val turns = VoiceTurns(onEvent)
+    private val speech = CallerSpeech()
     private val ready = CompletableDeferred<Unit>()
     private val stop = CompletableDeferred<String>()
     private lateinit var playback: VoicePlayback
@@ -502,6 +503,7 @@ class VoiceCall(
 
     private fun handle(event: JSONObject): Boolean {
         val kind = event.opt("type") as? String ?: throw IOException("Voice event has no type")
+        speech.event(kind)
         when (kind) {
             "error" -> {
                 val error = requireNotNull(event.optJSONObject("error")) { "Invalid voice error event" }
@@ -567,7 +569,6 @@ class VoiceCall(
     private suspend fun input(source: VoicePcmSource, realtime: Boolean): Nothing {
         ready.await()
         val live = realtime && source.backlogBytes() == null
-        val activity = SpeechActivity()
         var next = monotonicMs()
         var position = 0L
         var eof = false
@@ -582,7 +583,7 @@ class VoiceCall(
             if (!eof) position += bytes.size
             if (realtime && !eof && synchronized(playback) { playback.gated }) {
                 mic.gated(bytes, eof)
-                activity.reset()
+                speech.reset()
                 onEvent(VoiceCallEvent.AudioLevel(0, speaking = true))
                 yield()
                 continue
@@ -594,7 +595,7 @@ class VoiceCall(
                 if (frame.active) playback.active()
                 onEvent(VoiceCallEvent.AudioLevel(frame.rms, playback.speaking))
             }
-            if (activity.update(frame.rms, bytes.size / 2)) silenceTimer?.speech()
+            if (speech.goesOn(frame.rms, bytes.size / 2)) silenceTimer?.speech()
             if (eof || !live) delay(next - monotonicMs())
             yield()
             if (ended || synchronized(playback) { epoch != playback.epoch || playback.gated }) {

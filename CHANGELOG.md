@@ -9,6 +9,11 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+### Fixed
+
+- Voice calls with a `CallSilenceTimer` end on silence in a noisy room. Any sound at the microphone used to stop the
+  countdown, even when the server took it for no speech, and the call could stay open until the overall limit.
+
 ## [0.10.0] - 2026-12-30
 
 Follows the official SDK up to commit `b09e6df` (2026-12-29). The one change since `e03fbcc` is in the Linux
