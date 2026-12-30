@@ -2,7 +2,7 @@
 
 この文書は、Meta公式のMuse Gadget SDKが定める通信の規則をまとめたものです。このSDKは、この仕様に沿って実装しています。公式とどこまで一致するかは[conformance.md](conformance.md)に書いています。
 
-もとにしたのは、Metaが公開している[meta/muse-gadget-sdk](https://github.com/meta/muse-gadget-sdk)（Apache-2.0）の、2026-12-29時点のコミット`e03fbcc`です。ガジェットがMuseと通信するときの規則を中心にまとめました。
+もとにしたのは、Metaが公開している[meta/muse-gadget-sdk](https://github.com/meta/muse-gadget-sdk)（Apache-2.0）の、2026-12-29時点のコミット`b09e6df`です。ガジェットがMuseと通信するときの規則を中心にまとめました。
 
 このSDKで作るAndroidのガジェットは、Wi-FiでMuseに直接接続します。Linuxの参照クライアント（`linux/src/musegadget/`）と同じ種類のガジェットです。そのため、この文書はこの種類のガジェットに関わる部分を詳しく書きます。Bluetoothだけで接続する小型ガジェット向けの仕様（`protocols/mgcommands.h`）は、最後の章で概要だけを紹介します。
 

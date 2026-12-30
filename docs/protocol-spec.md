@@ -4,7 +4,7 @@
 
 This document summarises the communication rules defined by Meta's official Muse Gadget SDK. This SDK is implemented to follow them. How far it matches the official SDK is described in [conformance.md](conformance.md).
 
-It is based on Meta's public [meta/muse-gadget-sdk](https://github.com/meta/muse-gadget-sdk) (Apache-2.0), at commit `e03fbcc` as of 2026-12-29. It focuses on the rules a gadget follows when it talks to Muse.
+It is based on Meta's public [meta/muse-gadget-sdk](https://github.com/meta/muse-gadget-sdk) (Apache-2.0), at commit `b09e6df` as of 2026-12-29. It focuses on the rules a gadget follows when it talks to Muse.
 
 An Android gadget built with this SDK connects to Muse directly over Wi-Fi. It is the same kind of gadget as the Linux reference client (`linux/src/musegadget/`), so this document covers the parts that concern this kind of gadget in detail. The specification for small gadgets that connect over Bluetooth only (`protocols/mgcommands.h`) is outlined in the last chapters.
 
