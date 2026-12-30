@@ -357,7 +357,7 @@ class LinkSession(
         }
     }
 
-    private class RegistrationRejected : Exception()
+    internal class RegistrationRejected : Exception()
     private class UnpairedSignal : Exception()
 
     internal suspend fun openControlStream() {
@@ -386,19 +386,7 @@ class LinkSession(
             val valObj = frame.value ?: continue
 
             if (registerDevice && sid == controlStreamId) {
-                when (valObj) {
-                    is ServiceFrameValue.Response -> {
-                        if (valObj.status !in 200..299) throw IOException("Control stream HTTP ${valObj.status}")
-                        if (valObj.body.isNotEmpty()) handleControlBytes(valObj.body)
-                        if (valObj.endBody) throw IOException("Control stream closed by VM")
-                    }
-                    is ServiceFrameValue.BodyChunk -> {
-                        if (valObj.data.isNotEmpty()) handleControlBytes(valObj.data)
-                        if (valObj.endBody) throw IOException("Control stream closed by VM")
-                    }
-                    is ServiceFrameValue.Reset -> throw IOException("Control stream reset")
-                    else -> Unit
-                }
+                handleControlFrame(valObj)
                 continue
             }
 
@@ -409,6 +397,24 @@ class LinkSession(
             }
 
             bufferedRequests[sid]?.onFrame(valObj)
+        }
+    }
+
+    internal suspend fun handleControlFrame(value: ServiceFrameValue) {
+        when (value) {
+            is ServiceFrameValue.Response -> {
+                // Not allowed right now: wait as for a refused registration, instead of reconnecting at once.
+                if (value.status == 403) throw RegistrationRejected()
+                if (value.status !in 200..299) throw IOException("Control stream HTTP ${value.status}")
+                if (value.body.isNotEmpty()) handleControlBytes(value.body)
+                if (value.endBody) throw IOException("Control stream closed by VM")
+            }
+            is ServiceFrameValue.BodyChunk -> {
+                if (value.data.isNotEmpty()) handleControlBytes(value.data)
+                if (value.endBody) throw IOException("Control stream closed by VM")
+            }
+            is ServiceFrameValue.Reset -> throw IOException("Control stream reset")
+            else -> Unit
         }
     }
 

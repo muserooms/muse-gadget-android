@@ -23,6 +23,8 @@ client's terminal chat input, which this library does not have.
 - `AndroidH264SurfaceDecoder`: when the decoder has no room for a frame, the picture now waits for the next
   keyframe and asks for one. Before, the frames after the lost one were decoded without it and could look broken.
   `dropped` counts the frames that were not shown.
+- A control stream refused with 403 now waits at least 15 seconds before the next connection, as the Linux
+  client does. Before, it was treated as a dropped connection and retried sooner.
 
 ## [0.9.0] - 2026-12-30
 

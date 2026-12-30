@@ -66,6 +66,7 @@ The names that still differ from the official ones, and why, are in [conformance
 | When a call reaches its overall limit (`overallTimeoutSec`) while Muse is still speaking or working, or the user is talking, the call waits up to 2 minutes before ending (`overallDue`, `OVERALL_GRACE_MS`). The official client cuts the call even mid-reply | `media-rtc/.../OverallLimit.kt`, `VoiceCall.kt`, `VideoCall.kt` |
 | 127.0.0.2 is not reachable on macOS, so `ApiReachabilityTest` skips that case | `core/src/test/.../ApiReachabilityTest.kt` |
 | When the video decoder had no room for a frame, the following frames were decoded without it and could look broken. The picture now waits for the next keyframe and asks for one | `media-rtc/.../AndroidH264SurfaceDecoder.kt` |
+| A control stream refused with 403 was treated as a dropped connection. It now waits at least 15 seconds, as the Linux client does | `core/.../LinkSession.kt` |
 | An explicit `null` in JSON was read as the word "null" on Android (`optString`). It now counts as missing | `core/.../MuseTurn.kt` (`text`) and its callers |
 | One network error on UDP ended a video call. The Linux client ignores such errors, and so does this library now | `media-rtc/.../RtcVideoCall.kt` |
 | After Android's Opus decoder failed once, a video call had no sound. A new decoder now takes its place | `media-rtc/.../RestartingOpusDecoder.kt` |
