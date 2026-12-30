@@ -265,4 +265,12 @@ class LinkLifecycleTest {
         assertEquals("link.register", sent.first().getString("method"))
         Unit
     }
+
+    @Test fun refusedControlStreamWaitsAsARefusedRegistrationOthersReconnect() = runBlocking {
+        fun response(status: Int) = ServiceFrameValue.Response(status = status, headers = emptyList(), body = ByteArray(0), endBody = true)
+        assertTrue(runCatching { session().handleControlFrame(response(403)) }.exceptionOrNull() is LinkSession.RegistrationRejected)
+        for (status in listOf(401, 404, 500, 503)) {
+            assertTrue(runCatching { session().handleControlFrame(response(status)) }.exceptionOrNull() is IOException)
+        }
+    }
 }
