@@ -1,5 +1,8 @@
 # muse-gadget-android
 
+[![CI](https://img.shields.io/github/actions/workflow/status/muserooms/muse-gadget-android/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/muserooms/muse-gadget-android/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/codecov/c/github/muserooms/muse-gadget-android?branch=main&label=coverage&logo=codecov&logoColor=white)](https://codecov.io/gh/muserooms/muse-gadget-android)
+
 [English](../../README.md)
 
 muse-gadget-androidは、Android端末をMuseのガジェットにするためのKotlinライブラリです。ガジェットは、Wi-Fi経由でMuseのVMに接続します。このライブラリは、Metaの[Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk)のプロトコルを、公式のLinux参照クライアントに合わせて実装しています。対応するのはAndroid 11（API 30）以降です。画面と端末の制御は、アプリで実装してください。
