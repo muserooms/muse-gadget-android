@@ -1,5 +1,8 @@
 # muse-gadget-android
 
+[![CI](https://img.shields.io/github/actions/workflow/status/muserooms/muse-gadget-android/ci.yml?branch=main&label=CI)](https://github.com/muserooms/muse-gadget-android/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/codecov/c/github/muserooms/muse-gadget-android?branch=main&label=coverage&logo=codecov&logoColor=white)](https://codecov.io/gh/muserooms/muse-gadget-android)
+
 [日本語](docs/ja/README.md)
 
 A Kotlin library for building Android gadgets that connect to a Muse VM over Wi-Fi. It implements the protocol of Meta's [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk), following its Linux reference client. It targets Android 11 (API 30) and later. The app provides the UI and device control.
