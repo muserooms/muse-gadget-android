@@ -1,9 +1,9 @@
 {
   "repo": "https://github.com/meta/muse-gadget-sdk.git",
   "branch": "main",
-  "baselineCommit": "e03fbcc2bd1b9a9c32e4a384c6c0f285d2f0a1e3",
-  "baselineCommitDate": "2026-12-29T07:51:11-08:00",
-  "baselineSubject": "esp32: join a saved Wi-Fi network with one tap (#1003)",
+  "baselineCommit": "b09e6df2566593e463a9181512e1d3314ec480c9",
+  "baselineCommitDate": "2026-12-29T20:08:32Z",
+  "baselineSubject": "linux: keep combining marks with their base when editing chat input (#1004)",
   "scopeRules": [
     {
       "patterns": [
