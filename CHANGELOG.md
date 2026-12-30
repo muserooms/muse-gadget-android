@@ -36,6 +36,8 @@ client's terminal chat input, which this library does not have.
 - Voice calls: a finished reply plays to its end when the next one starts. Its last words used to be cut off.
 - Voice calls: a reply that arrives faster than it plays waits for its turn. More than 5 seconds of it used to end
   the call with "Voice playback buffer full".
+- Voice calls: a reply starts once 60 ms of it have come, and again after a gap, as in the ESP32 SDK. Before, a packet
+  that came a little late left a gap, heard as a short buzz.
 - Video calls: a passing network error on UDP, such as "port unreachable", no longer ends the call. If the
   connection does not come back, the media and consent timeouts end it, as in the Linux client.
 - Video calls: an Opus decoder that failed is replaced. Before, the rest of the call had no sound.

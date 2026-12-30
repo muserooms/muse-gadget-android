@@ -19,6 +19,8 @@ internal class VoicePlayback(
     /** Half duplex keeps the microphone shut through the pauses of a reply; [replyDone] tells when Muse finished it. */
     private val holdThroughReply: Boolean = false,
     private val replyDone: () -> Boolean = { true },
+    /** How much of a reply is kept back when the output starts from nothing, so that a late packet leaves no gap. */
+    private val startBufferMs: Long = 0L,
     private val clock: () -> Long = ::monotonicMs,
 ) {
     private val gate = ReplyGate()
@@ -43,6 +45,8 @@ internal class VoicePlayback(
     private var playingUntil = 0L
     private var outputUntil = 0L
     private var waited = 0L
+    private var starting = true
+    private var startedAt: Long? = null
     private var activity = clock()
     var held = false
         private set
@@ -295,9 +299,27 @@ internal class VoicePlayback(
         failure?.let { throw it }
     }
 
+    /**
+     * Whether sound waits before the output starts from nothing, at the start of a reply or after a gap. As in the ESP32
+     * SDK, it goes on once enough has come or the time for it is over, so that a last short packet is played too.
+     */
+    private fun buffering(): Boolean {
+        val dry = if (room != null) sink.queuedBytes <= 0 else clock() >= outputUntil
+        if (queue.isEmpty()) {
+            if (dry) { starting = true; startedAt = null }
+            return false
+        }
+        if (dry && !starting) { starting = true; startedAt = null }
+        if (!starting) return false
+        val since = startedAt ?: clock().also { startedAt = it }
+        starting = duration(queuedBytes) < startBufferMs && clock() - since < startBufferMs
+        return starting
+    }
+
     /** Return the wait until the next attempt. A stalled device gets a real write, so it can fail. */
     fun play(): Long {
         observe()
+        if (buffering()) return FRAME_MS / 4
         val next = queue.peekFirst() ?: return if (audibleQueued in 1..2 * FRAME_BYTES) 5 else 10
         val capacity = room
         if (capacity != null && waited <= duration(capacity) + FRAME_MS) {
