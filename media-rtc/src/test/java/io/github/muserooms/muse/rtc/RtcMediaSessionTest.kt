@@ -1,6 +1,7 @@
 package io.github.muserooms.muse.rtc
 
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -9,6 +10,8 @@ import org.junit.Test
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.SocketTimeoutException
@@ -60,6 +63,32 @@ class RtcMediaSessionTest {
     @Test fun tcpLossDuringIceSetupCannotReturnADeadPath() = checkConnection(disconnect = true)
 
     @Test fun dnsAndJoinStartOnlyOnePathPerAddress() = checkConnection(slowDns = false)
+
+    @Test fun udpSurvivesAServerThatIsUnreachableForAMoment() = runBlocking {
+        val port = DatagramSocket(0, loopback).use { it.localPort }
+        val rtc = RtcMediaSession(offer, JoinAnswer("server", 200, "127.0.0.1", ""), "media.invalid", port, {}, { _, _ -> },
+            tcp = false, resolveHost = { arrayOf(loopback) })
+        val attempt = async(Dispatchers.IO) { runCatching { rtc.connect(this@runBlocking, 5000) } }
+        try {
+            // Until the port opens, each check is answered with "port unreachable", which the socket reports as an error.
+            Thread.sleep(500)
+            DatagramSocket(port, loopback).use { server ->
+                server.soTimeout = 3000
+                val probe = DatagramPacket(ByteArray(2048), 2048)
+                server.receive(probe)
+                val reply = bindingSuccess(probe.data.copyOfRange(8, 20), offer.serverPwd)
+                server.send(DatagramPacket(reply, reply.size, probe.socketAddress))
+                assertEquals("udp4", attempt.await().getOrThrow())
+            }
+            // Again once the call is up: the path stays.
+            Thread.sleep(500)
+            rtc.requestKeyframe()
+            Thread.sleep(300)
+            assertFalse(rtc.lost.isCompleted)
+        } finally {
+            rtc.close()
+        }
+    }
 
     private fun checkConnection(disconnect: Boolean = false, slowDns: Boolean = true) = runBlocking {
         ServerSocket(0, 4, loopback).use { server ->

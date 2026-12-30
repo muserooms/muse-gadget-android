@@ -64,6 +64,8 @@ v0.4.0で、クラス名とメソッド名を公式のLinuxクライアントに
 | 通話全体の上限（`overallTimeoutSec`）に達したとき、Museがまだ話しているか処理中、または利用者が話している間は、最大2分待ってから通話を終える（`overallDue`、`OVERALL_GRACE_MS`）。公式は話の途中でも切る | `media-rtc/.../OverallLimit.kt`、`VoiceCall.kt`、`VideoCall.kt` |
 | macOSでは127.0.0.2に到達できないため、`ApiReachabilityTest`のその組み合わせを飛ばす | `core/src/test/.../ApiReachabilityTest.kt` |
 | JSONの値が`null`のとき、Androidの`optString`が「null」という文字として返していた。値がないものとして扱う | `core/.../MuseTurn.kt`（`text`）と、その呼び出し元 |
+| UDPで通信エラーが1回起きると、映像通話が終わっていた。Linux版と同じく、一時的なエラーでは終わらない | `media-rtc/.../RtcVideoCall.kt` |
+| AndroidのOpusデコーダーが一度失敗すると、映像通話が終わるまで音が出なかった。新しいデコーダーに作り直す | `media-rtc/.../RestartingOpusDecoder.kt` |
 
 ## 公開の設定
 

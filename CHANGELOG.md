@@ -17,6 +17,9 @@ client's terminal chat input, which this library does not have.
 - Text that the server or the phone sends as an explicit `null` counts as missing. Before, Android read it as the
   word "null": a VM list could look like an error, a pairing could be refused, and Muse could be named "null".
   `params: null` in a command means no parameters.
+- Video calls: a passing network error on UDP, such as "port unreachable", no longer ends the call. If the
+  connection does not come back, the media and consent timeouts end it, as in the Linux client.
+- Video calls: an Opus decoder that failed is replaced. Before, the rest of the call had no sound.
 
 ## [0.9.0] - 2026-12-30
 
