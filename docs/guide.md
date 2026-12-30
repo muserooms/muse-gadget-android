@@ -11,7 +11,7 @@ This page explains how to use [muse-gadget-android](../README.md). Related docum
 
 ## Setup
 
-Get the modules you need from [JitPack](https://jitpack.io/#muserooms/muse-gadget-android). Use the same version for every module. The version is a tag of this repository (such as `v0.10.0`).
+Get the modules you need from [JitPack](https://jitpack.io/#muserooms/muse-gadget-android). Use the same version for every module. The version is a tag of this repository (such as `v0.10.1`).
 
 ```kotlin
 // settings.gradle.kts, inside dependencyResolutionManagement
@@ -27,7 +27,7 @@ repositories {
 ```kotlin
 // The app's build.gradle.kts
 dependencies {
-    val version = "v0.10.0"
+    val version = "v0.10.1"
     implementation("com.github.muserooms.muse-gadget-android:media-rtc:$version")
     implementation("com.github.muserooms.muse-gadget-android:wakeword:$version")
 }
