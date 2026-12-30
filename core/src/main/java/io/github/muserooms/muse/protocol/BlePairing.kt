@@ -401,8 +401,8 @@ class PairingSession(
         val versionObj = message.opt("version")
         val versionOk = versionObj !is Boolean && versionObj is Number && versionObj.toDouble() == PairingV5.PAIRING_VERSION.toDouble()
         if (!versionOk ||
-            message.optString("pairing_auth", "") != PairingV5.AUTH_COMMUNITY ||
-            message.optString("pairing_policy", "") != PairingV5.POLICY_APP
+            message.text("pairing_auth", "") != PairingV5.AUTH_COMMUNITY ||
+            message.text("pairing_policy", "") != PairingV5.POLICY_APP
         ) {
             throw PairingException(PairingV5.ERROR_INVALID_HELLO)
         }
@@ -478,7 +478,7 @@ class PairingSession(
         }
         val plaintext: ByteArray
         try {
-            if (envelope.optString("session_id", "") != sessionIdB64) {
+            if (envelope.text("session_id", "") != sessionIdB64) {
                 throw IllegalArgumentException("Wrong session")
             }
             val counter = PairingV5.parseCounter(envelope.opt("counter") as? String)
@@ -508,7 +508,7 @@ class PairingSession(
     }
 
     fun handleClientFinished(command: JSONObject): Int = lock.withLock {
-        val exactKeys = command.length() == 1 && command.optString("action", "") == "pairing_client_finished"
+        val exactKeys = command.length() == 1 && command.text("action", "") == "pairing_client_finished"
         val ok = exactKeys && !expireLocked() && state == PairingState.WAIT_CLIENT_FINISHED && rxCounter == 1L
         if (!ok) {
             resetLocked()
@@ -721,7 +721,7 @@ class BleSetupController(
             sendStatus("error_invalid_command")
             return
         }
-        val action = command.optString("action", "")
+        val action = command.text("action", "")
         val blocked = stateLock.withLock { plaintextBlocked }
 
         when {
@@ -815,9 +815,9 @@ class BleSetupController(
             sendStatus("error_missing_credentials")
             return
         }
-        val apiUrl = command.optString("api_url", "")
-        val apiUrlV2 = command.optString("api_url_v2", "")
-        val noiseHost = command.optString("noise_host", "")
+        val apiUrl = command.text("api_url", "")
+        val apiUrlV2 = command.text("api_url_v2", "")
+        val noiseHost = command.text("noise_host", "")
         if (!ServerHosts.apiAllowed(apiUrl) || !ServerHosts.apiAllowed(apiUrlV2) || !ServerHosts.noiseAllowed(noiseHost)) {
             sendStatus("error_invalid_host")
             return
@@ -841,7 +841,7 @@ class BleSetupController(
         val creds = BleProvisionCredentials(
             accessToken = access,
             refreshToken = refresh,
-            username = command.optString("username", ""),
+            username = command.text("username", ""),
             apiUrl = apiUrl,
             apiUrlV2 = apiUrlV2,
             noiseHost = noiseHost,

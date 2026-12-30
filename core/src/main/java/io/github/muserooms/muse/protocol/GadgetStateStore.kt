@@ -80,22 +80,22 @@ data class SavedPairing(
         fun fromJson(obj: JSONObject): SavedPairing? {
             val access = obj.string("access_token")?.trim() ?: return null
             val refresh = obj.string("refresh_token")?.trim() ?: return null
-            val nodeId = obj.optString("node_id", "").trim()
+            val nodeId = obj.text("node_id", "").trim()
             if (access.isEmpty() || refresh.isEmpty() || !GadgetIdentity.NODE_ID_RE.matches(nodeId)) {
                 return null
             }
             return SavedPairing(
                 accessToken = access,
                 refreshToken = refresh,
-                tokenType = obj.optString("token_type", "device"),
-                username = obj.optString("username", ""),
-                apiUrl = obj.optString("api_url", ""),
-                apiUrlV2 = obj.optString("api_url_v2", ""),
-                noiseHost = obj.optString("noise_host", ""),
+                tokenType = obj.text("token_type", "device"),
+                username = obj.text("username", ""),
+                apiUrl = obj.text("api_url", ""),
+                apiUrlV2 = obj.text("api_url_v2", ""),
+                noiseHost = obj.text("noise_host", ""),
                 accessTokenSavedAt = obj.optLong("access_token_saved_at", 0L),
-                sdkTokenHint = obj.optString("sdk_token_hint", "none"),
+                sdkTokenHint = obj.text("sdk_token_hint", "none"),
                 nodeId = nodeId,
-                preferredVmId = obj.optString("preferred_vm_id", ""),
+                preferredVmId = obj.text("preferred_vm_id", ""),
                 vmVerifiedAtSetup = obj.opt("vm_verified_at_setup") == true,
                 pairingId = obj.string("pairing_id")?.takeIf { it.isNotBlank() } ?: return null,
             )
@@ -231,7 +231,7 @@ class GadgetStateStore(
     /** A refused refresh following an interrupted rotation. No credentials survive in this note. */
     fun heldPairing(): HeldPairing? = synchronized(lock) {
         val note = readJson(heldFile) ?: return null
-        HeldPairing(note.optString("node_id"), note.optLong("held_at"))
+        HeldPairing(note.text("node_id"), note.optLong("held_at"))
     }
 
     // loadPairing runs on every encrypted send (25+ times a second in a call). Keep a VALID result
@@ -347,7 +347,7 @@ class GadgetStateStore(
     }
 
     fun loadOrCreateIdentity(): GadgetIdentity = synchronized(lock) {
-        val existingMac = readJson(identityFile)?.optString("mac", "")?.takeIf {
+        val existingMac = readJson(identityFile)?.text("mac", "")?.takeIf {
             GadgetIdentity.isValidMac(it)
         }
         val mac = if (existingMac != null) {
@@ -438,7 +438,7 @@ class GadgetStateStore(
             if (current.pairingId != pairing.pairingId) return false to null
             if (current.refreshToken != pairing.refreshToken) return true to 200
             val hash = sha256Hex(pairing.refreshToken)
-            val pending = readJson(rotationFile)?.optString("refresh_sha256", "") == hash
+            val pending = readJson(rotationFile)?.text("refresh_sha256", "") == hash
             if (!pending) {
                 try {
                     writeFile(rotationFile, JSONObject().put("refresh_sha256", hash).toString(2))

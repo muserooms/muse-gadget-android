@@ -36,7 +36,7 @@ class CrashReports internal constructor(private val store: GadgetStateStore) {
         val count = state.optInt("count", 0) + 1
         val report = JSONObject().put("schema_version", 1).put("kind", "crash")
             .put("reason", reason).put("consecutive_count", count)
-        printable(state.optString("version", MuseApi.APP_VERSION), MAX_VERSION_CHARS)?.let { report.put("version", it) }
+        printable(state.text("version", MuseApi.APP_VERSION), MAX_VERSION_CHARS)?.let { report.put("version", it) }
         if (error != null) {
             // The class name comes from this program's own code; its message never goes on the wire.
             printable(error.javaClass.simpleName, MAX_CAUSE_CHARS)?.let {
@@ -174,7 +174,7 @@ class CrashReports internal constructor(private val store: GadgetStateStore) {
 
     internal suspend fun sendPending(send: suspend (JSONObject) -> Unit): Unit = sending.withLock {
         val state = synchronized(store.lock) { store.readJson(file) } ?: return@withLock
-        val id = state.optString("id")
+        val id = state.text("id")
         if (id.isNotEmpty() && id == lastSentId) return@withLock
         val report = state.optJSONObject("pending") ?: return@withLock
         send(JSONObject().put("method", "link.error_report").put("report", report))
@@ -182,7 +182,7 @@ class CrashReports internal constructor(private val store: GadgetStateStore) {
         synchronized(store.lock) {
             runCatching {
                 val current = store.readJson(file)
-                if (current != null && current.optString("id") == id) {
+                if (current != null && current.text("id") == id) {
                     current.remove("pending")
                     store.writeAtomic(file, current.toString())
                 }
