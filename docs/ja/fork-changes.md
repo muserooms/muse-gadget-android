@@ -77,7 +77,7 @@ v0.4.0で、クラス名とメソッド名を公式のLinuxクライアントに
 
 ## 公開の設定
 
-JitPackのグループは`com.github.muserooms.muse-gadget-android`です。フォーク元のグループは`com.github.nuitsjp.muse-gadget-android`です。バージョンには、このリポジトリのタグ（`v0.10.0`など）を指定します。以前の形式のタグ（`v0.3.0-echo.1`、`v0.3.0-echo.2`、`echo-muse-v0.2.0`）は削除しました。
+JitPackのグループは`com.github.muserooms.muse-gadget-android`です。フォーク元のグループは`com.github.nuitsjp.muse-gadget-android`です。バージョンには、このリポジトリのタグ（`v0.10.1`など）を指定します。以前の形式のタグ（`v0.3.0-echo.1`、`v0.3.0-echo.2`、`echo-muse-v0.2.0`）は削除しました。
 
 ## フォーク元の新しいバージョンを取り込むとき
 
