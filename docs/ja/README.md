@@ -1,6 +1,6 @@
 # muse-gadget-android
 
-[![CI](https://img.shields.io/github/actions/workflow/status/muserooms/muse-gadget-android/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/muserooms/muse-gadget-android/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/muserooms/muse-gadget-android/ci.yml?branch=main&label=CI)](https://github.com/muserooms/muse-gadget-android/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/codecov/c/github/muserooms/muse-gadget-android?branch=main&label=coverage&logo=codecov&logoColor=white)](https://codecov.io/gh/muserooms/muse-gadget-android)
 
 [English](../../README.md)
