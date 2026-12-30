@@ -9,6 +9,33 @@ import io.github.muserooms.muse.rtc.VideoH264Sink
 import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Lets only frames through that the decoder can draw. Each frame builds on the ones before it, so once one is
+ * lost the rest wait for the next keyframe: the picture stands still for a moment instead of breaking up.
+ */
+internal class KeyframeGate {
+    private val lost = AtomicLong()
+    @Volatile var waiting = true
+        private set
+    val dropped get() = lost.get()
+
+    fun reset() { waiting = true }
+
+    /** Whether to decode a frame; one that has to wait for a keyframe counts as dropped. */
+    fun admits(keyframe: Boolean): Boolean {
+        if (!waiting || keyframe) return true
+        lost.incrementAndGet()
+        return false
+    }
+
+    /** What became of an admitted frame: the decoder [took] it, or had no room for it. */
+    fun offered(took: Boolean) {
+        waiting = !took
+        if (!took) lost.incrementAndGet()
+    }
+}
 
 /**
  * Low-latency Annex-B H.264 decoder using Android MediaCodec (hardware OMX.MTK.VIDEO.DECODER.AVC on Echo Show 5)
@@ -30,18 +57,21 @@ class AndroidH264SurfaceDecoder(
     private var lastSps: ByteArray? = null
     private var lastPps: ByteArray? = null
     private var ptsUs = 0L
-    private val waitingForKeyframe = AtomicBoolean(true)
+    private val gate = KeyframeGate()
     private val firstFrameNotified = AtomicBoolean(false)
     val decodedFrames = AtomicInteger(0)
 
     override val needsKeyframe: Boolean
-        get() = waitingForKeyframe.get() || surface == null
+        get() = gate.waiting || surface == null
+
+    /** Frames not shown: the decoder had no room, or they came before the keyframe they needed. */
+    override val dropped get() = gate.dropped
 
     fun attachSurface(newSurface: Surface?) = synchronized(lock) {
         if (surface === newSurface) return
         releaseCodecLocked()
         surface = newSurface
-        waitingForKeyframe.set(true)
+        gate.reset()
         firstFrameNotified.set(false)
     }
 
@@ -50,7 +80,7 @@ class AndroidH264SurfaceDecoder(
         lastSps = null
         lastPps = null
         ptsUs = 0L
-        waitingForKeyframe.set(true)
+        gate.reset()
         firstFrameNotified.set(false)
         decodedFrames.set(0)
     }
@@ -136,23 +166,21 @@ class AndroidH264SurfaceDecoder(
                 val sps = lastSps
                 val pps = lastPps
                 if (sps == null || pps == null || !hasIdr) {
-                    waitingForKeyframe.set(true)
+                    gate.reset()
                     return
                 }
                 if (!configureCodecLocked(surf, sps, pps, targetW, targetH)) {
-                    waitingForKeyframe.set(true)
+                    gate.reset()
                     return
                 }
             }
 
-            if (waitingForKeyframe.get()) {
-                if (!hasIdr) return
-                waitingForKeyframe.set(false)
-            }
+            if (!gate.admits(hasIdr)) return
 
             val dec = codec ?: return
             try {
                 val inIdx = dec.dequeueInputBuffer(15_000L)
+                var took = false
                 if (inIdx >= 0) {
                     val inBuf = dec.getInputBuffer(inIdx)
                     if (inBuf != null && inBuf.capacity() >= accessUnit.size) {
@@ -161,10 +189,12 @@ class AndroidH264SurfaceDecoder(
                         val flags = if (hasIdr) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
                         dec.queueInputBuffer(inIdx, 0, accessUnit.size, ptsUs, flags)
                         ptsUs += 33_333L
+                        took = true
                     } else {
                         dec.queueInputBuffer(inIdx, 0, 0, ptsUs, 0)
                     }
                 }
+                gate.offered(took)
 
                 val info = MediaCodec.BufferInfo()
                 while (true) {
@@ -193,7 +223,7 @@ class AndroidH264SurfaceDecoder(
             } catch (e: Exception) {
                 Log.w(TAG, "MediaCodec decode error (${e.message}); resetting for next keyframe")
                 releaseCodecLocked()
-                waitingForKeyframe.set(true)
+                gate.reset()
             }
         }
     }

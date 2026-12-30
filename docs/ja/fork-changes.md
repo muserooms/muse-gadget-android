@@ -63,6 +63,7 @@ v0.4.0で、クラス名とメソッド名を公式のLinuxクライアントに
 | 無音のタイマーは、Museの返事を最後まで流し終えてから動かし始める。以前は、聞こえる大きさの音が出ていないだけで数え始めていた。そのため長い返事の途中（文の切れ目や、確定待ちの間、端末のバッファに音声が残っている間）で数え始め、話の途中で通話が終わることがあった（`VoicePlayback.replying`。最後に聞こえる音が出てから10秒まで） | `media-rtc/.../VoicePlayback.kt`、`VoiceCall.kt` |
 | 通話全体の上限（`overallTimeoutSec`）に達したとき、Museがまだ話しているか処理中、または利用者が話している間は、最大2分待ってから通話を終える（`overallDue`、`OVERALL_GRACE_MS`）。公式は話の途中でも切る | `media-rtc/.../OverallLimit.kt`、`VoiceCall.kt`、`VideoCall.kt` |
 | macOSでは127.0.0.2に到達できないため、`ApiReachabilityTest`のその組み合わせを飛ばす | `core/src/test/.../ApiReachabilityTest.kt` |
+| 映像のデコーダーに空きがなくフレームを渡せなかったとき、後のフレームをそのまま続けてデコードし、画面が乱れることがあった。次のキーフレームを要求し、届くまで待つ | `media-rtc/.../AndroidH264SurfaceDecoder.kt` |
 | JSONの値が`null`のとき、Androidの`optString`が「null」という文字として返していた。値がないものとして扱う | `core/.../MuseTurn.kt`（`text`）と、その呼び出し元 |
 | UDPで通信エラーが1回起きると、映像通話が終わっていた。Linux版と同じく、一時的なエラーでは終わらない | `media-rtc/.../RtcVideoCall.kt` |
 | AndroidのOpusデコーダーが一度失敗すると、映像通話が終わるまで音が出なかった。新しいデコーダーに作り直す | `media-rtc/.../RestartingOpusDecoder.kt` |

@@ -20,6 +20,9 @@ client's terminal chat input, which this library does not have.
 - Video calls: a passing network error on UDP, such as "port unreachable", no longer ends the call. If the
   connection does not come back, the media and consent timeouts end it, as in the Linux client.
 - Video calls: an Opus decoder that failed is replaced. Before, the rest of the call had no sound.
+- `AndroidH264SurfaceDecoder`: when the decoder has no room for a frame, the picture now waits for the next
+  keyframe and asks for one. Before, the frames after the lost one were decoded without it and could look broken.
+  `dropped` counts the frames that were not shown.
 
 ## [0.9.0] - 2026-12-30
 
