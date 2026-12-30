@@ -9,6 +9,8 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-30
+
 Follows the official SDK up to commit `b09e6df` (2026-12-29). The one change since `e03fbcc` is in the Linux
 client's terminal chat input, which this library does not have.
 
@@ -283,7 +285,8 @@ First release of this fork, built from the nuitsjp/muse-gadget-android v0.3.0 ca
 - `pairing.json` was read again for every encrypted frame; it is now read when the file changes.
 - Cancelling a video call's DNS lookup could leave an interrupt on a shared thread.
 
-[Unreleased]: https://github.com/muserooms/muse-gadget-android/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/muserooms/muse-gadget-android/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/muserooms/muse-gadget-android/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/muserooms/muse-gadget-android/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/muserooms/muse-gadget-android/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/muserooms/muse-gadget-android/compare/v0.8.0...v0.8.1
