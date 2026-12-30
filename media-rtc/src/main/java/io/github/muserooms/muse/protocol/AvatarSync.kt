@@ -119,7 +119,7 @@ object AvatarSync {
         val mf = manifestFile(baseDir)
         val cachedOwner = if (mf.isFile) {
             try {
-                JSONObject(mf.readText(Charsets.UTF_8)).optString("owner_key", "")
+                JSONObject(mf.readText(Charsets.UTF_8)).opt("owner_key") as? String ?: ""
             } catch (_: Exception) {
                 ""
             }

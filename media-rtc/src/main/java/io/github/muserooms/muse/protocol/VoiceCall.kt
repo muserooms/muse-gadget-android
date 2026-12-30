@@ -49,7 +49,7 @@ class ReplyGate {
         }
 
         fun providerId(event: JSONObject): String? {
-            if (event.optString("type", "") != "continuous_audio_video.delta") return null
+            if (event.opt("type") != "continuous_audio_video.delta") return null
             return identifier(event.opt("response_id"))
         }
     }
@@ -111,7 +111,7 @@ class ReplyGate {
     }
 
     fun onEvent(event: JSONObject) {
-        when (event.optString("type", "")) {
+        when (event.opt("type")) {
             "input_audio_buffer.speech_started" -> {
                 val itId = identifier(event.opt("item_id"))
                 if (itId != null) {
@@ -147,7 +147,7 @@ class ReplyGate {
                 }
             }
             "response.created", "response.done", "response.completed" -> {
-                val kind = event.optString("type", "")
+                val kind = event.opt("type") as String
                 if (kind == "response.created") {
                     wordsFenced = false
                     wordsIds = mutableListOf()
@@ -435,7 +435,7 @@ class VoiceCall(
                 val item = event.optJSONObject("item")
                 val control = item?.opt("call_id") as? String
                 if (control != null && control.codePointCount(0, control.length) in 1..128 &&
-                    item.opt("type") == "session_control" && item.optString("name").trim().equals("stop", true)) {
+                    item.opt("type") == "session_control" && (item.opt("name") as? String)?.trim().equals("stop", true)) {
                     require(ready.isCompleted) { "Stop received before voice readiness" }
                     return false
                 }

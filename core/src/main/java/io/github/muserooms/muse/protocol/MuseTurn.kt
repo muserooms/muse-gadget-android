@@ -24,6 +24,8 @@ data class ChatReply(
     val streamed: String = "",
 ) : TurnEvent
 
+/** The text at [key], or [default]. Android's optString turns an explicit null into the word "null". */
+internal fun JSONObject.text(key: String, default: String = "") = opt(key) as? String ?: default
 internal fun JSONObject.string(key: String) = (opt(key) as? String)?.takeIf { it.isNotEmpty() }
 private fun JSONArray.objects() = (0 until length()).mapNotNull { optJSONObject(it) }
 

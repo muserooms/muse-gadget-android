@@ -12,6 +12,12 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 Follows the official SDK up to commit `b09e6df` (2026-12-29). The one change since `e03fbcc` is in the Linux
 client's terminal chat input, which this library does not have.
 
+### Fixed
+
+- Text that the server or the phone sends as an explicit `null` counts as missing. Before, Android read it as the
+  word "null": a VM list could look like an error, a pairing could be refused, and Muse could be named "null".
+  `params: null` in a command means no parameters.
+
 ## [0.9.0] - 2026-12-30
 
 Follows the official SDK up to commit `e03fbcc` (2026-12-29).

@@ -415,11 +415,11 @@ class LinkSession(
     internal suspend fun handleControlBytes(bytes: ByteArray) {
         val messages = controlDecoder.feed(bytes)
         for (msg in messages) {
-            val method = msg.optString("method", "")
-            val event = msg.optString("event", "")
-            if (msg.optString("id", "") == registerReqId && method.isEmpty()) {
+            val method = msg.text("method", "")
+            val event = msg.text("event", "")
+            if (msg.text("id", "") == registerReqId && method.isEmpty()) {
                 val hasErr = msg.has("error") && !msg.isNull("error")
-                val okField = !msg.has("ok") || msg.opt("ok") == true
+                val okField = msg.opt("ok") != false
                 if (hasErr || !okField) throw RegistrationRejected()
                 if (!registered.isCompleted && isReadyAndOpen) {
                     crashReports?.sendPending { report -> sendControl(report) }
@@ -440,7 +440,7 @@ class LinkSession(
                 // Like the Linux client, run an invoke even if it overtakes the register reply.
                 val id = msg.opt("id") as? String ?: ""
                 val name = msg.opt("command") as? String ?: ""
-                val params = msg.opt("params") ?: JSONObject()
+                val params = msg.opt("params").takeUnless { it == JSONObject.NULL } ?: JSONObject()
                 scope.launch {
                     dispatcher.dispatch(id, name, params) { isReadyAndOpen }?.let { sendControl(it) }
                 }
@@ -465,7 +465,7 @@ class LinkSession(
             val (status, body) = request("GET", "/api/gadget/me", ByteArray(0), headers, NoiseServiceType.GADGET, 15_000L)
             if (status in 200..299) {
                 val json = strictObject(body.decodeToString(throwOnInvalidSequence = true))
-                val name = json.optJSONObject("result")?.optString("muse_name", "")?.trim()
+                val name = json.optJSONObject("result")?.text("muse_name", "")?.trim()
                 if (!name.isNullOrEmpty()) {
                     museName = name
                 }

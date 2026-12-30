@@ -252,7 +252,7 @@ object MuseApi {
                 onFailure(e)
                 return emptyList<MuseVmEntry>() to null
             }
-            if (data.optString("error_title", "").isNotEmpty() || data.optString("backend_error_code", "").isNotEmpty()) {
+            if (data.text("error_title", "").isNotEmpty() || data.text("backend_error_code", "").isNotEmpty()) {
                 return emptyList<MuseVmEntry>() to r.code
             }
             val arr = data.optJSONArray("vm_list") ?: return emptyList<MuseVmEntry>() to r.code
@@ -266,10 +266,10 @@ object MuseApi {
                         MuseVmEntry(
                             vmUrl = url,
                             vmAuthToken = token,
-                            vmName = entry.optString("vm_name", ""),
+                            vmName = entry.text("vm_name", ""),
                             vmId = (entry.opt("vm_id") as? String).orEmpty(),
                             isDefault = entry.optBoolean("default", false),
-                            suspended = entry.optString("vm_state") == "SUSPENDED",
+                            suspended = entry.text("vm_state") == "SUSPENDED",
                         )
                     )
                 }
