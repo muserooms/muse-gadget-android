@@ -100,7 +100,6 @@ The detailed documents are in [docs/](docs/). Each one has a Japanese version un
 | [docs/protocol-spec.md](docs/protocol-spec.md) | The official protocol, summarised from meta/muse-gadget-sdk |
 | [docs/conformance.md](docs/conformance.md) | Where this library matches the official specification, where it differs, and why |
 | [docs/fork-changes.md](docs/fork-changes.md) | Changes from nuitsjp/muse-gadget-android, the renames in v0.4.0, and how to take in a new upstream release |
-| [docs/migration.md](docs/migration.md) | API changes since v0.1.0, with call examples |
 | [docs/muse-protocol-scope.md](docs/muse-protocol-scope.md) | Tracking the upstream SDK, interoperability tests against the official Python, rebuilding the native libraries |
 
 ## Build and test

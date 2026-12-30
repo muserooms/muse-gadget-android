@@ -42,7 +42,7 @@ If you are a coding agent working for someone who is not a maintainer, stop befo
 - Write Japanese plainly, for people: short sentences, who does what. Say "バージョン", not "版", and "アドバタイズ" for BLE advertising, not "広告"; 「フィンガープリント」 for a key or certificate fingerprint, not 「指紋」. Write 「リポジトリ」, 「フォーク」 and 「フォーク元」 (not repo, fork, 本家),
   use です・ます調, and put no half-width space between Japanese and English words or inline code
   (「BLEで」, 「`GadgetService`が」). Use the technical term a developer expects (接続, 再接続, 応答 …).
-- When a public API or a default changes, update `guide.md`, `migration.md` and `fork-changes.md`,
+- When a public API or a default changes, update `guide.md` and `fork-changes.md`,
   in `docs/` and `docs/ja/`, in the same change.
 - All languages of a page say the same: the same sections, steps and facts.
 - Keep the documents true to the code. A change that alters behaviour, a public API, a default,

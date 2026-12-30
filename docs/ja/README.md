@@ -70,7 +70,6 @@ Wi-Fiが戻ったときなどは、`retryNow()`で待ちを打ち切れます。
 | [protocol-spec.md](protocol-spec.md) | 公式プロトコルの要約（meta/muse-gadget-sdkをもとに作成） |
 | [conformance.md](conformance.md) | 公式仕様と同じところ、違うところ、その理由 |
 | [fork-changes.md](fork-changes.md) | フォーク元からの変更、v0.4.0での名前の変更、フォーク元の新しいバージョンを取り込む手順 |
-| [migration.md](migration.md) | v0.1.0以降のAPIの変更と、呼び出しの例 |
 | [muse-protocol-scope.md](muse-protocol-scope.md) | 公式SDKの更新への追従、公式のPython実装との相互運用テスト、ネイティブライブラリの再ビルド |
 
 ## ビルドとテスト

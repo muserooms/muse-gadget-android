@@ -22,7 +22,7 @@ Device-specific work and requesting runtime permissions belong to the app.
 
 ## Linux operations and their Android counterparts
 
-When you change a public API or a default, also update the [migration guide](migration.md). The mapping between upstream test files and the Android code and tests is kept on the same row of [FEATURES](../tools/interop/contracts.py). One row can hold several files that cover the same feature. Not every test that runs on Linux runs on Android under the same name.
+When you change a public API or a default, also update the [guide](guide.md). The mapping between upstream test files and the Android code and tests is kept on the same row of [FEATURES](../tools/interop/contracts.py). One row can hold several files that cover the same feature. Not every test that runs on Linux runs on Android under the same name.
 
 | Linux operation or option | Android feature and differences |
 |---|---|

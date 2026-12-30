@@ -20,7 +20,7 @@
 
 ## Linuxの操作とAndroidの対応
 
-公開APIや既定値を変えたときは、[移行手順](migration.md)も更新してください。公式SDKのテストファイルと、Android側の実装・テストとの対応は、[FEATURES](../../tools/interop/contracts.py)の同じ行にまとめています。1つの行には、同じ機能を扱う複数のファイルが入ります。Linuxで実行するテストのすべてが、Androidでも同じ名前で動くわけではありません。
+公開APIや既定値を変えたときは、[使い方](guide.md)も更新してください。公式SDKのテストファイルと、Android側の実装・テストとの対応は、[FEATURES](../../tools/interop/contracts.py)の同じ行にまとめています。1つの行には、同じ機能を扱う複数のファイルが入ります。Linuxで実行するテストのすべてが、Androidでも同じ名前で動くわけではありません。
 
 | Linuxの操作・オプション | Androidで使う機能と違い |
 |---|---|
