@@ -88,6 +88,7 @@ class RtcMediaSession(
         private const val CONSENT_INTERVAL_MS = 4_000L
         private const val CONSENT_TIMEOUT_MS = 30_000L
         private const val CHECK_RESPONSE_WINDOW_MS = 5_000L
+        private const val UDP_RETRY_MS = 50L
     }
 
     private class MediaPath(
@@ -129,7 +130,7 @@ class RtcMediaSession(
     private val h264 = H264Depacketizer()
     private val rxLock = Any()
     private val txLock = Any()
-    private var decoder: MuseOpusDecoder? = null
+    private val decoder = RestartingOpusDecoder(::monotonicMs) { OpusEngines.decoder() }
     private var encoder: MuseOpusEncoder? = null
     private var txSeq = rng.nextInt(1 shl 16)
     private var txTs = rng.nextLong() and 0xFFFFFFFFL
@@ -260,8 +261,10 @@ class RtcMediaSession(
                     if (len > 0) {
                         onPacket(candidatePath, buf.copyOfRange(0, len))
                     }
-                } catch (_: java.net.SocketTimeoutException) {
+                } catch (e: IOException) {
                     if (selected != null && selected !== candidatePath) break
+                    // "Port unreachable" and the like can pass. If not, the media and consent timeouts end the path.
+                    if (e !is java.net.SocketTimeoutException) Thread.sleep(UDP_RETRY_MS)
                 }
             }
         } catch (_: Exception) {
@@ -421,13 +424,11 @@ class RtcMediaSession(
                     return
                 }
                 audioSeq = packet.seq
-                val pcm48 = try {
-                    synchronized(rxLock) {
-                        if (closed.get()) return
-                        val dec = decoder ?: MuseOpusDecoder().also { decoder = it }
-                        dec.decode(packet.payload)
-                    }
-                } catch (_: Exception) {
+                val pcm48 = synchronized(rxLock) {
+                    if (closed.get()) return
+                    decoder.decode(packet.payload)
+                }
+                if (pcm48 == null) {
                     stats.decodeErrors++
                     return
                 }
@@ -495,11 +496,7 @@ class RtcMediaSession(
             encoder = null
         }
         synchronized(rxLock) {
-            try {
-                decoder?.close()
-            } catch (_: Exception) {
-            }
-            decoder = null
+            decoder.close()
         }
     }
 }
