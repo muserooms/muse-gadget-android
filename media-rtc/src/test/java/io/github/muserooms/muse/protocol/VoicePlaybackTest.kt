@@ -55,6 +55,42 @@ class VoicePlaybackTest {
         assertFalse(playback.gated)
     }
 
+    private val frame = ByteArray(VoiceCall.FRAME_BYTES) { 2 }
+
+    @Test fun aReplyStartsOnceSomeOfItWaitsAndAgainAfterAGap() {
+        val pb = VoicePlayback(sink, true, {}, startBufferMs = 60) { now }
+        pb.audio(provider("p"), frame, true, null)
+        pb.play()
+        assertEquals("40 ms is not enough yet", 0, writes)
+        assertTrue("the microphone is shut already", pb.gated)
+        pb.audio(provider("p"), frame, true, null)
+        repeat(2) { pb.play() }
+        assertEquals(2, writes)
+        // While sound is left in the device, more goes to it at once.
+        sink.queuedBytes = frame.size
+        pb.audio(provider("p"), frame, true, null)
+        pb.play()
+        assertEquals(3, writes)
+        // The device ran dry: the next packets are gathered again, instead of a gap after each.
+        sink.queuedBytes = 0
+        now += 100
+        pb.audio(provider("p"), frame, true, null)
+        pb.play()
+        assertEquals(3, writes)
+    }
+
+    @Test fun aShortLastPacketIsPlayedAfterItsTime() {
+        val pb = VoicePlayback(sink, true, {}, startBufferMs = 60) { now }
+        pb.audio(provider("p"), frame, true, null)
+        pb.play()
+        now += 59
+        pb.play()
+        assertEquals(0, writes)
+        now += 1
+        pb.play()
+        assertEquals(1, writes)
+    }
+
     @Test fun audibleTailEndsWhileQuietAudioStillQueued() {
         playback.audio(provider("p"), sound, true, null)
         playback.audio(provider("p"), quiet, true, "second")

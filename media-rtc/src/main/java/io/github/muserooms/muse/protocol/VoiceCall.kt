@@ -319,6 +319,8 @@ class VoiceCall(
         const val MAX_AUDIO_BYTES = SAMPLE_RATE * 2 * 4
         const val MAX_PLAYBACK_BYTES = SAMPLE_RATE * 2 * 5
         const val SETTLE_MS = 200L
+        /** Kept back at the start of a reply and after a gap, as in the ESP32 SDK: packets do not come evenly. */
+        private const val START_BUFFER_MS = 60L
         /** Over a minute of a reply that waits to be played. */
         private const val MAX_UNREAD_BYTES = 4 * 1024 * 1024
         const val MAX_DEVICE_LATENCY_MS = 2_000L
@@ -435,6 +437,7 @@ class VoiceCall(
                 inputLatency = { source.inputLatencyMs },
                 holdThroughReply = halfDuplex && holdMicDuringReply,
                 replyDone = turns::replyDone,
+                startBufferMs = START_BUFFER_MS,
             )
             if (stop.isCompleted) return@runOnce stop.await()
             // A suspended capture finalizer cannot delay explicit end-call past the join bound.
