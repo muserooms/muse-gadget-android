@@ -3,7 +3,14 @@ name: CI
 on:
   push:
     branches: [main]
+    # Pages need no build. The notices do: they go into the AARs.
+    paths: &code
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - docs/third-party-notices.md
   pull_request:
+    paths: *code
   workflow_dispatch:
 
 permissions:
