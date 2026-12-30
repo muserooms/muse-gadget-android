@@ -53,6 +53,7 @@ The names that still differ from the official ones, and why, are in [conformance
 | During a voice call, a transcript of what the user said reaches the app as `VoiceCallEvent.UserTranscript` | `media-rtc/.../VoiceCall.kt` |
 | `AndroidPcm24kTrack(usage = ...)` selects the audio usage for Muse's voice. The default is `USAGE_ASSISTANT`, as in the official client | `media-rtc/.../AndroidAudioEngine.kt` |
 | The app can set how long silence lasts before a call ends. There are three times: until the first speech, after speech, and after Muse asks a question. The defaults are 7, 15 and 30 seconds | `media-rtc/.../CallSilenceTimer.kt` |
+| `VoiceCall(holdMicDuringReply = true)` keeps the half-duplex microphone shut until Muse's reply is over, pauses included, as the ESP32 SDK does. The default is `false`, as in the Linux client | `media-rtc/.../VoicePlayback.kt`, `VoiceTurns.kt` |
 
 ## Bug and performance fixes
 
@@ -68,6 +69,9 @@ The names that still differ from the official ones, and why, are in [conformance
 | When the video decoder had no room for a frame, the following frames were decoded without it and could look broken. The picture now waits for the next keyframe and asks for one | `media-rtc/.../AndroidH264SurfaceDecoder.kt` |
 | A control stream refused with 403 was treated as a dropped connection. It now waits at least 15 seconds, as the Linux client does | `core/.../LinkSession.kt` |
 | An explicit `null` in JSON was read as the word "null" on Android (`optString`). It now counts as missing | `core/.../MuseTurn.kt` (`text`) and its callers |
+| A question that Muse did not settle by name, or speech that the server dropped, kept a voice call and its microphone open until the overall limit. Turns are now counted as the ESP32 SDK counts them. The Linux client keeps them open | `media-rtc/.../VoiceTurns.kt` |
+| The result of earlier work was discarded when it came after another question, and the end of a finished reply was cut off by the next one. Both are now heard, by the rules of the ESP32 SDK. The Linux client discards them | `media-rtc/.../VoiceCall.kt` (`ReplyGate`) |
+| More than 5 seconds of queued reply audio ended the call. The rest now waits in the stream, as in the ESP32 SDK. The Linux client ends the call | `media-rtc/.../VoiceCall.kt`, `VoicePlayback.kt` |
 | One network error on UDP ended a video call. The Linux client ignores such errors, and so does this library now | `media-rtc/.../RtcVideoCall.kt` |
 | After Android's Opus decoder failed once, a video call had no sound. A new decoder now takes its place | `media-rtc/.../RestartingOpusDecoder.kt` |
 

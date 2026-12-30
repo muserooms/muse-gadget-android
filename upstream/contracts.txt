@@ -1758,6 +1758,1032 @@ wakeword_input.WakeWordInput.backlog_bytes(self)
 wakeword_input.WakeWordInput.frames(self)
 wakeword_input.WakeWordInput.wait(self)
 wakeword_input.WakeWordInput:
+esp32 components/muse/muse_avatar_motion.c CALL_HOLD_US = 60000000
+esp32 components/muse/muse_avatar_motion.c CALL_PACE_US = 125000
+esp32 components/muse/muse_avatar_motion.c CALL_REST_US = 20000
+esp32 components/muse/muse_avatar_motion.c CONFIG_MUSE_AVATAR_CALL_PLAYBACK = 0
+esp32 components/muse/muse_avatar_motion.c HOLD_US = 5000000
+esp32 components/muse/muse_avatar_motion.c MOTION_SRAM_MIN = (40*1024)
+esp32 components/muse/muse_avatar_motion.c MOTION_SRAM_MIN = (48*1024)
+esp32 components/muse/muse_avatar_motion.c MOTION_STACK_BYTES = 6144
+esp32 components/muse/muse_avatar_motion.c RESERVE = (512*1024)
+esp32 components/muse/muse_chat.h MUSE_CHAT_MP3_HOLD = (2 * 2304 + 8)
+esp32 components/muse/muse_chat.h MUSE_CHAT_NOTE_MIN_MS = 300
+esp32 components/muse/muse_chat.h MUSE_CHAT_PHOTO_MAX = (256u * 1024u)
+esp32 components/muse/muse_chat_link.c ACK_MAX = 2048
+esp32 components/muse/muse_chat_link.c EV_TEXT = 72
+esp32 components/muse/muse_chat_link.c LINK_IDS = 8
+esp32 components/muse/muse_chat_link.c MIC_RATE = 16000
+esp32 components/muse/muse_chat_link.c READ_CHARS_PER_S = 14
+esp32 components/muse/muse_chat_link.c REPLY_TIMEOUT_US = 60000000
+esp32 components/muse/muse_chat_link.c ROW_MAX = 12288
+esp32 components/muse/muse_chat_link.c SEND_WAIT_MS = 200
+esp32 components/muse/muse_chat_link.c SETTLE_US = 3000000
+esp32 components/muse/muse_chat_link.c STAGE_BYTES = 1536
+esp32 components/muse/muse_chat_link.c TEXT_MAX = 1024
+esp32 components/muse/muse_chat_priv.h MUSE_CHAT_NODE_MAX = 64
+esp32 components/muse/muse_chat_priv.h MUSE_CHAT_REJECTED_MAX = 8
+esp32 components/muse/muse_chat_priv.h MUSE_CHAT_WAV_HEADER = 44
+esp32 components/muse/muse_chat_priv.h MUSE_NOTE_HEAD_MAX = (1 + 16 + MUSE_CHAT_NODE_MAX + MUSE_NOTE_SESSION_MAX + sizeof(MUSE_NOTE_FIELDS))
+esp32 components/muse/muse_chat_session.cpp AUTO_RETRY_MAX_US = (120 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp AUTO_RETRY_MIN_US = (5 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp BUSY_HOLD_US = (20 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp CAPTION_TEXT = 1024
+esp32 components/muse/muse_chat_session.cpp CHAT_PART = (16 * 1024)
+esp32 components/muse/muse_chat_session.cpp CR_CHUNK = (8 * 1024)
+esp32 components/muse/muse_chat_session.cpp DEAD_US = (60 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp DETACH_US = (20 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp DICT_CHUNK_BYTES = 8192
+esp32 components/muse/muse_chat_session.cpp DICT_RATE = 24000
+esp32 components/muse/muse_chat_session.cpp EV_TEXT = 72
+esp32 components/muse/muse_chat_session.cpp FINAL_TIMEOUT_US = (15 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp IDLE_CLOSE_US = (10 * 60 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp IO_TIMEOUT_US = (15 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp MAX_MSGS = 8
+esp32 components/muse/muse_chat_session.cpp MAX_STREAMS = 6
+esp32 components/muse/muse_chat_session.cpp MIC_RATE = 16000
+esp32 components/muse/muse_chat_session.cpp MP3_BUF = (128 * 1024)
+esp32 components/muse/muse_chat_session.cpp MP3_BUF = (512 * 1024)
+esp32 components/muse/muse_chat_session.cpp MP3_DECODE_BACKUP = (2 * 2304 + 8)
+esp32 components/muse/muse_chat_session.cpp MP3_DECODE_JUNK_MAX = (32 * 1024)
+esp32 components/muse/muse_chat_session.cpp MP3_DECODE_JUNK_TOTAL = (64 * 1024)
+esp32 components/muse/muse_chat_session.cpp MP3_DECODE_PRIORITY = 2
+esp32 components/muse/muse_chat_session.cpp MP3_DECODE_SLICE_US = 20000
+esp32 components/muse/muse_chat_session.cpp MP3_DECODE_WINDOW = (16 * 1024)
+esp32 components/muse/muse_chat_session.cpp MP3_HOLD = (1441 + 4)
+esp32 components/muse/muse_chat_session.cpp NDJSON_LINE_MAX = (16 * 1024)
+esp32 components/muse/muse_chat_session.cpp NOISE_PORT = 443
+esp32 components/muse/muse_chat_session.cpp PENDING_IDLE_US = (10 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp PENDING_US = (30 * 60 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp PING_US = (20 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp PROBE_IDLE_US = (5 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp PROBE_US = (2 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp REPLY_TIMEOUT_US = (60 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp SCRATCH = (64 * 1024)
+esp32 components/muse/muse_chat_session.cpp SENT_PAGE_S = 8
+esp32 components/muse/muse_chat_session.cpp SETTLE_US = (3 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp SPEECH_CHARS_PER_S = 14
+esp32 components/muse/muse_chat_session.cpp SUB_LINE_MAX = (256 * 1024)
+esp32 components/muse/muse_chat_session.cpp TEXT_BUSY_HOLD_US = (5 * 60 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp TEXT_CHARS_PER_S = 16
+esp32 components/muse/muse_chat_session.cpp TEXT_HOLD_S = 2
+esp32 components/muse/muse_chat_session.cpp TEXT_MAX = (32 * 1024)
+esp32 components/muse/muse_chat_session.cpp TEXT_REPLY_TIMEOUT_US = (5 * 60 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp TEXT_TURN_CAP_US = (15 * 60 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp TURN_CAP_US = (180 * 1000000LL)
+esp32 components/muse/muse_chat_session.cpp VOICE_NOTE = 1
+esp32 components/muse/muse_chat_text.c CAPTION_CHARS = 32
+esp32 components/muse/muse_chat_text.c CONSOLE_LINE = 400
+esp32 components/muse/muse_chat_text.c CONSOLE_TEXT = 240
+esp32 components/muse/muse_link.c PROMPT_READ_KEYS = 1u
+esp32 components/muse/muse_link.c PROMPT_READ_TOUCH = 2u
+esp32 components/muse/muse_link.h MUSE_DEVICE_HOST_MAX = 255
+esp32 components/muse/muse_link.h MUSE_LINK_FP_HEX = 9
+esp32 components/muse/muse_link.h MUSE_LINK_REQ_TOO_LARGE = (-2)
+esp32 components/muse/muse_vdec.c SPS_MAX = 2048
+esp32 components/muse/muse_video.c AU_MAX = (128 * 1024)
+esp32 components/muse/muse_video.c CALL_STOP_HOLD_US = 1000000
+esp32 components/muse/muse_video.c CPU_MAX_TASKS = 48
+esp32 components/muse/muse_video.c DECODE_CORE = 0
+esp32 components/muse/muse_video.c MAX_PLAYOUT_MS = 500
+esp32 components/muse/muse_video.c MAX_SRC = 240
+esp32 components/muse/muse_video.c MAX_SRC = 480
+esp32 components/muse/muse_video.c MAX_TRANSPORTS = 2
+esp32 components/muse/muse_video.c PIECE_ROWS = 8
+esp32 components/muse/muse_video.c RING_K = 3
+esp32 components/muse/muse_video.c SHOW_LEAD_US = 8000
+esp32 components/muse/muse_video.c SHOW_STACK = 5120
+esp32 components/muse/muse_video.c SHOW_STAGE_DUMP = 9
+esp32 components/muse/muse_video.c STALL_US = 2500000
+esp32 components/muse/muse_video.c STILL_K = 2
+esp32 components/muse/muse_video.c TILE_SPLIT_PCT = 60
+esp32 components/muse/muse_video.c UI_BANDS = 2
+esp32 components/muse/muse_video.c UI_FPS = 15
+esp32 components/muse/muse_video.c UI_MAX = 480
+esp32 components/muse/muse_video.c UI_POKE_US = 1000000
+esp32 components/muse/muse_video.c VD_IDLE_AFTER_US = 2000000
+esp32 components/muse/muse_video.c VD_MAX_WIN = 24
+esp32 components/muse/muse_video.c VD_ORECT_MAX = (2 * (VD_OVL_MAX + 1))
+esp32 components/muse/muse_video.c VD_OVL_MAX = 4
+esp32 components/muse/muse_video.c VD_RETRY_MAX_MS = 16000
+esp32 components/muse/muse_video.c VD_RETRY_MS = 4000
+esp32 components/muse/muse_video.c VD_SUBS = 0
+esp32 components/muse/muse_video.c VD_SUBS = 1
+esp32 components/muse/muse_video.c VD_TAG_LEN = 48
+esp32 components/muse/muse_video.c VD_TAG_PICS = 5
+esp32 components/muse/muse_video.c VIDEO_CPU_MHZ = 160
+esp32 components/muse/muse_video.c VIDEO_DEC_STACK = 6144
+esp32 components/muse/muse_video.c VIDEO_DEC_STACK = 8192
+esp32 components/muse/muse_video.c VIDEO_MAX_REFS = 4
+esp32 components/muse/muse_video.c VIDEO_RESERVE = (512 * 1024)
+esp32 components/muse/muse_video.c VIDEO_RETIRE_US = (15LL * 1000 * 1000)
+esp32 components/muse/muse_voice.c ACK_WAIT_US = (30LL * 1000000)
+esp32 components/muse/muse_voice.c BUZZ_MS = 100
+esp32 components/muse/muse_voice.c BUZZ_PCT = 80
+esp32 components/muse/muse_voice.c CALL_AEC_CONVERGE_US = 1000000
+esp32 components/muse/muse_voice.c CALL_DUPLEX_DUCK_Q8 = 8
+esp32 components/muse/muse_voice.c CALL_ENDED_HINT_MS = 10000
+esp32 components/muse/muse_voice.c CALL_END_WAIT_US = (20LL * 1000000)
+esp32 components/muse/muse_voice.c CALL_RELEASE_US = 120000
+esp32 components/muse/muse_voice.c CALL_REPLY_QUIET_US = 3000000
+esp32 components/muse/muse_voice.c CALL_SPEAKER_LAG_US = 120000
+esp32 components/muse/muse_voice.c CALL_TAIL_US = 300000
+esp32 components/muse/muse_voice.c CALL_WIFI_WAIT_US = (10 * 1000 * 1000)
+esp32 components/muse/muse_voice.c FACE_ERROR_US = (3LL * 1000000)
+esp32 components/muse/muse_voice.c FACE_TIMEOUT_US = (120LL * 1000000)
+esp32 components/muse/muse_voice.c HELD_KEEP_US = (30LL * 60 * 1000000)
+esp32 components/muse/muse_voice.c HELD_MAX = 4
+esp32 components/muse/muse_voice.c HELD_POLL_MS = 5000
+esp32 components/muse/muse_voice.c HELD_TRIES = 8
+esp32 components/muse/muse_voice.c HOLD_MS = 250
+esp32 components/muse/muse_voice.c HOLD_NOTES = 0
+esp32 components/muse/muse_voice.c HOLD_NOTES = 1
+esp32 components/muse/muse_voice.c MAX_SECS = 15
+esp32 components/muse/muse_voice.c MG_VOICE_ENCODER_STACK = 0
+esp32 components/muse/muse_voice.c MIC_OPEN_GRACE_READS = 75
+esp32 components/muse/muse_voice.c NOTE_TOGGLE = 0
+esp32 components/muse/muse_voice.c NOTE_TOGGLE = 1
+esp32 components/muse/muse_voice.c PRE_BURST_CHUNKS = 6
+esp32 components/muse/muse_voice.c PRE_CHUNKS = 18
+esp32 components/muse/muse_voice.c PRE_CHUNKS = 20
+esp32 components/muse/muse_voice.c REPLY_AUDIO_GAP_US = 200000
+esp32 components/muse/muse_voice.c REPLY_COMPLETE_HOLD_MS = 300
+esp32 components/muse/muse_voice.c REPLY_COMPLETE_POLL_MS = 10
+esp32 components/muse/muse_voice.c REST_BACKSTOP_MS = 60000
+esp32 components/muse/muse_voice.c REST_SLICE_MS = 10000
+esp32 components/muse/muse_voice.c RETRY_MAX_US = (120LL * 1000000)
+esp32 components/muse/muse_voice.c RETRY_MIN_US = (15LL * 1000000)
+esp32 components/muse/muse_voice.c SETTLE_CHUNKS = 10
+esp32 components/muse/muse_voice.c SLOW_AUDIO_US = 5000000
+esp32 components/muse/muse_voice.c STALL_US = (30LL * 1000000)
+esp32 components/muse/muse_voice_call.cpp CLEANUP_ANSWER_US = (10 * 1000000LL)
+esp32 components/muse/muse_voice_call.cpp CLEANUP_IDLE_US = (1000000LL)
+esp32 components/muse/muse_voice_call.cpp CLEANUP_KEEP_US = (10 * 60 * 1000000LL)
+esp32 components/muse/muse_voice_call.cpp CLEANUP_RETRY_US = (5 * 1000000LL)
+esp32 components/muse/muse_voice_call.cpp CLEANUP_TRIES = 3
+esp32 components/muse/muse_voice_call.cpp END_BODY_MAX = 160
+esp32 components/muse/muse_voice_call.cpp EV_TEXT = 72
+esp32 components/muse/muse_voice_call.cpp LINES_PER_POLL = 8
+esp32 components/muse/muse_voice_call.cpp MIC_PIECE = 320
+esp32 components/muse/muse_voice_call.cpp PTT_TAIL_MS = 1000
+esp32 components/muse/muse_voice_call.cpp QUIET_STEP_US = (1000000LL * MIC_PIECE / MUSE_VC_MIC_RATE)
+esp32 components/muse/muse_voice_call.cpp START_RING = 16
+esp32 components/muse/muse_voice_call.h MUSE_VOICE_CALL_PAGE = 32
+esp32 components/muse/muse_voice_call.h MUSE_VOICE_CALL_PAGE_MAX = 240
+esp32 components/muse/muse_voice_call_core.c RESAMPLE_BLOCK = 32768
+esp32 components/muse/muse_voice_call_core.c UP_PIECE = 320
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_ADMISSION_MAX = 512
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_AUDIBLE_PEAK = 256
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_CALL_ID_MAX = 40
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_END_CALL_MAX = 512
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_FRAME = 960
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_FRAME_B64 = (4 * ((MUSE_VC_FRAME * 2 + 2) / 3))
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_GATE_HOLD_ITEMS = 4
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_GATE_IDS = 128
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_GATE_QUIET_US = 3000000
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_ID_MAX = 96
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_JSON_DEPTH = 32
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_LINE_MAX = (32 * 1024)
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_MAX_TURNS = 16
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_MIC_RATE = 16000
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_SAVED_MAX = 256
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_SAVED_MS_DIGITS = 15
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_TALK_COUPLE_PAD_DB = 3.0f
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_TALK_MIN_US = 500000
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_TALK_OFF_US = 1000000
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_TALK_ON_FRAMES = 8
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_TALK_OVER_DB = 6.0f
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_TALK_PLAY_N = 12
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_TURN_ID_MAX = 129
+esp32 components/muse/muse_voice_call_core.h MUSE_VC_WIRE_RATE = 24000
+esp32 components/muse_wakeword/host/esp_heap_caps.h MALLOC_CAP_8BIT = (1u << 2)
+esp32 components/muse_wakeword/host/esp_heap_caps.h MALLOC_CAP_DEFAULT = (1u << 12)
+esp32 components/muse_wakeword/host/esp_heap_caps.h MALLOC_CAP_DMA = (1u << 3)
+esp32 components/muse_wakeword/host/esp_heap_caps.h MALLOC_CAP_INTERNAL = (1u << 11)
+esp32 components/muse_wakeword/host/esp_heap_caps.h MALLOC_CAP_SPIRAM = (1u << 10)
+esp32 components/muse_wakeword/include/muse_wakeword.h MUSE_WAKEWORD_ENERGY_RMS_DEFAULT = 512
+esp32 components/muse_wakeword/include/muse_wakeword.h MUSE_WW_CHUNK_FRAMES = 320
+esp32 components/muse_wakeword/muse_wakeword_core.c CHUNK_MS = 20
+esp32 components/muse_wakeword/ww_detector.h WW_DETECTOR_REFRACTORY_FRAMES = 200
+esp32 components/muse_wakeword/ww_detector.h WW_DETECTOR_STRIDE = 3
+esp32 components/muse_wakeword/ww_detector.h WW_DETECTOR_WINDOW = 5
+esp32 components/muse_wakeword/ww_model.h WW_MODEL_FEATURES = 40
+esp32 components/muse_wakeword/ww_model.h WW_MODEL_INPUT_SCALE = 0.10196078568696976f
+esp32 components/muse_wakeword/ww_model.h WW_MODEL_INPUT_ZERO_POINT = (-128)
+esp32 components/muse_wakeword/ww_model.h WW_MODEL_OUTPUT_ZERO_POINT = (-128)
+esp32 components/muse_wakeword/ww_model.h WW_MODEL_STATES = 6
+esp32 components/muse_wakeword/ww_model.h WW_MODEL_STATE_BYTES = 2160
+esp32 components/muse_wakeword/ww_model.h WW_MODEL_STATE_ZERO_POINT = (-128)
+esp32 components/muse_wakeword/ww_model.h WW_MODEL_STRIDE = 3
+esp32 main/avatar_request.c SEQ_MASK = 0x3fffffffu
+esp32 main/avatar_request.c SLOTS = 4u
+esp32 main/avatar_sync.c AVATAR_PEAK = (1536 * 1024)
+esp32 main/avatar_sync.c AVATAR_PEAK = (4 * 1024 * 1024)
+esp32 main/avatar_sync.c AVATAR_WORKSPACE = (16u * 1024u)
+esp32 main/avatar_sync.c IDENTITY_MAX = 8192
+esp32 main/avatar_sync.c JOB_BINDING = 4u
+esp32 main/avatar_sync.c JOB_CLEAR = 2u
+esp32 main/avatar_sync.c JOB_REFRESH = 1u
+esp32 main/avatar_sync.c SAVE_RETRY_MAX_US = (4LL * 60 * 60 * 1000000)
+esp32 main/avatar_sync.c SAVE_RETRY_MIN_US = (15LL * 60 * 1000000)
+esp32 main/avatar_webp.h AVATAR_WEBP_MAX_EDGE = 466
+esp32 main/avatar_webp.h AVATAR_WEBP_MAX_SOURCE = 2048
+esp32 main/avatar_webp.h AVATAR_WEBP_RESERVE_BYTES = (1024u * 1024u)
+esp32 main/error_report.c ERROR_REPORT_SCHEMA_VERSION = 1
+esp32 main/error_report.c PENDING_MAGIC = 0x4c455232u
+esp32 main/error_report.c RECORD_FLAG_ADDRESS = 0x2u
+esp32 main/error_report.c RECORD_FLAG_EARLY = 0x8u
+esp32 main/error_report.c RECORD_FLAG_PANIC = 0x1u
+esp32 main/error_report.c RECORD_FLAG_RETURN_ADDRESS = 0x4u
+esp32 main/error_report.c RECORD_MAGIC = 0x4c455231u
+esp32 main/error_report.c RECORD_REASON_SHIFT = 8
+esp32 main/link_events.c STORE_CREDENTIAL_BYTES = 2048
+esp32 main/link_events.c STORE_CREDENTIAL_ENTRIES = (1 + (STORE_CREDENTIAL_BYTES + 31) / 32)
+esp32 main/link_events.c STORE_ENTRIES_PER_EVENT = 7
+esp32 main/link_events.c STORE_PAGE_ENTRIES = 126
+esp32 main/link_events.c STORE_SHUTDOWN_STACK_MIN = 2560
+esp32 main/link_events.c STORE_SHUTDOWN_WAIT_MS = 500
+esp32 main/link_events.c STORE_VERSION = 1
+esp32 main/link_events.h LINK_EVENTS_CAPACITY = 128
+esp32 main/link_events.h LINK_EVENTS_CLEAR_ONLINE_US = (24LL * 60 * 60 * 1000000)
+esp32 main/link_events.h LINK_EVENTS_DETAIL_MAX = 112
+esp32 main/link_events.h LINK_EVENTS_HEALTH_MAX = 40
+esp32 main/link_events.h LINK_EVENTS_OFFLINE_SAVE_US = (5LL * 60 * 1000000)
+esp32 main/link_events.h LINK_EVENTS_PERSIST_INTERVAL_US = (60LL * 1000000)
+esp32 main/link_events.h LINK_EVENTS_PERSIST_MAX = 16
+esp32 main/link_pairing.c CONFIRM_NO_TIMER = 0
+esp32 main/link_pairing.c CONFIRM_NO_TIMER = 1
+esp32 main/link_pairing.c GCM_NONCE_BYTES = 12
+esp32 main/link_pairing.c GCM_TAG_BYTES = 16
+esp32 main/link_pairing.c HASH_BYTES = 32
+esp32 main/link_pairing.c KEY_BYTES = 32
+esp32 main/link_pairing.c NONCE_BYTES = 16
+esp32 main/link_pairing.c P256_POINT_BYTES = 65
+esp32 main/link_pairing.c PAIRING_CLIENT_FINISHED_TIMEOUT_US = (60LL * 1000000LL)
+esp32 main/link_pairing.c PAIRING_PROVISIONING_TIMEOUT_US = (120LL * 1000000LL)
+esp32 main/link_pairing.c PAIRING_SIG_BYTES = 64
+esp32 main/link_pairing.c PAIRING_TIMEOUT_US = (120LL * 1000000LL)
+esp32 main/link_pairing.c SESSION_ID_BYTES = 16
+esp32 main/noise_control.cpp BLE_ASK_FIRST_MS = 1000
+esp32 main/noise_control.cpp BLE_ASK_STABLE_MS = 60000
+esp32 main/noise_control.cpp BLE_CHUNK_OVERHEAD = 32
+esp32 main/noise_control.cpp BLE_RX_RESULTS_MAX = 4
+esp32 main/noise_control.cpp BLE_SESSION_STACK_FULL = 8192
+esp32 main/noise_control.cpp CARDPUTER_CONTROL_SESSION = 0
+esp32 main/noise_control.cpp CARDPUTER_CONTROL_SESSION = 1
+esp32 main/noise_control.cpp CTRL_STREAM_ID = 1
+esp32 main/noise_control.cpp IDENTITY_BODY_MAX = 8192
+esp32 main/noise_control.cpp IDENTITY_STREAM_ID = 3
+esp32 main/noise_control.cpp IDLE_POLL_MS = 10
+esp32 main/noise_control.cpp IDLE_QUIET_MS = 50
+esp32 main/noise_control.cpp INBOUND_IN_PLACE = 0
+esp32 main/noise_control.cpp INBOUND_IN_PLACE = 1
+esp32 main/noise_control.cpp KEEPALIVE_INTERVAL_MS = 60000
+esp32 main/noise_control.cpp NOISE_CTRL_STACK = 12288
+esp32 main/noise_control.cpp NOISE_PORT = 443
+esp32 main/noise_control.cpp POWER_SAVE_POLL_MS = 100
+esp32 main/noise_control.cpp POWER_SAVE_QUIET_MS = 1000
+esp32 main/noise_control.cpp RECONNECT_AUTH_FAILED_MS = 60000
+esp32 main/noise_control.cpp RECONNECT_DELAY_STEP_MS = 250
+esp32 main/noise_control.cpp RECONNECT_MAX_MS = 15000
+esp32 main/noise_control.cpp RECONNECT_MIN_MS = 1000
+esp32 main/noise_control.cpp REQ_FRAME_OVERHEAD = 2048
+esp32 main/noise_control.cpp REQ_LOCK_FLOOR_TICKS = 2
+esp32 main/noise_control.cpp REQ_LOW_RAM = 0
+esp32 main/noise_control.cpp REQ_LOW_RAM = 1
+esp32 main/noise_control.cpp REQ_MAX_HEADERS = 6
+esp32 main/noise_control.cpp REQ_MAX_STREAMS = 3
+esp32 main/noise_control.cpp REQ_QUEUE_LEN = 6
+esp32 main/noise_control.cpp REQ_REPLAY_MAX = 2048
+esp32 main/noise_control.cpp REQ_STREAM_BASE = 16
+esp32 main/noise_control.cpp RX_IDLE_TIMEOUT_MS = 150000
+esp32 main/noise_control.cpp SESSION_RX_BYTES_PER_TURN = (16 * 1024)
+esp32 main/noise_control.cpp SESSION_RX_FRAMES_PER_TURN = 32
+esp32 main/noise_control.cpp SHOW_AGENT_NAME = 0
+esp32 main/noise_control.cpp SHOW_AGENT_NAME = 1
+esp32 main/noise_control.cpp SKIP_ATTESTATION = 0
+esp32 main/noise_control.cpp SKIP_ATTESTATION = 1
+esp32 main/noise_control.cpp SMALL_CONTROL_SESSION = 0
+esp32 main/noise_control.cpp SMALL_CONTROL_SESSION = 1
+esp32 main/noise_control.cpp SR_SCRATCH = (4 * 1024)
+esp32 main/noise_control.cpp STABLE_SESSION_MS = 30000
+esp32 main/noise_control.cpp SVC_FRAME_SCRATCH = (12 * 1024)
+esp32 main/noise_control.cpp SVC_FRAME_SCRATCH = (64 * 1024)
+esp32 main/noise_control.cpp VM_REFRESH_FAILURES = 3
+esp32 main/noise_control.cpp WS_BUF_SIZE = (4 * 1024)
+esp32 main/noise_control.cpp WS_HEADROOM = 32
+esp32 main/noise_control.h NOISE_CTRL_IDLE_CLOSE_MS = 20000
+esp32 main/noise_control.h NOISE_CTRL_KEEPALIVE_MS = 15000
+esp32 main/noise_control.h NOISE_CTRL_REQ_NO_SESSION = (-3)
+esp32 main/noise_control.h NOISE_CTRL_REQ_TOO_LARGE = (-2)
+esp32 main/noise_control.h NOISE_CTRL_REQ_WAIT_OPEN_MS = 10000
+esp32 main/noise_control.h NOISE_CTRL_START_HOLD_MAX_MS = 3000
+esp32 main/noise_control.h NOISE_CTRL_USER_TASK_MS = (2 * 60 * 1000)
+esp32 main/noise_control.h NOISE_CTRL_WAIT_MAX_MS = (15 * 60 * 1000)
+esp32 main/noise_tunnel.cpp TUN_KEEPALIVE_INTERVAL_US = (20 * 1000 * 1000)
+esp32 main/noise_tunnel.cpp TUN_KEEPALIVE_SENTINEL = 0x00
+esp32 main/noise_tunnel.cpp TUN_MAX_MSG_BYTES = 8192
+esp32 main/noise_tunnel.cpp TUN_REOPEN_INTERVAL_US = (5 * 1000 * 1000)
+esp32 main/noise_tunnel.cpp TUN_TX_BLOCKED_RECORD_US = (5 * 1000 * 1000)
+esp32 main/noise_tunnel.cpp TUN_TX_STALL_TIMEOUT_US = (30 * 1000 * 1000)
+esp32 main/noise_tunnel.cpp TX_POOL_SIZE = 4
+esp32 main/noise_tunnel.cpp TX_POOL_SIZE = 8
+esp32 main/pairing_transcript.h PAIRING_CONFIRM_TIMEOUT_SECONDS = 60
+esp32 main/pairing_transcript.h PAIRING_VERSION = 5
+esp32 main/sound_play.c SOUND_ANSWER_US = (55 * 1000000LL)
+esp32 main/sound_play.c SOUND_DECODE_US = (30 * 1000000LL)
+esp32 main/sound_play.c SOUND_DECODE_WORKSPACE = (64 * 1024)
+esp32 main/sound_play.c SOUND_MAX_BYTES = (16 * 1024 * 1024)
+esp32 main/sound_play.c SOUND_MAX_S = 600
+esp32 main/sound_play.c SOUND_PATH_MAX = 255
+esp32 main/sound_play.c SOUND_POLL_MS = 20
+esp32 main/sound_play.c SOUND_RATE = 16000
+esp32 main/sound_play.c SOUND_SEGMENT_US = (45 * 1000000LL)
+esp32 main/sound_play.c SOUND_SEG_BYTES_FIRST = (16 * 1024)
+esp32 main/sound_play.c SOUND_SEG_BYTES_MAX = (192 * 1024)
+esp32 main/sound_play.c SOUND_SEG_BYTES_MIN = (8 * 1024)
+esp32 main/sound_play.c SOUND_TASK_STACK = 6144
+esp32 main/sound_play.c SOUND_TIMEOUT_US = (45 * 1000000LL)
+esp32 main/voice_player.c AMP_TAIL_MS = 120
+esp32 main/voice_player.c BUFFER_BYTES = (10 * VOICE_PLAYER_RATE * sizeof(int16_t))
+esp32 main/voice_player.c PREBUFFER_BYTES = (600 * VOICE_PLAYER_RATE / 1000 * sizeof(int16_t))
+esp32 main/voice_player.h VOICE_PLAYER_RATE = 16000
+esp32 tests/test_avatar_request.py test_late_callbacks
+esp32 tests/test_link_encrypted_pairing_contract.py test_decrypted_json_and_task_secrets_are_zeroized
+esp32 tests/test_link_encrypted_pairing_contract.py test_decrypted_setup_actions_require_confirmed_session
+esp32 tests/test_link_encrypted_pairing_contract.py test_device_key_material_is_never_logged
+esp32 tests/test_link_encrypted_pairing_contract.py test_encrypted_provision_v2_requires_device_token_pair
+esp32 tests/test_link_encrypted_pairing_contract.py test_factory_signature_uses_strict_pairing_signer_policy
+esp32 tests/test_link_encrypted_pairing_contract.py test_plaintext_setup_is_hard_rejected
+esp32 tests/test_link_encrypted_pairing_contract.py test_plaintext_status_allowlist_is_minimal
+esp32 tests/test_link_encrypted_pairing_contract.py test_plaintext_statuses_close_after_pairing_ready_until_disconnect
+esp32 tests/test_link_encrypted_pairing_contract.py test_provision_v2_device_key_is_validated_before_setup_starts
+esp32 tests/test_link_encrypted_pairing_contract.py test_wifi_scan_results_require_encrypted_pairing
+esp32 tests/test_link_identity.py test_name_length_is_checked_at_build_time
+esp32 tests/test_link_identity.py test_names
+esp32 tests/test_link_identity.py test_sdk_token_pairing
+esp32 tests/test_link_identity.py test_the_apps_list_the_name
+esp32 tests/test_link_noise_session.py test_generation_helpers
+esp32 tests/test_link_noise_session.py test_the_end_of_the_control_stream_ends_the_session
+esp32 tests/test_link_noise_session.py test_upgrade_request_and_classification
+esp32 tests/test_link_noise_tunnel.py test_backpressure_ownership_fairness_and_failure
+esp32 tests/test_link_noise_tunnel.py test_c5_defaults_pass_the_config_guard
+esp32 tests/test_link_noise_tunnel.py test_config_guard_rejects_either_stale_tcp_limit
+esp32 tests/test_link_noise_tunnel.py test_control_attempted_send_failure_is_fatal
+esp32 tests/test_link_noise_tunnel.py test_control_contiguous_pressure_pause_resume_and_keepalives
+esp32 tests/test_link_noise_tunnel.py test_control_partial_teardown_and_stale_generation
+esp32 tests/test_link_noise_tunnel.py test_control_prefix_stream_and_no_whole_payload_copy
+esp32 tests/test_link_noise_tunnel.py test_dead_connection_reconnects_at_tunnel_timeout
+esp32 tests/test_link_noise_tunnel.py test_each_control_chunk_requires_total_free_burst_margin
+esp32 tests/test_link_noise_tunnel.py test_in_place_batches_keep_their_room_and_order
+esp32 tests/test_link_noise_tunnel.py test_internal_ram_bench_baseline_keeps_the_shared_receive_path
+esp32 tests/test_link_noise_tunnel.py test_silent_session_pings_then_reconnects
+esp32 tests/test_link_noise_tunnel.py test_sustained_fragmentation_makes_bounded_progress
+esp32 tests/test_link_noise_tunnel.py test_tunnel_ping_defers_under_fragmentation_and_retries
+esp32 tests/test_link_pairing_handshake.py test_a_dismiss_after_the_links_end_takes_nothing
+esp32 tests/test_link_pairing_handshake.py test_a_refused_record_ends_the_session
+esp32 tests/test_link_pairing_handshake.py test_a_request_after_the_commit_is_no_retry
+esp32 tests/test_link_pairing_handshake.py test_a_retry_that_outlasts_its_window_still_ends_the_session
+esp32 tests/test_link_pairing_handshake.py test_a_setup_retry_gets_its_own_window
+esp32 tests/test_link_pairing_handshake.py test_a_setup_retry_refused_at_the_gate_renews_nothing
+esp32 tests/test_link_pairing_handshake.py test_a_takeover_that_runs_out_is_named_until_its_link_ends
+esp32 tests/test_link_pairing_handshake.py test_actual_pairing_modes_and_session_transitions
+esp32 tests/test_link_pairing_handshake.py test_no_setup_retry_ends_the_session_saying_so
+esp32 tests/test_link_pairing_handshake.py test_record_counter_must_be_a_decimal_string
+esp32 tests/test_link_pairing_handshake.py test_record_counter_must_be_the_next_one
+esp32 tests/test_link_pairing_handshake.py test_record_counter_past_uint64_is_refused_not_wrapped
+esp32 tests/test_link_pairing_signer_policy.py test_empty_block_is_the_only_community_efuse_state
+esp32 tests/test_link_pairing_transcript.py test_firmware_v5_transcripts_match_shared_mobile_vectors
+esp32 tests/test_link_pairing_transcript.py test_shared_keys_proof_and_records
+esp32 tests/test_link_reset_forgets_pairings.py test_a_reset_that_restarts_before_forget_owner_live_forgets_the_history_first
+esp32 tests/test_link_reset_forgets_pairings.py test_after_an_owner_change_the_muse_settings_boot_at_their_defaults
+esp32 tests/test_link_reset_forgets_pairings.py test_an_owner_change_keeps_the_new_phones_bond
+esp32 tests/test_link_reset_forgets_pairings.py test_every_unpair_and_reset_path_reaches_it
+esp32 tests/test_link_reset_forgets_pairings.py test_forget_bonds
+esp32 tests/test_link_reset_forgets_pairings.py test_the_chat_sessions_forget_drops_a_reply_the_old_session_stored
+esp32 tests/test_link_reset_forgets_pairings.py test_the_shared_reset_calls_it_after_the_verified_erase
+esp32 tests/test_link_sound_play.py test_download_session_fencing_and_results
+esp32 tests/test_link_sound_play.py test_gated_on_its_own_option_in_both_places
+esp32 tests/test_muse_chat_device_auth.py test_device_credentials_go_only_to_device_host
+esp32 tests/test_muse_chat_device_auth.py test_device_hands_out_its_control_session_host
+esp32 tests/test_muse_chat_device_auth.py test_the_muse_server_setting_is_read_only_for_a_muse_token
+esp32 tests/test_muse_chat_json_hooks.py test_a_host_that_keeps_its_hooks_keeps_them
+esp32 tests/test_muse_chat_json_hooks.py test_default_installs_its_own_allocator
+esp32 tests/test_muse_chat_json_hooks.py test_muse_chat_start_installs_the_hooks_only_through_that_code
+esp32 tests/test_muse_chat_link_errors.py test_a_corrected_row_shows_its_text_in_place
+esp32 tests/test_muse_chat_link_errors.py test_a_correction_behind_the_reading_is_read_again
+esp32 tests/test_muse_chat_link_errors.py test_a_declined_reply_named_ours_later_is_the_reply
+esp32 tests/test_muse_chat_link_errors.py test_a_declined_reply_stays_declined_after_our_row
+esp32 tests/test_muse_chat_link_errors.py test_a_draft_emptied_as_taken_after_a_take_back_keeps_the_turn_waiting
+esp32 tests/test_muse_chat_link_errors.py test_a_final_emptied_after_a_take_back_keeps_the_turn_waiting
+esp32 tests/test_muse_chat_link_errors.py test_a_final_named_anothers_as_the_voice_task_takes_it_keeps_the_turn_waiting
+esp32 tests/test_muse_chat_link_errors.py test_a_finished_provisional_reply_named_anothers_later_isnt_shown
+esp32 tests/test_muse_chat_link_errors.py test_a_foreign_row_then_its_parentless_done_before_the_ack_isnt_shown
+esp32 tests/test_muse_chat_link_errors.py test_a_late_emptied_row_after_a_newer_user_row_takes_back_the_reply
+esp32 tests/test_muse_chat_link_errors.py test_a_late_piece_of_a_shown_reply_keeps_the_next_ones_text
+esp32 tests/test_muse_chat_link_errors.py test_a_late_piece_of_a_widget_only_final_leaves_the_next_reply
+esp32 tests/test_muse_chat_link_errors.py test_a_live_done_after_the_shown_row_keeps_the_rows_text
+esp32 tests/test_muse_chat_link_errors.py test_a_long_ids_canonical_row_empties_its_reply
+esp32 tests/test_muse_chat_link_errors.py test_a_message_emptied_before_it_streamed_never_shows
+esp32 tests/test_muse_chat_link_errors.py test_a_named_reply_after_another_clients_row_keeps_its_pieces
+esp32 tests/test_muse_chat_link_errors.py test_a_parentless_row_after_our_row_is_judged_where_its_done_came
+esp32 tests/test_muse_chat_link_errors.py test_a_replaced_foreign_stream_finished_before_the_ack_stays_anothers
+esp32 tests/test_muse_chat_link_errors.py test_a_replaced_stream_keeps_the_request_it_named
+esp32 tests/test_muse_chat_link_errors.py test_a_reply_emptied_again_after_its_text_came_back_goes
+esp32 tests/test_muse_chat_link_errors.py test_a_reply_shown_again_after_the_ninth_can_be_taken_back
+esp32 tests/test_muse_chat_link_errors.py test_a_row_without_text_after_the_shown_row_keeps_its_text
+esp32 tests/test_muse_chat_link_errors.py test_a_self_named_piece_of_another_requests_reply_never_shows
+esp32 tests/test_muse_chat_link_errors.py test_a_self_parented_row_after_a_widget_only_done_shows
+esp32 tests/test_muse_chat_link_errors.py test_a_shown_parentless_reply_emptied_after_another_clients_row_is_taken_back
+esp32 tests/test_muse_chat_link_errors.py test_a_shown_reply_emptied_after_another_clients_row_is_taken_back
+esp32 tests/test_muse_chat_link_errors.py test_a_stale_emptied_done_after_a_widget_only_row_leaves_it
+esp32 tests/test_muse_chat_link_errors.py test_a_take_back_after_an_unshown_ninth_reply
+esp32 tests/test_muse_chat_link_errors.py test_a_take_back_before_the_reading_keeps_its_place
+esp32 tests/test_muse_chat_link_errors.py test_a_take_back_is_kept_under_queue_pressure
+esp32 tests/test_muse_chat_link_errors.py test_a_taken_parentless_final_named_anothers_keeps_the_turn_waiting
+esp32 tests/test_muse_chat_link_errors.py test_a_textless_row_keeps_the_dones_text
+esp32 tests/test_muse_chat_link_errors.py test_a_third_shown_reply_emptied_after_another_clients_row_is_taken_back
+esp32 tests/test_muse_chat_link_errors.py test_a_transcript_reply_cut_at_the_caption_keeps_whole_characters
+esp32 tests/test_muse_chat_link_errors.py test_a_user_row_with_a_lower_persisted_sequence_is_heard
+esp32 tests/test_muse_chat_link_errors.py test_a_widget_only_final_named_anothers_or_emptied_before_a_poll_goes
+esp32 tests/test_muse_chat_link_errors.py test_ack_rejection_remembers_pending_and_partial_message_ids
+esp32 tests/test_muse_chat_link_errors.py test_an_emptied_row_leaves_the_other_reply_reviewed
+esp32 tests/test_muse_chat_link_errors.py test_an_emptied_row_shows_nothing_of_what_streamed
+esp32 tests/test_muse_chat_link_errors.py test_an_emptied_row_takes_back_a_reply_after_a_repeated_row
+esp32 tests/test_muse_chat_link_errors.py test_an_emptied_row_takes_back_a_shown_reply
+esp32 tests/test_muse_chat_link_errors.py test_an_emptied_row_takes_nothing_else_back_at_a_full_reply
+esp32 tests/test_muse_chat_link_errors.py test_an_emptied_then_corrected_reply_before_a_poll_shows_the_correction
+esp32 tests/test_muse_chat_link_errors.py test_an_unshown_reply_and_its_row_are_reviewed_once
+esp32 tests/test_muse_chat_link_errors.py test_an_unshown_reply_emptied_leaves_the_review
+esp32 tests/test_muse_chat_link_errors.py test_another_clients_reply_before_the_ack_is_not_its_reply
+esp32 tests/test_muse_chat_link_errors.py test_another_clients_reply_while_the_note_waits_is_not_its_reply
+esp32 tests/test_muse_chat_link_errors.py test_authorization_failures_closed_stream_and_timeout_recover
+esp32 tests/test_muse_chat_link_errors.py test_each_of_eight_shown_replies_can_be_taken_back
+esp32 tests/test_muse_chat_link_errors.py test_eight_take_backs_and_an_unshown_one_all_go
+esp32 tests/test_muse_chat_link_errors.py test_field_precedence_escaping_and_utf8_boundaries
+esp32 tests/test_muse_chat_link_errors.py test_fragmented_early_reply_ack_order_and_deduplication
+esp32 tests/test_muse_chat_link_errors.py test_large_final_metadata_and_caption_use_bounded_receive_memory
+esp32 tests/test_muse_chat_link_errors.py test_no_interleaving_of_take_backs_settles_a_turn_with_nothing_of_its_reply
+esp32 tests/test_muse_chat_link_errors.py test_own_row_and_reply_before_the_ack_are_its_reply
+esp32 tests/test_muse_chat_link_errors.py test_pieces_naming_their_own_reply_are_its_text
+esp32 tests/test_muse_chat_link_errors.py test_rejected_message_deltas_do_not_complete_turn
+esp32 tests/test_muse_chat_link_errors.py test_rejection_capacity_preserves_correlation_and_resets
+esp32 tests/test_muse_chat_link_errors.py test_retry_after_oom_overflow_send_failure_and_cancelled_frames
+esp32 tests/test_muse_chat_link_errors.py test_rows_and_live_events_are_numbered_apart
+esp32 tests/test_muse_chat_link_errors.py test_self_parented_pieces_and_a_canonical_row_show_the_reply
+esp32 tests/test_muse_chat_link_errors.py test_shared_voice_note_format_requests_text_replies
+esp32 tests/test_muse_chat_link_errors.py test_take_backs_after_a_ninth_reply_all_go
+esp32 tests/test_muse_chat_link_errors.py test_the_caption_lookup_shows_nothing_after_a_take_back
+esp32 tests/test_muse_chat_link_errors.py test_the_first_reply_is_taken_back_under_queue_pressure
+esp32 tests/test_muse_chat_link_errors.py test_the_reply_holds_only_text_it_can_take_back
+esp32 tests/test_muse_chat_link_errors.py test_the_reply_shows_the_shared_reply_text_vectors
+esp32 tests/test_muse_chat_link_errors.py test_three_foreign_rows_then_the_first_ones_done_before_the_ack_isnt_shown
+esp32 tests/test_muse_chat_link_errors.py test_transcript_and_multiple_complete_lines_need_no_receive_allocation
+esp32 tests/test_muse_chat_link_errors.py test_two_foreign_starts_before_the_ack_stay_anothers
+esp32 tests/test_muse_chat_link_errors.py test_two_take_backs_and_a_final_before_a_poll_take_both_back
+esp32 tests/test_muse_chat_link_errors.py test_unrelated_events_do_not_fill_reply_queue
+esp32 tests/test_muse_chat_link_errors.py test_widget_references_are_stripped_from_reply_captions
+esp32 tests/test_muse_chat_link_errors.py test_widget_references_match_the_same_rows_without_them
+esp32 tests/test_muse_chat_link_note.py test_stage_boundaries
+esp32 tests/test_muse_chat_link_note.py test_uneven_frames_across_several_stages
+esp32 tests/test_muse_chat_liveness.py test_a_close_behind_the_pong_is_read_before_the_turn
+esp32 tests/test_muse_chat_liveness.py test_a_connection_heard_from_just_now_is_used_without_a_ping
+esp32 tests/test_muse_chat_liveness.py test_a_connection_whose_reads_wait_for_local_room_is_kept
+esp32 tests/test_muse_chat_liveness.py test_a_forgotten_connection_is_replaced_and_the_turn_goes_out
+esp32 tests/test_muse_chat_liveness.py test_a_frame_stalled_behind_the_pong_ends_with_the_probe
+esp32 tests/test_muse_chat_liveness.py test_a_frame_that_starts_and_stalls_ends_with_the_probe
+esp32 tests/test_muse_chat_liveness.py test_a_live_idle_connection_is_kept_after_one_ping
+esp32 tests/test_muse_chat_liveness.py test_a_ping_the_socket_wont_take_ends_with_the_probe
+esp32 tests/test_muse_chat_liveness.py test_a_pong_that_cant_be_written_fails_the_connection
+esp32 tests/test_muse_chat_session.py test_a_canonical_row_emptying_the_pickers_message_clears_its_question
+esp32 tests/test_muse_chat_session.py test_a_canonical_row_repeating_the_pickers_widget_keeps_its_answer
+esp32 tests/test_muse_chat_session.py test_a_declined_reply_named_ours_later_is_the_reply
+esp32 tests/test_muse_chat_session.py test_a_declined_reply_stays_declined_after_our_row
+esp32 tests/test_muse_chat_session.py test_a_disconnect_mid_line_releases_the_grown_buffer
+esp32 tests/test_muse_chat_session.py test_a_dropped_cut_short_reply_leaves_room_after_a_lost_one
+esp32 tests/test_muse_chat_session.py test_a_dropped_cut_short_reply_leaves_room_in_review
+esp32 tests/test_muse_chat_session.py test_a_failed_shrink_keeps_the_larger_buffer_working
+esp32 tests/test_muse_chat_session.py test_a_failed_task_start_frees_the_stream_line_buffers
+esp32 tests/test_muse_chat_session.py test_a_final_without_display_text_falls_through
+esp32 tests/test_muse_chat_session.py test_a_finished_row_before_the_ack_after_held_text_shows_it_once
+esp32 tests/test_muse_chat_session.py test_a_foreign_textless_row_before_the_ack_keeps_its_console_index
+esp32 tests/test_muse_chat_session.py test_a_held_reply_emptied_before_the_ack_ends_emptied
+esp32 tests/test_muse_chat_session.py test_a_held_reply_is_judged_by_the_row_it_followed
+esp32 tests/test_muse_chat_session.py test_a_late_done_after_the_turn_keeps_a_picker_question_empty
+esp32 tests/test_muse_chat_session.py test_a_late_done_event_keeps_a_picker_question_empty
+esp32 tests/test_muse_chat_session.py test_a_late_done_event_keeps_an_emptied_message_empty
+esp32 tests/test_muse_chat_session.py test_a_late_done_of_a_message_emptied_earlier_isnt_the_next_reply
+esp32 tests/test_muse_chat_session.py test_a_late_row_for_a_textless_done_is_held_to_play
+esp32 tests/test_muse_chat_session.py test_a_later_emptied_reply_is_taken_back_from_review
+esp32 tests/test_muse_chat_session.py test_a_later_emptied_reply_leaves_the_next_one_reviewed_whole
+esp32 tests/test_muse_chat_session.py test_a_later_emptied_row_clears_a_reply_whose_caption_is_paced
+esp32 tests/test_muse_chat_session.py test_a_later_emptied_row_drops_a_done_reply_not_yet_spoken
+esp32 tests/test_muse_chat_session.py test_a_later_emptied_row_tells_the_console_reader
+esp32 tests/test_muse_chat_session.py test_a_later_emptied_whole_reply_leaves_the_other_reviewed
+esp32 tests/test_muse_chat_session.py test_a_later_emptied_whole_typed_reply_tells_the_console_reader
+esp32 tests/test_muse_chat_session.py test_a_line_after_a_long_one_in_the_same_piece_parses
+esp32 tests/test_muse_chat_session.py test_a_line_over_the_cap_is_skipped_and_the_buffer_goes_back
+esp32 tests/test_muse_chat_session.py test_a_long_line_arrives_whole_and_the_buffer_goes_back
+esp32 tests/test_muse_chat_session.py test_a_long_transcript_of_four_byte_characters_is_read_whole
+esp32 tests/test_muse_chat_session.py test_a_long_transcript_row_is_read_not_replaced_by_content
+esp32 tests/test_muse_chat_session.py test_a_message_given_text_after_another_started_is_the_caption
+esp32 tests/test_muse_chat_session.py test_a_message_given_text_again_is_paced_again
+esp32 tests/test_muse_chat_session.py test_a_message_given_text_again_while_paced_gets_a_fresh_slot
+esp32 tests/test_muse_chat_session.py test_a_missing_stream_line_buffer_fails_the_start_and_frees_the_others
+esp32 tests/test_muse_chat_session.py test_a_picker_question_from_a_transcript_leaves_commentary_out
+esp32 tests/test_muse_chat_session.py test_a_piece_after_the_row_adds_nothing
+esp32 tests/test_muse_chat_session.py test_a_provisional_reply_named_anothers_later_isnt_ours
+esp32 tests/test_muse_chat_session.py test_a_provisional_reply_paced_then_named_anothers_doesnt_end_the_turn
+esp32 tests/test_muse_chat_session.py test_a_rejected_reply_isnt_a_late_replys_request
+esp32 tests/test_muse_chat_session.py test_a_replayed_own_row_doesnt_take_another_clients_reply
+esp32 tests/test_muse_chat_session.py test_a_reply_bound_before_a_user_row_goes_on_whole
+esp32 tests/test_muse_chat_session.py test_a_reply_emptied_after_its_turn_leaves_review
+esp32 tests/test_muse_chat_session.py test_a_reply_emptied_during_the_next_turn_leaves_review
+esp32 tests/test_muse_chat_session.py test_a_reply_to_a_rejected_reply_isnt_ours
+esp32 tests/test_muse_chat_session.py test_a_reply_to_an_emptied_message_is_held
+esp32 tests/test_muse_chat_session.py test_a_retracted_reply_stops_the_providers_audio_and_restores_speak_afresh
+esp32 tests/test_muse_chat_session.py test_a_row_not_ready_yet_keeps_a_held_reply
+esp32 tests/test_muse_chat_session.py test_a_row_not_ready_yet_keeps_a_picker_question
+esp32 tests/test_muse_chat_session.py test_a_row_not_ready_yet_with_an_empty_transcript_keeps_a_question
+esp32 tests/test_muse_chat_session.py test_a_self_named_piece_then_another_requests_row_keeps_nothing
+esp32 tests/test_muse_chat_session.py test_a_stale_done_repeating_the_pickers_widget_keeps_its_question
+esp32 tests/test_muse_chat_session.py test_a_stale_live_done_keeps_a_restored_message
+esp32 tests/test_muse_chat_session.py test_a_stale_live_done_keeps_a_restored_question
+esp32 tests/test_muse_chat_session.py test_a_start_dropped_at_the_ack_named_ours_after_it_is_the_reply
+esp32 tests/test_muse_chat_session.py test_a_start_named_ours_before_the_ack_is_kept
+esp32 tests/test_muse_chat_session.py test_a_stream_ended_by_its_handler_is_shrunk_when_reopened
+esp32 tests/test_muse_chat_session.py test_a_textless_finished_row_before_the_ack_keeps_the_held_text
+esp32 tests/test_muse_chat_session.py test_a_title_in_the_same_words_stays_when_the_message_is_emptied
+esp32 tests/test_muse_chat_session.py test_a_transcript_longer_than_a_message_is_read_whole
+esp32 tests/test_muse_chat_session.py test_a_typed_emptied_reply_tells_the_console_reader
+esp32 tests/test_muse_chat_session.py test_a_typed_final_and_its_row_are_reviewed_once
+esp32 tests/test_muse_chat_session.py test_a_typed_reply_after_a_rejected_one_keeps_its_own_index
+esp32 tests/test_muse_chat_session.py test_a_typed_turns_reply_is_never_spoken
+esp32 tests/test_muse_chat_session.py test_a_wake_for_an_emptied_reply_keeps_waiting_for_the_answer
+esp32 tests/test_muse_chat_session.py test_ack_parent_reply_chain_and_parentless_messages_still_work
+esp32 tests/test_muse_chat_session.py test_an_emptied_display_text_drops_the_streamed_reply
+esp32 tests/test_muse_chat_session.py test_an_emptied_message_given_text_again_finishes_with_it
+esp32 tests/test_muse_chat_session.py test_an_emptied_message_given_transcript_text_again_finishes_with_it
+esp32 tests/test_muse_chat_session.py test_an_emptied_message_of_a_busy_turn_still_plays_its_text_later
+esp32 tests/test_muse_chat_session.py test_an_emptied_reply_is_not_reviewed
+esp32 tests/test_muse_chat_session.py test_an_emptied_reply_replaced_in_review_reloads_a_shown_copy
+esp32 tests/test_muse_chat_session.py test_an_emptied_row_clears_a_picker_question_shown_before
+esp32 tests/test_muse_chat_session.py test_an_emptied_row_drops_a_held_late_reply
+esp32 tests/test_muse_chat_session.py test_an_emptied_row_drops_a_held_late_reply_during_another_turn
+esp32 tests/test_muse_chat_session.py test_an_emptied_row_keeps_a_widget_title_as_the_question
+esp32 tests/test_muse_chat_session.py test_an_emptied_row_never_gives_a_picker_the_draft_as_its_question
+esp32 tests/test_muse_chat_session.py test_an_emptied_row_without_widgets_clears_its_question
+esp32 tests/test_muse_chat_session.py test_an_emptied_transcript_drops_the_streamed_reply
+esp32 tests/test_muse_chat_session.py test_an_emptied_transcript_entry_never_gives_a_picker_raw_content
+esp32 tests/test_muse_chat_session.py test_an_empty_transcript_string_never_gives_a_picker_raw_content
+esp32 tests/test_muse_chat_session.py test_an_unreadable_transcript_entry_keeps_the_reply
+esp32 tests/test_muse_chat_session.py test_another_clients_answer_started_before_the_ack_is_not_the_reply
+esp32 tests/test_muse_chat_session.py test_another_clients_named_reply_before_the_ack_never_shows
+esp32 tests/test_muse_chat_session.py test_another_clients_reply_while_the_note_waits_is_not_its_reply
+esp32 tests/test_muse_chat_session.py test_another_clients_row_while_recording_isnt_ours
+esp32 tests/test_muse_chat_session.py test_another_clients_text_before_the_ack_never_shows
+esp32 tests/test_muse_chat_session.py test_another_clients_textless_finished_row_before_the_ack_shows_nothing
+esp32 tests/test_muse_chat_session.py test_another_clients_unfinished_row_before_the_ack_never_shows
+esp32 tests/test_muse_chat_session.py test_busy_voice_without_messages_fails_at_cap
+esp32 tests/test_muse_chat_session.py test_capped_voice_with_queued_or_active_playback_is_incomplete
+esp32 tests/test_muse_chat_session.py test_completed_voice_at_cap_is_complete_only_when_the_agent_is_idle
+esp32 tests/test_muse_chat_session.py test_completed_voice_reply_has_empty_done_text
+esp32 tests/test_muse_chat_session.py test_control_frames_over_125_bytes_fail_the_connection_without_a_pong
+esp32 tests/test_muse_chat_session.py test_cut_only_when_samples_are_left_out_8khz_refused_and_each_search_bounded
+esp32 tests/test_muse_chat_session.py test_dictated_turns_name_the_device_and_typed_turns_do_not
+esp32 tests/test_muse_chat_session.py test_every_foreign_start_before_the_ack_goes_at_the_ack
+esp32 tests/test_muse_chat_session.py test_held_rows_still_play_after_a_newer_request_is_remembered
+esp32 tests/test_muse_chat_session.py test_idle_canonical_transcript_supplies_the_picker_question
+esp32 tests/test_muse_chat_session.py test_idle_widget_and_phone_selection_use_the_real_adapter
+esp32 tests/test_muse_chat_session.py test_incomplete_or_missing_tts_provider_keeps_replies_text
+esp32 tests/test_muse_chat_session.py test_late_reply_is_the_row_naming_the_request_and_plays_once
+esp32 tests/test_muse_chat_session.py test_late_reply_row_numbered_below_a_newer_user_row_is_held
+esp32 tests/test_muse_chat_session.py test_late_reply_row_numbered_below_live_events_content_only_or_envelope_id_is_held
+esp32 tests/test_muse_chat_session.py test_late_turn_takes_chained_rows_and_never_half_a_message
+esp32 tests/test_muse_chat_session.py test_latest_reply_capture_and_caption_pace
+esp32 tests/test_muse_chat_session.py test_latest_reply_reloads_a_shown_reply_emptied_after_two_newer_turns
+esp32 tests/test_muse_chat_session.py test_long_reply_character_split_across_pieces_is_left_out
+esp32 tests/test_muse_chat_session.py test_long_reply_cut_inside_a_character_keeps_whole_characters
+esp32 tests/test_muse_chat_session.py test_long_reply_is_paced_to_the_text_kept
+esp32 tests/test_muse_chat_session.py test_long_transcript_only_late_reply_keeps_whole_utf8_characters
+esp32 tests/test_muse_chat_session.py test_messages_the_turn_played_are_not_announced_again
+esp32 tests/test_muse_chat_session.py test_more_pieces_before_the_ack_than_held_bind_none_half_finished
+esp32 tests/test_muse_chat_session.py test_no_memory_for_a_late_reply_leaves_nothing_held
+esp32 tests/test_muse_chat_session.py test_no_turn_without_a_node_id
+esp32 tests/test_muse_chat_session.py test_other_requests_status_and_overdue_rows_do_not_count
+esp32 tests/test_muse_chat_session.py test_own_user_row_before_the_ack_keeps_the_reply
+esp32 tests/test_muse_chat_session.py test_partial_voice_reply_is_incomplete_at_cap
+esp32 tests/test_muse_chat_session.py test_pending_request_is_forgotten_when_muse_stops_or_after_the_cap
+esp32 tests/test_muse_chat_session.py test_pings_up_to_125_bytes_get_an_exact_pong_and_the_stream_stays_in_step
+esp32 tests/test_muse_chat_session.py test_rejected_deltas_do_not_emit_or_complete_voice_or_typed_replies
+esp32 tests/test_muse_chat_session.py test_rejection_capacity_preserves_correlation
+esp32 tests/test_muse_chat_session.py test_replies_show_the_shared_reply_text_vectors
+esp32 tests/test_muse_chat_session.py test_review_keeps_the_last_answer_through_a_detach_notice
+esp32 tests/test_muse_chat_session.py test_self_named_pieces_after_another_clients_row_are_ours
+esp32 tests/test_muse_chat_session.py test_short_lines_never_grow_the_buffer
+esp32 tests/test_muse_chat_session.py test_slow_reply_detaches_only_while_muse_says_it_is_working
+esp32 tests/test_muse_chat_session.py test_start_with_every_buffer_starts_the_task
+esp32 tests/test_muse_chat_session.py test_the_8khz_frame_is_the_mixed_block_case
+esp32 tests/test_muse_chat_session.py test_the_canonical_prefix_alone_gives_no_picker
+esp32 tests/test_muse_chat_session.py test_the_caption_lookup_shows_nothing_once_the_reply_is_taken_back
+esp32 tests/test_muse_chat_session.py test_the_main_chats_status_reaches_the_face
+esp32 tests/test_muse_chat_session.py test_the_users_own_row_never_hides_the_reply_deltas
+esp32 tests/test_muse_chat_session.py test_transcript_only_progress_and_final_reply_play_after_detaching
+esp32 tests/test_muse_chat_session.py test_transcript_only_reply_arriving_during_the_notice_is_spoken
+esp32 tests/test_muse_chat_session.py test_transcript_only_reply_never_reads_another_message_in_its_place
+esp32 tests/test_muse_chat_session.py test_transcript_only_reply_reads_its_own_message_without_commentary
+esp32 tests/test_muse_chat_session.py test_tts_provider_declining_or_failing_falls_back_to_silence
+esp32 tests/test_muse_chat_session.py test_tts_provider_speaks_the_reply
+esp32 tests/test_muse_chat_session.py test_typed_cap_keeps_complete_false
+esp32 tests/test_muse_chat_session.py test_typed_reply_at_cap_is_complete_only_when_finished_and_idle
+esp32 tests/test_muse_chat_session.py test_watcher_rejected_deltas_and_parents_are_unchanged
+esp32 tests/test_muse_chat_session.py test_watcher_review_keeps_full_final_and_long_streamed_reply
+esp32 tests/test_muse_chat_session.py test_watcher_review_keeps_the_caption_pace_inside_the_turn_cap
+esp32 tests/test_muse_chat_session.py test_watcher_review_replaces_each_typed_or_spoken_turn
+esp32 tests/test_muse_chat_session.py test_widget_done_uses_only_its_own_streamed_question
+esp32 tests/test_muse_chat_session.py test_widget_split_at_every_byte
+esp32 tests/test_muse_chat_upgrade.py test_a_full_buffer_with_no_terminator
+esp32 tests/test_muse_chat_upgrade.py test_a_short_response_is_read_no_further_than_it_came
+esp32 tests/test_muse_chat_upgrade.py test_an_oversized_rejection_still_reads_its_status
+esp32 tests/test_muse_chat_upgrade.py test_status_lines
+esp32 tests/test_muse_serial_chat.py test_a_final_after_message_done_replaces_the_message
+esp32 tests/test_muse_serial_chat.py test_a_line_break_cant_start_another_command
+esp32 tests/test_muse_serial_chat.py test_atoms3_finds_stock_or_idf_usb_without_listing_ports_twice
+esp32 tests/test_muse_serial_chat.py test_core2_takes_either_usb_bridge
+esp32 tests/test_muse_serial_chat.py test_cut_off_reply_still_shows_held_messages
+esp32 tests/test_muse_serial_chat.py test_description
+esp32 tests/test_muse_serial_chat.py test_failed_turn_still_shows_held_messages
+esp32 tests/test_muse_serial_chat.py test_final_replaces_short_stream
+esp32 tests/test_muse_serial_chat.py test_final_shows_only_what_the_stream_missed
+esp32 tests/test_muse_serial_chat.py test_finds_the_file
+esp32 tests/test_muse_serial_chat.py test_held_message_streams_once_its_turn_comes
+esp32 tests/test_muse_serial_chat.py test_lcd7_uses_ch343_for_chat_and_flash
+esp32 tests/test_muse_serial_chat.py test_long_final_comes_in_several_lines
+esp32 tests/test_muse_serial_chat.py test_long_text_splits_between_characters
+esp32 tests/test_muse_serial_chat.py test_message_survives_the_trip_in
+esp32 tests/test_muse_serial_chat.py test_messages_streaming_together_dont_interleave
+esp32 tests/test_muse_serial_chat.py test_no_file
+esp32 tests/test_muse_serial_chat.py test_one_message_streams_as_it_comes
+esp32 tests/test_muse_serial_chat.py test_p4lcd35_uses_ch343_for_chat_and_flash
+esp32 tests/test_muse_serial_chat.py test_paced_writes_are_small_and_whole
+esp32 tests/test_muse_serial_chat.py test_reply_survives_the_console
+esp32 tests/test_muse_serial_chat.py test_short_message_isnt_intact
+esp32 tests/test_muse_serial_chat.py test_unpaced_writes_go_at_once
+esp32 tests/test_muse_serial_chat.py test_watcher_takes_commands_on_its_s3_port
+esp32 tests/test_muse_side_chat.py test_a_chat_chosen_between_turns_is_followed_at_once_but_not_during_a_call
+esp32 tests/test_muse_side_chat.py test_a_chat_chosen_during_a_turn_is_followed_from_the_next_turn
+esp32 tests/test_muse_side_chat.py test_a_chat_chosen_during_a_typed_turn_is_the_next_ones
+esp32 tests/test_muse_side_chat.py test_a_chat_chosen_meanwhile_is_not_replaced
+esp32 tests/test_muse_side_chat.py test_a_choice_in_settings_is_stored_before_it_returns
+esp32 tests/test_muse_side_chat.py test_a_deleted_side_chats_note_goes_again_to_a_new_one_stored_off_the_sessions_task
+esp32 tests/test_muse_side_chat.py test_a_side_chat_muse_hasnt_made_is_followed_from_its_first_notes_ack
+esp32 tests/test_muse_side_chat.py test_a_side_chat_muse_hasnt_made_is_followed_once_a_call_to_it_is_over
+esp32 tests/test_muse_side_chat.py test_an_acknowledged_note_is_reported_sent_when_its_new_subscription_cant_open
+esp32 tests/test_muse_side_chat.py test_an_owner_change_drops_the_side_chats
+esp32 tests/test_muse_side_chat.py test_ids_read_from_flash_are_checked_before_they_reach_a_request
+esp32 tests/test_muse_side_chat.py test_the_last_choice_is_the_one_stored
+esp32 tests/test_muse_side_chat.py test_the_sessions_replacement_takes_effect_at_once_and_is_stored_off_its_task
+esp32 tests/test_muse_side_chat.py test_without_a_task_the_replacement_holds_for_this_boot_and_the_next_tries_again
+esp32 tests/test_muse_video.py test_a_loss_never_splices_onto_a_frames_prefix
+esp32 tests/test_muse_video.py test_a_still_after_a_missing_frame_asks_for_a_keyframe
+esp32 tests/test_muse_video.py test_restart_while_the_consumer_pops
+esp32 tests/test_muse_video.py test_ring_and_wire
+esp32 tests/test_muse_video.py test_unique_across_two_decoders
+esp32 tests/test_muse_video.py test_wifi_start_needs_the_users_view
+esp32 tests/test_muse_voice_call.py test_a_build_without_a_screen_says_so_at_admission
+esp32 tests/test_muse_voice_call.py test_a_call_is_kept_until_its_end_is_confirmed
+esp32 tests/test_muse_voice_call.py test_a_capture_cut_short_before_the_release_is_no_tap
+esp32 tests/test_muse_voice_call.py test_a_client_gone_mid_turn_leaves_the_ring_idle
+esp32 tests/test_muse_voice_call.py test_a_crash_leaves_the_call_and_the_next_start_ends_it
+esp32 tests/test_muse_voice_call.py test_a_device_barge_in_ends_the_reply_without_waiting_for_its_done
+esp32 tests/test_muse_voice_call.py test_a_hands_free_note_stops_at_its_own_limit
+esp32 tests/test_muse_voice_call.py test_a_hands_free_reply_is_over_once_finished_played_and_captioned
+esp32 tests/test_muse_voice_call.py test_a_hands_free_reply_is_over_when_its_turn_settles_by_name
+esp32 tests/test_muse_voice_call.py test_a_hang_up_while_registering_places_no_call
+esp32 tests/test_muse_voice_call.py test_a_later_call_replaces_the_earlier_calls_record_in_one_write
+esp32 tests/test_muse_voice_call.py test_a_press_during_a_hands_free_note_holds_it_until_the_release
+esp32 tests/test_muse_voice_call.py test_a_press_while_the_wake_waits_for_speech_is_a_turn_of_its_own
+esp32 tests/test_muse_voice_call.py test_a_saved_call_longer_than_its_room_is_forgotten
+esp32 tests/test_muse_voice_call.py test_a_server_hold_after_a_device_barge_in_lets_no_reply_audio_through
+esp32 tests/test_muse_voice_call.py test_a_side_chat_call_goes_live_only_on_a_readiness_naming_that_chat
+esp32 tests/test_muse_voice_call.py test_admission_kind_and_zone
+esp32 tests/test_muse_voice_call.py test_admission_record
+esp32 tests/test_muse_voice_call.py test_admission_record_with_thread_id
+esp32 tests/test_muse_voice_call.py test_an_earlier_call_keeps_the_record_when_a_later_one_drops_before_it_is_up
+esp32 tests/test_muse_voice_call.py test_an_earlier_unconfirmed_call_keeps_the_record_until_a_later_call_is_up
+esp32 tests/test_muse_voice_call.py test_an_interrupted_reply_settling_late_keeps_the_new_turn_unanswered
+esp32 tests/test_muse_voice_call.py test_an_older_items_late_stop_after_a_server_hold_lifts_no_fence
+esp32 tests/test_muse_voice_call.py test_backpressure_takes_a_whole_frame
+esp32 tests/test_muse_voice_call.py test_barge_in_flush_is_fenced
+esp32 tests/test_muse_voice_call.py test_barge_in_resyncs_the_downlink
+esp32 tests/test_muse_voice_call.py test_base64_is_strict
+esp32 tests/test_muse_voice_call.py test_ble_press_goes_to_the_phone_wifi_press_is_a_call
+esp32 tests/test_muse_voice_call.py test_calls_off_leaves_the_session_as_it_was
+esp32 tests/test_muse_voice_call.py test_calls_on_without_registration_leave_no_registration_in_the_session
+esp32 tests/test_muse_voice_call.py test_captions_that_arent_utf8_stay_within_a_page
+esp32 tests/test_muse_voice_call.py test_cjk_captions_page_between_characters_and_fill_a_longer_page
+esp32 tests/test_muse_voice_call.py test_cleanup_expires
+esp32 tests/test_muse_voice_call.py test_cleanup_tries_are_bounded
+esp32 tests/test_muse_voice_call.py test_device_barge_in_before_the_reply_speaks_keeps_all_of_it_quiet
+esp32 tests/test_muse_voice_call.py test_device_barge_in_cancels_the_open_response_after_a_late_done
+esp32 tests/test_muse_voice_call.py test_device_barge_in_fence_lifts_at_the_callers_turn
+esp32 tests/test_muse_voice_call.py test_device_barge_in_fence_lifts_only_on_the_callers_own_stop
+esp32 tests/test_muse_voice_call.py test_device_barge_in_flushes_even_if_the_cancel_cannot_be_sent
+esp32 tests/test_muse_voice_call.py test_device_barge_in_resyncs_the_downlink
+esp32 tests/test_muse_voice_call.py test_downlink_audio_and_events
+esp32 tests/test_muse_voice_call.py test_early_media_answers_its_turn_and_a_lost_reply_keeps_it_once
+esp32 tests/test_muse_voice_call.py test_end_call_body
+esp32 tests/test_muse_voice_call.py test_error_before_session
+esp32 tests/test_muse_voice_call.py test_every_admission_field_is_in_the_protocol_doc
+esp32 tests/test_muse_voice_call.py test_generations_fence_calls
+esp32 tests/test_muse_voice_call.py test_greeting_hook
+esp32 tests/test_muse_voice_call.py test_hands_free_device_barge_in_cancels_and_drops_the_reply
+esp32 tests/test_muse_voice_call.py test_hands_free_playback_is_ordered_and_cushioned
+esp32 tests/test_muse_voice_call.py test_hands_free_shows_working_while_muse_is_on_it
+esp32 tests/test_muse_voice_call.py test_hands_free_side_speech_suppression_is_silent
+esp32 tests/test_muse_voice_call.py test_hands_free_wait_with_no_press_is_idle_and_a_failed_mic_backs_off
+esp32 tests/test_muse_voice_call.py test_hang_up_before_start
+esp32 tests/test_muse_voice_call.py test_hang_up_drops_a_partial_append
+esp32 tests/test_muse_voice_call.py test_hang_up_while_connecting
+esp32 tests/test_muse_voice_call.py test_hang_up_while_the_record_is_saved_places_no_call
+esp32 tests/test_muse_voice_call.py test_happy_path_and_hang_up
+esp32 tests/test_muse_voice_call.py test_hold_released_before_poll_uploads_nothing_held
+esp32 tests/test_muse_voice_call.py test_hook_limits_stay_within_the_settings_ranges
+esp32 tests/test_muse_voice_call.py test_idle_hook
+esp32 tests/test_muse_voice_call.py test_idle_ignores_keepalive_silence
+esp32 tests/test_muse_voice_call.py test_keys_only_match_their_own_path
+esp32 tests/test_muse_voice_call.py test_late_old_answer_leaves_the_new_call_alone
+esp32 tests/test_muse_voice_call.py test_lifecycle_gate_and_line_bounds
+esp32 tests/test_muse_voice_call.py test_listening_is_off_until_turned_on_whatever_else_the_store_holds
+esp32 tests/test_muse_voice_call.py test_long_line
+esp32 tests/test_muse_voice_call.py test_long_speech_is_not_idle
+esp32 tests/test_muse_voice_call.py test_long_streamed_and_final_only_captions
+esp32 tests/test_muse_voice_call.py test_lost_call_is_ended_on_the_next_connection
+esp32 tests/test_muse_voice_call.py test_max_hook
+esp32 tests/test_muse_voice_call.py test_mic_becomes_paced_40ms_appends_of_24khz
+esp32 tests/test_muse_voice_call.py test_mute_between_captures_drops_the_next
+esp32 tests/test_muse_voice_call.py test_mute_during_capture_drops_that_chunk
+esp32 tests/test_muse_voice_call.py test_new_call_waits_for_the_old_end_call
+esp32 tests/test_muse_voice_call.py test_no_answer_deadlines
+esp32 tests/test_muse_voice_call.py test_nothing_plays_or_uploads_before_exact_readiness
+esp32 tests/test_muse_voice_call.py test_only_audio_before_the_release_decides_tap_or_note
+esp32 tests/test_muse_voice_call.py test_ptt_bad_turn_identity_plays_nothing
+esp32 tests/test_muse_voice_call.py test_ptt_disconnect_replays_nothing_and_cleans_up
+esp32 tests/test_muse_voice_call.py test_ptt_dropped_input_asks_once_and_the_call_goes_on
+esp32 tests/test_muse_voice_call.py test_ptt_edges_while_the_call_opens
+esp32 tests/test_muse_voice_call.py test_ptt_end_and_generations
+esp32 tests/test_muse_voice_call.py test_ptt_end_while_a_reply_waits_plays_nothing
+esp32 tests/test_muse_voice_call.py test_ptt_gate_reports_a_dropped_hold_once
+esp32 tests/test_muse_voice_call.py test_ptt_hang_up_mid_pump_stops_the_mic_at_once
+esp32 tests/test_muse_voice_call.py test_ptt_held_audio_waits_for_the_call_and_only_it_goes_up
+esp32 tests/test_muse_voice_call.py test_ptt_many_edges_while_connecting_last_wins
+esp32 tests/test_muse_voice_call.py test_ptt_new_press_outruns_a_queued_say_again_cue
+esp32 tests/test_muse_voice_call.py test_ptt_newest_reply_takes_over_and_press_cancels
+esp32 tests/test_muse_voice_call.py test_ptt_old_call_never_takes_the_new_calls_audio
+esp32 tests/test_muse_voice_call.py test_ptt_old_ids_stay_stale_and_a_full_table_ends_the_call
+esp32 tests/test_muse_voice_call.py test_ptt_older_work_reports_back_after_the_current_reply
+esp32 tests/test_muse_voice_call.py test_ptt_only_the_latest_holds_item_asks_again
+esp32 tests/test_muse_voice_call.py test_ptt_only_the_latest_items_turn_opens_a_reply
+esp32 tests/test_muse_voice_call.py test_ptt_press_stops_the_reply_for_good
+esp32 tests/test_muse_voice_call.py test_ptt_quiet_does_not_catch_up_after_a_gap
+esp32 tests/test_muse_voice_call.py test_ptt_quiet_follows_early_held_audio_at_once
+esp32 tests/test_muse_voice_call.py test_ptt_rapid_edges
+esp32 tests/test_muse_voice_call.py test_ptt_reply_captions_follow_the_gate
+esp32 tests/test_muse_voice_call.py test_ptt_reply_done_is_the_current_replys_own
+esp32 tests/test_muse_voice_call.py test_ptt_reply_waiting_for_its_turn
+esp32 tests/test_muse_voice_call.py test_ptt_server_hold_and_hands_free_status
+esp32 tests/test_muse_voice_call.py test_ptt_server_stop_drains_confirmed_deferred_reply
+esp32 tests/test_muse_voice_call.py test_ptt_server_stop_never_promotes_ineligible_reply
+esp32 tests/test_muse_voice_call.py test_ptt_silent_press_never_resumes_the_old_reply
+esp32 tests/test_muse_voice_call.py test_ptt_start_buffer_overflow_is_reported_not_silent
+esp32 tests/test_muse_voice_call.py test_ptt_start_replaced_before_the_session_takes_it
+esp32 tests/test_muse_voice_call.py test_ptt_stop_paces_deferred_reply_after_ack
+esp32 tests/test_muse_voice_call.py test_ptt_stop_paces_output_only_reply_longer_than_consumer_tail
+esp32 tests/test_muse_voice_call.py test_ptt_stop_paces_reply_after_ack_then_media_eof
+esp32 tests/test_muse_voice_call.py test_ptt_stop_paces_reply_after_media_eof_then_ack
+esp32 tests/test_muse_voice_call.py test_ptt_stop_queued_playback_keeps_all_interruption_fences
+esp32 tests/test_muse_voice_call.py test_ptt_stop_without_playback_progress_ends_at_existing_deadline
+esp32 tests/test_muse_voice_call.py test_quit_during_a_blocked_connect_places_no_call
+esp32 tests/test_muse_voice_call.py test_quit_ends_a_start_not_taken_yet
+esp32 tests/test_muse_voice_call.py test_quit_ends_the_open_call
+esp32 tests/test_muse_voice_call.py test_quit_is_false_once_an_unconfirmed_end_call_is_given_up
+esp32 tests/test_muse_voice_call.py test_quit_is_false_when_muse_refuses_the_end_call
+esp32 tests/test_muse_voice_call.py test_quit_is_false_while_an_unconfirmed_call_is_kept
+esp32 tests/test_muse_voice_call.py test_quit_mid_pump_stops_the_mic_at_once
+esp32 tests/test_muse_voice_call.py test_quit_never_waits_past_its_budget
+esp32 tests/test_muse_voice_call.py test_quit_right_after_a_restore_ends_the_kept_call
+esp32 tests/test_muse_voice_call.py test_quit_while_a_start_waits_tells_only_that_starts_end
+esp32 tests/test_muse_voice_call.py test_quit_while_an_append_is_assembled_sends_none_of_it
+esp32 tests/test_muse_voice_call.py test_quit_while_the_record_is_saved_places_no_call
+esp32 tests/test_muse_voice_call.py test_refused_end_call_isnt_kept_when_the_connection_drops
+esp32 tests/test_muse_voice_call.py test_rejection_still_sends_end_call
+esp32 tests/test_muse_voice_call.py test_resampler_takes_any_block_size_within_its_bound
+esp32 tests/test_muse_voice_call.py test_saved_call_record
+esp32 tests/test_muse_voice_call.py test_scanner_agrees_with_python_on_validity
+esp32 tests/test_muse_voice_call.py test_send_failure
+esp32 tests/test_muse_voice_call.py test_server_ends_media
+esp32 tests/test_muse_voice_call.py test_session_compiles_with_calls_on
+esp32 tests/test_muse_voice_call.py test_session_control_stop_hangs_up_gracefully
+esp32 tests/test_muse_voice_call.py test_start_during_background_try_waits_for_that_try_only
+esp32 tests/test_muse_voice_call.py test_stream_dropped_before_head_leaves_no_call
+esp32 tests/test_muse_voice_call.py test_suppression_before_its_turn_never_shows_working
+esp32 tests/test_muse_voice_call.py test_suppression_retires_only_that_items_caller_turn
+esp32 tests/test_muse_voice_call.py test_switch_input_hold
+esp32 tests/test_muse_voice_call.py test_the_call_waits_for_the_devices_registration_on_its_connection
+esp32 tests/test_muse_voice_call.py test_the_firmwares_call_hooks_link_from_any_of_its_files
+esp32 tests/test_muse_voice_call.py test_the_hold_contract_on_the_phone_route
+esp32 tests/test_muse_voice_call.py test_the_mute_switch_wins_over_ble_and_wifi_captures
+esp32 tests/test_muse_voice_call.py test_the_platforms_call_record_hooks_link_from_any_of_its_files
+esp32 tests/test_muse_voice_call.py test_the_ring_shows_listening_only_while_it_listens
+esp32 tests/test_muse_voice_call.py test_the_speechs_own_stop_after_a_server_hold_lifts_the_barge_in_fence
+esp32 tests/test_muse_voice_call.py test_thread_id_hook
+esp32 tests/test_muse_voice_call.py test_time_helpers
+esp32 tests/test_muse_voice_call.py test_turning_listening_off_drops_the_note_at_once_even_if_on_again
+esp32 tests/test_muse_voice_call.py test_unconfirmed_end_call_drops_the_connection
+esp32 tests/test_muse_voice_call.py test_unescape_matches_python_and_truncates_whole_characters
+esp32 tests/test_muse_voice_call.py test_unnamed_speechs_stop_after_a_server_hold_lifts_the_barge_in_fence
+esp32 tests/test_muse_voice_call.py test_unreachable
+esp32 tests/test_muse_voice_call.py test_unrelated_drops_never_cost_alias_protection
+esp32 tests/test_muse_voice_call.py test_wake_off_that_isnt_saved_says_so_and_status_reads_the_saved_setting
+esp32 tests/test_muse_voice_call.py test_without_the_registration_option_a_call_goes_as_with_no_platform
+esp32 tests/test_muse_voice_call.py test_words_wait_for_the_speaker_to_drain_earlier_audio
+esp32 tests/test_noise_core.py test_component_builds_list_every_vendored_source
+esp32 tests/test_noise_core.py test_every_xplat_include_is_vendored
+esp32 tests/test_noise_core.py test_imported_core_compiles_and_links_with_psa_crypto
+esp32 tests/test_noise_core.py test_noise_xx_vector_and_x25519_both_backends
+esp32 tests/test_noise_core.py test_small_buffer_and_psa_fixes_stay
+esp32 tests/test_noise_core.py test_vendored_sources_carry_the_apache_header
+esp32 tests/test_noise_core_inplace.py test_in_place_encoding_matches_the_copying_path
+esp32 tests/test_noise_core_inplace.py test_session_in_place_seal_and_inbound
+esp32 tests/test_noise_device_key_attestation_worker.py test_deadline_cancel_and_abandoned_worker
+esp32 tests/test_noise_device_key_attestation_worker.py test_worker_handoff_is_race_free
+esp32 tests/test_noise_device_key_handshake.py test_only_builds_with_a_verifier_that_hold_the_largest_msg2_bind
+esp32 tests/test_noise_device_key_handshake.py test_transcript_replay_and_negative_cases
+esp32 tests/test_pairing_back_gesture.py test_a_swipe_on_the_prompt_dismisses_at_its_lift_never_while_held
+esp32 tests/test_pairing_fresh_press.py test_a_bench_press_never_resets_a_held_fingers_order
+esp32 tests/test_pairing_fresh_press.py test_a_board_that_confirms_on_screen_takes_no_press
+esp32 tests/test_pairing_fresh_press.py test_a_cached_lift_counts_only_from_the_poll_that_read_it
+esp32 tests/test_pairing_fresh_press.py test_a_click_reported_after_the_arming
+esp32 tests/test_pairing_fresh_press.py test_a_contact_the_pads_absorb_ends_without_a_restart
+esp32 tests/test_pairing_fresh_press.py test_a_corrupt_frames_points_left_in_the_ft5x06_driver_are_no_touch_on_the_next_read
+esp32 tests/test_pairing_fresh_press.py test_a_face_held_from_before_the_prompt_confirms_nothing_and_never_talks
+esp32 tests/test_pairing_fresh_press.py test_a_flick_steps_volume_like_the_face_swipe
+esp32 tests/test_pairing_fresh_press.py test_a_fresh_press_of_a_second_talk_control_confirms_past_a_held_one
+esp32 tests/test_pairing_fresh_press.py test_a_gap_cancelled_contact_frees_the_pads_at_a_new_level
+esp32 tests/test_pairing_fresh_press.py test_a_held_pad_press_carries_its_contact_start
+esp32 tests/test_pairing_fresh_press.py test_a_key_still_debouncing_holds_back_no_other_keys_press
+esp32 tests/test_pairing_fresh_press.py test_a_note_held_through_the_prompt_then_a_press_confirms
+esp32 tests/test_pairing_fresh_press.py test_a_point_count_the_controller_cant_send_is_a_failed_read_not_a_finger
+esp32 tests/test_pairing_fresh_press.py test_a_press_before_the_prompt_reported_after_a_stall
+esp32 tests/test_pairing_fresh_press.py test_a_press_before_the_prompts_first_frame_confirms_nothing
+esp32 tests/test_pairing_fresh_press.py test_a_press_counts_from_its_debounced_edge
+esp32 tests/test_pairing_fresh_press.py test_a_press_under_way_when_another_prompt_replaces_it_confirms_only_the_new_one
+esp32 tests/test_pairing_fresh_press.py test_a_press_while_muse_is_off_its_prompt_confirms_nothing
+esp32 tests/test_pairing_fresh_press.py test_a_press_while_the_prompt_is_covered_confirms_nothing
+esp32 tests/test_pairing_fresh_press.py test_a_slow_drag_emits_no_button_events
+esp32 tests/test_pairing_fresh_press.py test_a_takeover_between_a_press_check_and_link_confirms_nothing
+esp32 tests/test_pairing_fresh_press.py test_a_talk_hold_ends_at_lift_when_the_pad_settles_higher
+esp32 tests/test_pairing_fresh_press.py test_a_talk_press_on_a_resetup_prompt_dismisses_and_the_second_key_confirms
+esp32 tests/test_pairing_fresh_press.py test_a_touch_down_before_the_prompt_drained_after_it_confirms_nothing
+esp32 tests/test_pairing_fresh_press.py test_a_touch_frame_with_an_impossible_point_count_is_a_failed_read
+esp32 tests/test_pairing_fresh_press.py test_a_touch_point_off_the_panel_is_no_lift
+esp32 tests/test_pairing_fresh_press.py test_a_touch_read_with_no_new_report_changes_nothing_and_a_corrupt_frame_is_a_failed_read
+esp32 tests/test_pairing_fresh_press.py test_a_touch_seen_up_only_before_the_prompt_confirms_nothing
+esp32 tests/test_pairing_fresh_press.py test_adapter_touch_failed_read_then_no_irq_lift_keeps_both_clicks
+esp32 tests/test_pairing_fresh_press.py test_adapter_touch_not_read_is_no_lift_and_no_release
+esp32 tests/test_pairing_fresh_press.py test_ai_passport_a_second_adc_outage_keeps_the_first_lost_press
+esp32 tests/test_pairing_fresh_press.py test_ai_passport_held_key_whose_contact_breaks_stays_one_press
+esp32 tests/test_pairing_fresh_press.py test_ai_passport_key_hidden_under_a_lower_one_is_not_read_up
+esp32 tests/test_pairing_fresh_press.py test_ai_passport_ladder_not_read_is_no_key_up_yet_a_dead_adc_ends_the_press
+esp32 tests/test_pairing_fresh_press.py test_an_app_close_control_alone_keeps_pairing_by_press
+esp32 tests/test_pairing_fresh_press.py test_an_escape_queued_before_the_prompt_showed_dismisses_nothing
+esp32 tests/test_pairing_fresh_press.py test_armed_while_the_input_task_is_busy_one_press_confirms
+esp32 tests/test_pairing_fresh_press.py test_armed_with_the_key_up_one_press_confirms
+esp32 tests/test_pairing_fresh_press.py test_baseline_rejects_unstable_and_incomplete_windows
+esp32 tests/test_pairing_fresh_press.py test_box3_a_finger_its_tt21100_reported_at_init_is_no_panel_read_up
+esp32 tests/test_pairing_fresh_press.py test_cap_position_stream_is_separate_from_gesture_events
+esp32 tests/test_pairing_fresh_press.py test_cardputer_and_s3_216_the_second_keys_release_ends_the_turn_it_took
+esp32 tests/test_pairing_fresh_press.py test_cardputer_go_and_space_pressed_in_one_poll_count_from_their_own_keys
+esp32 tests/test_pairing_fresh_press.py test_claimed_cap_distinguishes_swipes_and_button_edges
+esp32 tests/test_pairing_fresh_press.py test_core2_touch_strip_is_no_lift
+esp32 tests/test_pairing_fresh_press.py test_core2_v11_pwr_held_from_before_the_prompt_confirms_nothing_and_a_fresh_press_does
+esp32 tests/test_pairing_fresh_press.py test_core2_v11_pwr_held_through_boot_and_let_go_is_no_press_and_no_power_off
+esp32 tests/test_pairing_fresh_press.py test_echoear_and_xiao_a_finger_held_off_the_panel_ends_as_lost
+esp32 tests/test_pairing_fresh_press.py test_epaper_arms_the_prompt_once_its_frame_is_presented
+esp32 tests/test_pairing_fresh_press.py test_epaper_prompt_a_back_swipe_dismisses_and_a_lost_press_does_nothing
+esp32 tests/test_pairing_fresh_press.py test_epaper_tap_confirms_at_its_release_not_its_touch_down
+esp32 tests/test_pairing_fresh_press.py test_esp_lvgl_port_touch_not_read_is_no_lift_and_no_release
+esp32 tests/test_pairing_fresh_press.py test_firm_scan_count_hold_plateau_and_release_debounce
+esp32 tests/test_pairing_fresh_press.py test_flick_crosses_below_press_threshold_once_and_rejects_gaps
+esp32 tests/test_pairing_fresh_press.py test_flick_duration_excludes_the_release_debounce
+esp32 tests/test_pairing_fresh_press.py test_gpio_key_boards_count_each_press_from_its_own_key
+esp32 tests/test_pairing_fresh_press.py test_gt911_nothing_new_after_a_failed_read_is_no_reading_so_a_held_press_ends
+esp32 tests/test_pairing_fresh_press.py test_guition_a_gesture_frame_after_a_lost_press_is_no_lift
+esp32 tests/test_pairing_fresh_press.py test_guition_and_lcd349_nothing_new_before_the_first_report_is_no_panel_read_up
+esp32 tests/test_pairing_fresh_press.py test_guition_gesture_frame_is_no_lift_and_a_failed_read_no_release
+esp32 tests/test_pairing_fresh_press.py test_guition_nothing_new_keeps_the_last_report_until_the_gap_and_a_lifted_record_is_the_lift
+esp32 tests/test_pairing_fresh_press.py test_hover_taps_hold_through_movement_and_screen_handoff
+esp32 tests/test_pairing_fresh_press.py test_idle_scan_gaps_do_not_consume_the_next_tap
+esp32 tests/test_pairing_fresh_press.py test_lagging_benchmark_does_not_hide_the_tap_after_a_hold
+esp32 tests/test_pairing_fresh_press.py test_lilygo_175_s3_143_and_lcd128_a_touch_on_confirm_is_never_a_talk_press
+esp32 tests/test_pairing_fresh_press.py test_link_button_reports_where_its_press_was_last_seen_up_and_a_prompt_takes_its_press
+esp32 tests/test_pairing_fresh_press.py test_one_screen_tap_confirms
+esp32 tests/test_pairing_fresh_press.py test_opengnd_touch_report_not_read_is_no_lift
+esp32 tests/test_pairing_fresh_press.py test_partial_axis_flick_and_centered_squeeze
+esp32 tests/test_pairing_fresh_press.py test_paused_lvgl_call_poll_cancels_lost_press_without_tapping
+esp32 tests/test_pairing_fresh_press.py test_paused_lvgl_call_poll_preserves_loss_from_interleaved_touch_poll
+esp32 tests/test_pairing_fresh_press.py test_press_after_the_prompt_confirms
+esp32 tests/test_pairing_fresh_press.py test_s3_175_boot_press_counts_from_boot_not_from_pwr_read_in_the_same_poll
+esp32 tests/test_pairing_fresh_press.py test_s3_216_key3_and_pwr_edges_in_one_poll_leave_no_turn_down_and_count_from_their_own_keys
+esp32 tests/test_pairing_fresh_press.py test_s3_216_pwr_click_between_pmu_reads_is_a_tap
+esp32 tests/test_pairing_fresh_press.py test_s3_216_pwr_release_press_release_between_reads_leaves_no_turn_open
+esp32 tests/test_pairing_fresh_press.py test_s3_lcd7_touch_not_read_is_no_release_and_a_dead_bus_ends_it_as_lost
+esp32 tests/test_pairing_fresh_press.py test_setting_up_again_in_setup_mode_takes_one_press
+esp32 tests/test_pairing_fresh_press.py test_slider_position_stays_with_the_contact_owner
+esp32 tests/test_pairing_fresh_press.py test_slider_stays_held_when_the_benchmark_follows_a_finger
+esp32 tests/test_pairing_fresh_press.py test_spd2010_cache_after_a_stall_the_first_empty_poll_is_no_lift
+esp32 tests/test_pairing_fresh_press.py test_spd2010_cache_after_failed_polls_the_first_empty_poll_is_no_lift
+esp32 tests/test_pairing_fresh_press.py test_sticky_nothing_new_since_a_failed_read_is_not_read_up_under_the_prompt
+esp32 tests/test_pairing_fresh_press.py test_swipes_do_nothing_asleep_in_the_menu_or_under_a_card
+esp32 tests/test_pairing_fresh_press.py test_tab5_a_finger_down_before_the_prompt_never_confirms_on_screen
+esp32 tests/test_pairing_fresh_press.py test_tab5_a_tap_is_pressed_for_its_length_not_held
+esp32 tests/test_pairing_fresh_press.py test_tab5_failed_polls_end_a_press_as_lost
+esp32 tests/test_pairing_fresh_press.py test_the_back_gesture_dismisses_only_if_its_finger_went_down_after_the_prompt_showed
+esp32 tests/test_pairing_fresh_press.py test_the_back_gesture_never_dismisses_a_takeovers_prompt_armed_after_its_check
+esp32 tests/test_pairing_fresh_press.py test_the_bench_confirms_in_a_release_build_too
+esp32 tests/test_pairing_fresh_press.py test_the_buttons_own_press_edge
+esp32 tests/test_pairing_fresh_press.py test_two_showings_arming_at_once_still_take_one_fresh_press
+esp32 tests/test_pairing_fresh_press.py test_unclaimed_swipes_route_to_volume
+esp32 tests/test_pairing_fresh_press.py test_vocat_hold_releases_on_lift_and_cannot_approve_pairing
+esp32 tests/test_pairing_fresh_press.py test_vocat_touch_counts_only_from_a_lift_read_or_no_touch_since
+esp32 tests/test_pairing_fresh_press.py test_weak_approach_rearms_and_invalid_scan_cancels_pending
+esp32 tests/test_pairing_fresh_press.py test_wio_tracker_wake_key_counts_from_its_last_debounced_up_read
+esp32 tests/test_pairing_fresh_press.py test_xiao_amoled_cst820_keep_awake_goes_out_after_a_read_that_works
+esp32 tests/test_pairing_fresh_press.py test_xiao_amoled_cst9220_finger_down_in_its_second_record_is_no_lift
+esp32 tests/test_pairing_fresh_press.py test_xiao_amoled_failed_reads_and_corrupt_frames_are_no_lift
+esp32 tests/test_pairing_fresh_press.py test_xiao_amoled_keys_count_from_their_own_last_debounced_up_read
+esp32 tests/test_video_admit.py test_a_bigger_set_sent_earlier_is_counted_when_a_keyframe_takes_it
+esp32 tests/test_video_admit.py test_a_bottom_band_set_is_counted_before_the_top_has_one
+esp32 tests/test_video_admit.py test_a_decoder_without_memory_for_its_pictures_says_so
+esp32 tests/test_video_admit.py test_a_first_picture_without_an_idr_slice_is_counted
+esp32 tests/test_video_admit.py test_a_later_set_asking_for_more_is_counted
+esp32 tests/test_video_admit.py test_a_one_reference_ui_stream_fits_an_8_mb_s3_with_an_avatar_shown
+esp32 tests/test_video_admit.py test_a_set_padded_with_zero_bytes_is_counted
+esp32 tests/test_video_admit.py test_a_set_that_cant_be_read_is_never_decoded
+esp32 tests/test_video_admit.py test_a_small_set_beside_a_big_one_doesnt_hide_it
+esp32 tests/test_video_admit.py test_a_two_band_stream_is_counted_once_whole
+esp32 tests/test_video_admit.py test_access_units_without_a_set_change_nothing
+esp32 tests/test_video_admit.py test_memory_taken_mid_stream_is_seen_when_the_decoder_may_grow
+esp32 tests/test_video_admit.py test_more_reference_frames_than_kept_is_refused
+esp32 tests/test_video_admit.py test_streams_that_fit_still_play
+esp32 tests/test_video_crop.py test_crop_window_math
+esp32 tests/test_video_crop.py test_left_and_top_offsets_are_honored
+esp32 tests/test_video_crop.py test_macroblock_map_only_where_it_lines_up
+esp32 tests/test_video_crop.py test_real_iphone_capture_is_cropped_and_never_refused
+esp32 tests/test_video_crop.py test_right_and_bottom_crop
+esp32 tests/test_video_crop.py test_size_mismatch_rules
+esp32 tests/test_video_route.py test_a_cut_frame_leaves_nothing_behind
+esp32 tests/test_video_route.py test_access_units_without_a_slice
+esp32 tests/test_video_route.py test_barge_in_keeps_the_video_whole
+esp32 tests/test_video_route.py test_client_ended_stream_hands_data_to_the_video
+esp32 tests/test_video_route.py test_damaged_frame_recovers_at_the_next_keyframe
+esp32 tests/test_video_route.py test_damaged_parameter_sets_do_not_stick
+esp32 tests/test_video_route.py test_frame_lost_before_numbering_is_caught_by_frame_num
+esp32 tests/test_video_route.py test_frame_lost_upstream_waits_for_a_keyframe
+esp32 tests/test_video_route.py test_frame_num_gap_is_an_error
+esp32 tests/test_video_route.py test_hostile_parameter_sets_are_refused
+esp32 tests/test_video_route.py test_no_sanitizer_report
+esp32 tests/test_video_route.py test_resumed_nal_from_an_earlier_buffer
+esp32 tests/test_video_route.py test_too_far_behind_resumes_at_a_keyframe
+esp32 tests/test_video_untrusted.py test_a_bottom_band_without_a_start_code
+esp32 tests/test_video_untrusted.py test_a_cropped_top_band_at_three_halves
+esp32 tests/test_video_untrusted.py test_a_keyframe_flag_on_a_frame_shaped_as_two_bands
+esp32 tests/test_video_untrusted.py test_a_slice_after_a_failed_activation
+esp32 tests/test_video_untrusted.py test_a_slice_whose_header_fails_then_a_keyframe
+esp32 tests/test_video_untrusted.py test_an_idr_slice_activating_another_sequence_parameter_set
+esp32 tests/test_video_untrusted.py test_an_idr_slice_whose_header_fails_then_a_delimiter
+esp32 tests/test_video_untrusted.py test_an_idr_slice_without_a_start_code
+esp32 tests/test_video_untrusted.py test_band_heights
+esp32 tests/test_video_untrusted.py test_conforming_bands_draw_the_picture
+esp32 tests/test_video_untrusted.py test_converters_read_and_write_only_their_rows
+esp32 tests/test_video_untrusted.py test_converters_write_exactly_their_slice
+esp32 tests/test_video_untrusted.py test_every_seam_position_at_every_scale
+esp32 tests/test_video_untrusted.py test_gate
+esp32 tests/test_video_untrusted.py test_one_band_at_every_scale
+esp32 tests/test_video_untrusted.py test_parameter_sets_from_an_earlier_access_unit
+esp32 tests/test_video_untrusted.py test_pictures_larger_than_the_stream_are_refused
+esp32 tests/test_video_untrusted.py test_pictures_within_the_stream_decode
+esp32 tests/test_video_untrusted.py test_sizes_that_would_overflow_are_refused
+esp32 tests/test_video_untrusted.py test_slice_group_maps_cannot_take_the_heap
+esp32 tests/test_video_untrusted.py test_slice_group_sizes_that_would_wrap_are_refused
+esp32 tests/test_video_untrusted.py test_the_64_row_stream_is_unchanged
+esp32 tests/test_video_untrusted.py test_the_68_row_seam_is_drawn_whole_and_bounded
+esp32 tests/test_video_untrusted.py test_tinyh264
+esp32 tests/test_video_untrusted.py test_total_zeros_past_an_ac_block_is_an_error
+esp32 tests/test_video_untrusted.py test_vp8
+esp32 tests/test_video_untrusted.py test_vp8_inter_frame_after_a_failed_size_change
+esp32 tests/test_video_untrusted.py test_vp8_keyframes_larger_than_the_stream
+esp32 tests/test_video_untrusted.py test_wifi_port_guards
 android/core/ApiReachabilityTest.directTriesLaterAddressesAndReportsClosedPortsAndDnsSeparately
 android/core/ApiReachabilityTest.dnsCannotBlockTheCallerIndefinitely
 android/core/ApiReachabilityTest.lateSetupCannotOverwriteANewerPairingOrUndoUnpair
@@ -1940,21 +2966,33 @@ android/media-rtc/VideoStreamTest.rtpRejectsMalformedExtensionAndPaddingAndStapA
 android/media-rtc/VideoStreamTest.skipBrokenChainAndResumeAtKeyframe
 android/media-rtc/VideoStreamTest.videoCountsQuietSpeechOnlyAfter80ms
 android/media-rtc/VideoStreamTest.videoRetainsQuietAudioAfterSentSpeech
+android/media-rtc/VoicePlaybackTest.aFinishedReplyIsNotCutOffByTheNextOne
 android/media-rtc/VoicePlaybackTest.aFullOutputGetsOneBoundedWaitAndThenARealWrite
+android/media-rtc/VoicePlaybackTest.aReplyTooLongToHoldIsDroppedAndTheCallGoesOn
 android/media-rtc/VoicePlaybackTest.audibleTailEndsWhileQuietAudioStillQueued
 android/media-rtc/VoicePlaybackTest.defaultFalseWakeGuardStartsAfterThePreRollAndOnlyForVoiceActivation
 android/media-rtc/VoicePlaybackTest.deviceOutputAndInputLatencyExtendHalfDuplexGateFlushAndDrain
 android/media-rtc/VoicePlaybackTest.discardedCaptureIsCountedApartFromWhatWasSent
 android/media-rtc/VoicePlaybackTest.discardedSpeechDoesNotOpenOrExtendTheMicTail
-android/media-rtc/VoicePlaybackTest.heldTextCountBytesAndPcmLimitsAreEnforcedWithoutTruncation
+android/media-rtc/VoicePlaybackTest.earlierWorkIsHeardAfterDroppedNoiseButNotAfterATapToStop
+android/media-rtc/VoicePlaybackTest.earlierWorkIsHeardOnceTheReplyIsFinishedAndNotBefore
 android/media-rtc/VoicePlaybackTest.micThresholdIsCheckedBeforeCapture
+android/media-rtc/VoicePlaybackTest.microphoneOpensBetweenSentencesUnlessItIsHeldThroughTheReply
 android/media-rtc/VoicePlaybackTest.microphoneStatsAndFalseWakeIgnorePrerollAndEof
 android/media-rtc/VoicePlaybackTest.onlyCurrentProviderWordsAndAudioSurviveReplacement
 android/media-rtc/VoicePlaybackTest.replyLastsUntilAllItsAudioHasPlayed
+android/media-rtc/VoicePlaybackTest.replyWhoseEndNeverComesHoldsTheMicrophoneThreeSeconds
 android/media-rtc/VoicePlaybackTest.silenceLeftLongAfterTheReplyDoesNotCount
+android/media-rtc/VoicePlaybackTest.talkingOverTheReplyOrAServerHoldEndsIt
+android/media-rtc/VoicePlaybackTest.theQueueTellsWhenItHasRoom
+android/media-rtc/VoicePlaybackTest.whatWaitsForConfirmationIsBoundedAndTooMuchOfItDoesNotEndTheCall
+android/media-rtc/VoicePlaybackTest.wordsHoldTheMicrophoneUntilTheirSoundCanFollow
 android/media-rtc/VoiceTurnsTest.aliasesSettleInOrderWithoutRemovingNewerWork
 android/media-rtc/VoiceTurnsTest.approvalPausesIndicatorButUnidentifiedSettlementNeverRetiresTheActiveTurn
 android/media-rtc/VoiceTurnsTest.boundariesIncludeReplaysAtCapacityAndUtf8IdentityLimits
+android/media-rtc/VoiceTurnsTest.droppedSpeechLeavesNothingOpenEvenWhenItsTurnStartsLater
+android/media-rtc/VoiceTurnsTest.replyIsOverWithItsOwnResponseNotAnOlderOne
+android/media-rtc/VoiceTurnsTest.turnSettledWithoutAResponseDoneEndsItsReply
 android/media-rtc/WavAudioTest.wavReadChecksDeclaredLength
 android/media-rtc/WavAudioTest.wavReadLargeDeclaredLengthIsNotPlaceholder
 android/media-rtc/WavAudioTest.wavReadNonseekableInput

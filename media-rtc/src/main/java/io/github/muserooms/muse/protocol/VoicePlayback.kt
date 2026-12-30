@@ -16,6 +16,9 @@ internal class VoicePlayback(
     private val halfDuplex: Boolean,
     private val emit: (VoiceCallEvent) -> Unit,
     private val inputLatency: () -> Long = { 0L },
+    /** Half duplex keeps the microphone shut through the pauses of a reply; [replyDone] tells when Muse finished it. */
+    private val holdThroughReply: Boolean = false,
+    private val replyDone: () -> Boolean = { true },
     private val clock: () -> Long = ::monotonicMs,
 ) {
     private val gate = ReplyGate()
@@ -49,6 +52,7 @@ internal class VoicePlayback(
     fun hold(value: Boolean) {
         if (value != held) epoch++
         held = value
+        if (value) replyOpen = false
     }
 
     fun active() { activity = clock() }
@@ -58,8 +62,33 @@ internal class VoicePlayback(
 
     val response get() = gate.openResponse
     val audible get() = audibleFrames > 0 || audibleQueued > 0 || clock() < playingUntil
-    val gated get() = held || halfDuplex && (audibleFrames > 0 || audibleQueued > 0 || clock() < playingUntil + inputLatencyMs())
-    val speaking get() = audible || response != null
+    val gated get() = held || halfDuplex &&
+        (audibleFrames > 0 || audibleQueued > 0 || clock() < playingUntil + inputLatencyMs() || inReply())
+    val speaking get() = audible || response != null || inReply()
+
+    private var replyOpen = false
+    private var wordsUntil = 0L
+
+    /** The words or the sound of a reply reach the user: the reply is on from here. */
+    private fun replyHeard(words: Boolean) {
+        if (!holdThroughReply || held) return
+        replyOpen = true
+        if (words) wordsUntil = clock() + REPLY_WORDS_MS
+    }
+
+    /**
+     * From the first word or sound of a reply until Muse has finished it and it has played, pauses
+     * between its sentences included. When no word of its end comes, it is over after
+     * [REPLY_QUIET_MS] of quiet, as in the ESP32 SDK.
+     */
+    private fun inReply(): Boolean {
+        if (!replyOpen) return false
+        val quietFor = clock() - maxOf(playingUntil, wordsUntil)
+        if (audibleFrames == 0 && audibleQueued <= 0 && quietFor >= 0 && (quietFor >= REPLY_QUIET_MS || replyDone())) {
+            replyOpen = false
+        }
+        return replyOpen
+    }
 
     private var lastAudibleAt = 0L
 
@@ -84,10 +113,12 @@ internal class VoicePlayback(
         applyFlush()
         if (wasHolding && !gate.holding) {
             if (gate.confirmed) {
-                require(queuedBytes + waitingBytes <= MAX_PLAYBACK_BYTES) { "Voice playback buffer full" }
                 for (held in waiting) when (held) {
                     is Audio -> enqueue(held.data.toByteArray(), held.id)
-                    is Words -> emit(held.event)
+                    is Words -> {
+                        replyHeard(words = true)
+                        emit(held.event)
+                    }
                 }
             }
             clearWaiting()
@@ -99,10 +130,17 @@ internal class VoicePlayback(
 
     fun words(event: VoiceCallEvent, text: String) {
         when (gate.wordsVerdict()) {
-            ReplyGate.VERDICT_PLAY -> emit(event)
+            ReplyGate.VERDICT_PLAY -> {
+                replyHeard(words = true)
+                emit(event)
+            }
             ReplyGate.VERDICT_HOLD -> {
                 val size = text.encodeToByteArray().size
-                require(waiting.size < 4096 && waitingTextBytes + size <= 65536) { "Unconfirmed voice reply buffer full" }
+                if (waiting.size >= 4096 || waitingTextBytes + size > 65536) {
+                    gate.overflow()
+                    applyFlush()
+                    return
+                }
                 waiting.add(Words(event, gate.wordsIds, size))
                 waitingTextBytes += size
             }
@@ -126,8 +164,10 @@ internal class VoicePlayback(
         if (verdict == ReplyGate.VERDICT_HOLD) {
             val last = waiting.lastOrNull() as? Audio
             val joins = last != null && last.id == id
-            require((joins || waiting.size < 4096) && waitingBytes + pcm.size <= MAX_PLAYBACK_BYTES) {
-                "Unconfirmed voice reply buffer full"
+            if (!joins && waiting.size >= 4096 || waitingBytes + pcm.size > MAX_PLAYBACK_BYTES) {
+                gate.overflow()
+                applyFlush()
+                return
             }
             val slot = if (joins) last!! else Audio(id).also { waiting.add(it) }
             slot.data.write(pcm)
@@ -136,6 +176,9 @@ internal class VoicePlayback(
         } else enqueue(pcm, id)
     }
 
+    /** Whether [bytes] more fit the queue; the caller waits until they do. */
+    fun hasRoom(bytes: Int) = queue.isEmpty() || queuedBytes + bytes <= MAX_PLAYBACK_BYTES
+
     private fun clearWaiting() {
         waiting.clear()
         waitingBytes = 0
@@ -143,7 +186,6 @@ internal class VoicePlayback(
     }
 
     private fun enqueue(pcm: ByteArray, id: String?) {
-        require(queuedBytes + pcm.size <= MAX_PLAYBACK_BYTES) { "Voice playback buffer full" }
         receivedAudio = true
         for (start in pcm.indices step FRAME_BYTES) {
             val part = pcm.copyOfRange(start, minOf(start + FRAME_BYTES, pcm.size))
@@ -152,6 +194,7 @@ internal class VoicePlayback(
             if (audible) {
                 lastAudibleAt = clock()
                 audibleFrames++
+                replyHeard(words = false)
                 if (halfDuplex) epoch++
                 active()
             }
@@ -234,6 +277,7 @@ internal class VoicePlayback(
         queuedBytes = 0
         audibleFrames = 0
         audibleQueued = 0
+        replyOpen = false // The reply talked over, or tapped away, is over.
         quietSinceAudible = 0
         receivedAudio = false
         playingUntil = flushedPlayingUntil
@@ -307,3 +351,9 @@ internal class VoicePlayback(
 
 /** How long after Muse's last audible frame leftover reply audio still counts as its reply. */
 internal const val REPLY_TAIL_MS = 10_000L
+
+/** A reply whose end never comes keeps the microphone shut this long past its last sound or word (ESP32: CALL_REPLY_QUIET_US). */
+internal const val REPLY_QUIET_MS = 3_000L
+
+/** Words can come before their first sound, which gets this long to follow (ESP32: caption_until). */
+internal const val REPLY_WORDS_MS = 600L

@@ -69,7 +69,7 @@ PYTHONPATH="$MUSE_SDK_DIR/linux/src" uv run --frozen --project tools/interop pyt
 このリポジトリだけをクローンした場合は、`MUSE_SDK_DIR`を設定しなくても`verify_interop.py`を実行できます。このとき、検証対象の公式SDKは`.cache/muse-gadget-sdk`に取得されます。
 公式SDKのツリーを指定した場合、スクリプトは自動でcheckoutしません。
 
-公式SDKのファイルの分類だけでは、既存のAPIに足りない引数を見つけられません。そのため`tools/interop/contracts.py`が、公式Pythonの公開関数、引数、イベント、CLIオプション、テスト名と、Androidの`@Test`メソッド名を抽出して、`upstream/contracts.txt`と照合します。各機能に対応するKotlinの宣言とテスト名は、`FEATURES`で管理します。`--contracts-only`を付けると、同じコミットに対するこの照合を、JDKなしで実行できます。
+公式SDKのファイルの分類だけでは、既存のAPIに足りない引数を見つけられません。そのため`tools/interop/contracts.py`が、公式Pythonの公開関数、引数、イベント、CLIオプション、テスト名と、Androidの`@Test`メソッド名を抽出して、`upstream/contracts.txt`と照合します。各機能に対応するKotlinの宣言とテスト名は、`FEATURES`で管理します。`--contracts-only`を付けると、同じコミットに対するこの照合を、JDKなしで実行できます。追跡しているESP32版のファイルからは、定数（上限や時間）とテスト名を抽出します。
 
 Linuxのテストファイルが追加されたら、`FEATURES`の対応する行に登録してください。差分を確認し、移植するか、対象外とするならその理由を記録します。実装とテストを更新してから、一覧を生成し直します。名前の照合では、動作が一致するかどうかまでは確かめません。
 
@@ -86,7 +86,10 @@ uv run --frozen --project tools/interop python tools/interop/contracts.py $env:M
 - `voice_peer.py`は、通話の宛先、準備の応答、入力の保留、音声と字幕の順序、通話の終了、ストリームの読み切りを検証します。応答のスレッドIDが一致しない場合や、準備の前に停止した場合も、同じ応答を公式の`VoiceCall.run`に渡して比較します。
 - `chat_peer.py`は、親IDのないメインの応答、新しいスレッドの作成、履歴の照合中に届く追加の応答を検証します。WAVと画像の送信や、TTSがHTTP 404を返したときの切り替えも対象です。`sendAndWait`については、送信状態、部分回答、空の回答、タスクの失敗を確認します。VM側の履歴のページ送り、Range取得、分割アップロードも確認します。2 MiBの音声と画像は、それぞれ16 KiB以下の断片から復元し、送信前のデータと比較します。追加の質問と過去のターンの除外は、公式SDKのPythonとイベントごとに照合します。
 - `avatar_peer.py`は、Range応答の欠落や不一致、サイズの超過、転送中の変更が起きても、既存のファイルとリビジョンが上書きされないことを確認します。
+- `esp32_peer.py`は、公式のESP32版の通話の中核部分を手元のパソコン用にビルドし、Kotlinと同じ4,000通り以上の通話を流します。ほとんどは、固定の乱数で順番を変えた通話です。イベントごとに、完了していない質問、Museの返事が終わったかどうか、音声を流すか、待たせるか、捨てるかの判定が一致することを確認します。Kotlinがファームウェアから取り入れた定数も照合します。
 - `video_peer.py`は、TCPとUDPの接続、接続中の中止、切断要求、キャンセル、相手からのBYE、無音による終了を検証します。通話ごとに、メディアを解放した回数と終了要求の回数も確認します。
+
+`verify_interop.py`の後に`./gradlew :core:interopCoverageReport`を実行すると、比較で動いたコードのカバレッジが`core/build/interop-coverage/report.xml`に書き出されます。CIは、単体テストの分と一緒にCodecovへ送ります。
 
 `media-rtc/src/test/resources/vectors/`にある2つのファイルは、公式ベクターが変わったときに、同じ名前のまま更新してください。
 それ以外のベクターは、実行時に公式SDKから直接読み込みます。動作が食い違うときは、対象コミットの公式ベクターとPython実装で再現させてください。

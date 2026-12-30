@@ -121,6 +121,25 @@ def inventory(root: Path) -> list[str]:
     return sorted(set(items))
 
 
+def esp32_inventory(root: Path) -> list[str]:
+    """Limits and times of the tracked ESP32 firmware, and what its tests check: a new one is looked at before moving on."""
+    rules = load_config()["scopeRules"]
+    items = []
+    for path in run_git(root, "ls-files", "esp32/components", "esp32/main", "esp32/tests").splitlines():
+        if classify_path(path, rules)["category"] == "excluded":
+            continue
+        source = (root / path).read_text(encoding="utf-8", errors="replace")
+        name = path.removeprefix("esp32/")
+        if path.startswith("esp32/tests/"):
+            if Path(path).name.startswith("test_") and path.endswith(".py"):
+                items.extend(f"esp32 {name} {test}" for test in re.findall(r"^\s*def (test_\w+)", source, re.M))
+        elif path.endswith((".c", ".cpp", ".h")):
+            for macro, value in re.findall(r"^#define[ \t]+([A-Z]\w+)[ \t]+(\(?-?\d[^\n]*)", source, re.M):
+                value = re.sub(r"\s*(/\*.*|//.*)$", "", value).strip()
+                items.append(f"esp32 {name} {macro} = {value}")
+    return sorted(set(items))
+
+
 def android_tests() -> list[str]:
     cases = []
     for path in REPO_ROOT.glob("*/src/test/**/*.kt"):
@@ -134,7 +153,7 @@ def android_tests() -> list[str]:
 
 
 def verify_contracts(root: Path) -> None:
-    upstream = inventory(root)
+    upstream = inventory(root) + esp32_inventory(root)
     cases = android_tests()
     current = upstream + cases
     previous = REVIEWED.read_text(encoding="utf-8").splitlines()
@@ -151,11 +170,12 @@ def verify_contracts(root: Path) -> None:
         for test in checks.split():
             if not re.search(r"\b(?:fun|def)\s+(?:\w+\.)?" + test + r"\(", tests):
                 raise AssertionError(f"{group}: missing test {test}")
-    print(f"PASS: {len(FEATURES)} feature groups, {len(upstream)} upstream declarations/options/events/test names, {len(cases)} Android tests")
+    print(f"PASS: {len(FEATURES)} feature groups, {len(upstream)} upstream declarations/options/events/limits/test names, {len(cases)} Android tests")
 
 
 if __name__ == "__main__":
     # Print only. Updating the reviewed list requires an explicit, reviewed change.
     sys.stdout.reconfigure(encoding="utf-8")
-    for item in inventory(Path(sys.argv[1])) + android_tests():
+    root = Path(sys.argv[1])
+    for item in inventory(root) + esp32_inventory(root) + android_tests():
         print(item)

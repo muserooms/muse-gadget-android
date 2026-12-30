@@ -74,6 +74,8 @@ The previous owner's files are deleted when the pairing is removed, when Muse re
 
 - The first two lines (`call.start` and `capability.offer`) match. Not sending the device type or `screen:true`, the readiness check, not sending microphone audio before ready, and error handling also match.
 - The 24 kHz format and send pacing, and sending queued audio at 3x speed, match. Playback, barge-in, `response.cancel`, half-duplex and latency compensation also follow the official client. Latency is measured with Android's `AudioTimestamp`.
+- In half duplex, the microphone opens between the sentences of a reply, as in the Linux client. With `holdMicDuringReply = true`, it stays shut until the reply is over, as in the ESP32 SDK. CI compares when a reply is over with the ESP32 SDK's own code.
+- Three rules of voice calls follow the ESP32 SDK instead of the Linux client. A settlement with nothing pending closes every answered turn, so that the call can end on silence. Earlier work that reports back after a finished reply is heard. A reply that arrives faster than it plays waits instead of ending the call.
 - The default timeouts (45 seconds of silence, 300 seconds overall) match. The 5-second `no_speech` for calls started by the wake word, the end-call body and the receive checks also match.
 - For video calls, media-endpoint and JOIN, ICE, consent freshness checks, PT and SSRC, the keyframe request rate, the 0.3-second microphone hold after playback, and the 10-second `media_lost` also match.
 

@@ -48,7 +48,7 @@ jobs:
   # A job of its own: only this one may ask GitHub for an identity token (OIDC), and it runs no code of the SDK.
   codecov:
     name: Send coverage and test results to Codecov
-    needs: build
+    needs: [build, interop]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -59,12 +59,17 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: test-reports
+      - uses: actions/download-artifact@v8
+        if: ${{ needs.interop.result == 'success' }}
+        with:
+          name: interop-report
+          path: interop
       - name: Coverage
         uses: codecov/codecov-action@v7
         with:
           use_oidc: true
           disable_search: true
-          files: core/build/reports/coverage/test/debug/report.xml,media-rtc/build/reports/coverage/test/debug/report.xml,wakeword/build/reports/coverage/test/debug/report.xml
+          files: core/build/reports/coverage/test/debug/report.xml,media-rtc/build/reports/coverage/test/debug/report.xml,wakeword/build/reports/coverage/test/debug/report.xml,interop/report.xml
       # Also after a failed test: that is when they are wanted.
       - name: Test results
         if: ${{ !cancelled() }}
@@ -91,3 +96,11 @@ jobs:
       # Fetches the official SDK at the baselineCommit of upstream/muse-gadget-sdk.json.
       - name: Run Kotlin and the official Python client against each other
         run: uv run --frozen --project tools/interop python tools/interop/verify_interop.py
+      - name: Report what the comparison covered
+        run: ./gradlew --no-daemon :core:interopCoverageReport
+      - name: Keep the report for Codecov
+        uses: actions/upload-artifact@v7
+        with:
+          name: interop-report
+          path: core/build/interop-coverage/report.xml
+          retention-days: 1

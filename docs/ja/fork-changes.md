@@ -51,6 +51,7 @@ v0.4.0で、クラス名とメソッド名を公式のLinuxクライアントに
 | 音声通話中に利用者が話した内容の文字起こしを、`VoiceCallEvent.UserTranscript`でアプリに渡す | `media-rtc/.../VoiceCall.kt` |
 | Museの声を流すときのオーディオの用途（usage）を、`AndroidPcm24kTrack(usage = ...)`で選べる。指定しなければ`USAGE_ASSISTANT`で、公式と同じ | `media-rtc/.../AndroidAudioEngine.kt` |
 | 無音が続いたら通話を終えるまでの時間を、アプリから指定できる。指定できるのは、最初の発話までの時間、発話の後の時間、Museが質問した後の時間の3つ。既定は7秒、15秒、30秒 | `media-rtc/.../CallSilenceTimer.kt` |
+| `VoiceCall(holdMicDuringReply = true)`にすると、半二重のとき、ESP32版と同じく、途中の間も含めてMuseの返事が終わるまでマイクを閉じておく。既定はLinux版と同じ`false` | `media-rtc/.../VoicePlayback.kt`、`VoiceTurns.kt` |
 
 ## 不具合と性能の修正
 
@@ -66,6 +67,9 @@ v0.4.0で、クラス名とメソッド名を公式のLinuxクライアントに
 | 映像のデコーダーに空きがなくフレームを渡せなかったとき、後のフレームをそのまま続けてデコードし、画面が乱れることがあった。次のキーフレームを要求し、届くまで待つ | `media-rtc/.../AndroidH264SurfaceDecoder.kt` |
 | 制御ストリームが403で拒否されたとき、接続が切れた場合と同じ扱いをしていた。Linux版と同じく15秒以上待つ | `core/.../LinkSession.kt` |
 | JSONの値が`null`のとき、Androidの`optString`が「null」という文字として返していた。値がないものとして扱う | `core/.../MuseTurn.kt`（`text`）と、その呼び出し元 |
+| Museが完了を個別に知らせない質問や、サーバーが取り消した発話があると、全体の上限まで音声通話が終わらず、マイクも開いたままだった。ESP32版と同じ数え方にした。Linux版では開いたままになる | `media-rtc/.../VoiceTurns.kt` |
+| 前に頼んだ作業の結果が次の質問の後に届くと捨てていた。また、話し終えた返事の最後が、次の返事で切れていた。ESP32版の規則に合わせ、どちらも最後まで流す。Linux版では捨てる | `media-rtc/.../VoiceCall.kt`（`ReplyGate`） |
+| 再生待ちの返事が5秒分を超えると、通話が終わっていた。ESP32版と同じく、残りはストリームで待たせる。Linux版では通話が終わる | `media-rtc/.../VoiceCall.kt`、`VoicePlayback.kt` |
 | UDPで通信エラーが1回起きると、映像通話が終わっていた。Linux版と同じく、一時的なエラーでは終わらない | `media-rtc/.../RtcVideoCall.kt` |
 | AndroidのOpusデコーダーが一度失敗すると、映像通話が終わるまで音が出なかった。新しいデコーダーに作り直す | `media-rtc/.../RestartingOpusDecoder.kt` |
 
