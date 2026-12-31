@@ -74,6 +74,7 @@ The names that still differ from the official ones, and why, are in [conformance
 | The result of earlier work was discarded when it came after another question, and the end of a finished reply was cut off by the next one. Both are now heard, by the rules of the ESP32 SDK. The Linux client discards them | `media-rtc/.../VoiceCall.kt` (`ReplyGate`) |
 | More than 5 seconds of queued reply audio ended the call. The rest now waits in the stream, as in the ESP32 SDK. The Linux client ends the call | `media-rtc/.../VoiceCall.kt`, `VoicePlayback.kt` |
 | A reply was played as soon as its first packet came, so one that came a little late left a gap, heard as a short buzz. A reply now starts once 60 ms of it have come, and again after a gap, as in the ESP32 SDK. The Linux client starts at once | `media-rtc/.../VoicePlayback.kt` |
+| The same in video calls, where the packets come over UDP and the device decodes video beside them: Muse's voice starts once 100 ms of it have come, and again after a gap | `media-rtc/.../VideoPlayback.kt` |
 | One network error on UDP ended a video call. The Linux client ignores such errors, and so does this library now | `media-rtc/.../RtcVideoCall.kt` |
 | After Android's Opus decoder failed once, a video call had no sound. A new decoder now takes its place | `media-rtc/.../RestartingOpusDecoder.kt` |
 
