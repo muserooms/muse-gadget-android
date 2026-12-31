@@ -1,9 +1,9 @@
 {
   "repo": "https://github.com/meta/muse-gadget-sdk.git",
   "branch": "main",
-  "baselineCommit": "b09e6df2566593e463a9181512e1d3314ec480c9",
-  "baselineCommitDate": "2026-12-29T20:08:32Z",
-  "baselineSubject": "linux: keep combining marks with their base when editing chat input (#1004)",
+  "baselineCommit": "61fa0f101b6900e0d3a1df28435092bfd781a34c",
+  "baselineCommitDate": "2026-12-31T03:48:01Z",
+  "baselineSubject": "esp32: pause avatar decoding during tile and volume swipes (#1021)",
   "scopeRules": [
     {
       "patterns": [

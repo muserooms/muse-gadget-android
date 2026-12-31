@@ -9,6 +9,14 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+Follows the official SDK up to commit `61fa0f1` (2026-12-31). Of the changes since `b09e6df`, one is in a part this library
+has: a full-duplex video call can be stopped while microphone input waits. It could be stopped here already.
+
+### Fixed
+
+- Video calls: Muse's voice starts once 100 ms of it have come, and again after a gap. Before, every packet was played as
+  it came, so each one that was a little late left a gap, heard as noise in the voice.
+
 ## [0.10.1] - 2026-12-30
 
 ### Fixed
