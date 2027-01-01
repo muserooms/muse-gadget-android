@@ -2,7 +2,8 @@ package io.github.muserooms.muse.protocol
 
 /**
  * One timer per call. Only the watchdog publishes countdown changes. The wait is [firstMs]
- * before the first words, [talkMs] after speech or a reply, and [questionMs] after a question.
+ * before the first words, [talkMs] after speech or a reply, and [questionMs] after a question,
+ * until the next reply: a sound at the microphone does not shorten the time to answer.
  */
 class CallSilenceTimer(
     private val firstMs: Long = 7_000L,
@@ -12,13 +13,14 @@ class CallSilenceTimer(
 ) {
     private var timeoutMs = firstMs
     private var waitingFirst = true
+    private var asked = false
     private var sinceMs: Long? = null
     private var displayed = 0
 
     @Synchronized
     fun speech() {
         waitingFirst = false
-        timeoutMs = talkMs
+        timeoutMs = if (asked) questionMs else talkMs
         sinceMs = null
     }
 
@@ -26,8 +28,9 @@ class CallSilenceTimer(
     fun reply(text: String) {
         val end = text.trimEnd { it.isWhitespace() || it in "。.!！…」』）”" }
         waitingFirst = false
-        timeoutMs = if (end.endsWith('?') || end.endsWith('？') || end.endsWith("ですか") ||
-            end.endsWith("ますか") || end.endsWith("しょうか")) questionMs else talkMs
+        asked = end.endsWith('?') || end.endsWith('？') || end.endsWith("ですか") ||
+            end.endsWith("ますか") || end.endsWith("しょうか")
+        timeoutMs = if (asked) questionMs else talkMs
         sinceMs = null
     }
 
