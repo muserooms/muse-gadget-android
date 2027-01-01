@@ -231,7 +231,8 @@ def verify_link(kt):
                             b"Content-Type: multipart/form-data; boundary=test\r\n\r\n" + vm_upload)
                         fields = {p.get_param("name", header="content-disposition"): p.get_payload(decode=True)
                                   for p in request.get_payload()}
-                        assert fields.pop("file") == bytes(i % 256 for i in range(70000))
+                        sent = fields.pop("file")
+                        assert sent == bytes(i % 256 for i in range(70000))
                         assert fields == {"path": b"gadget-data/a b.bin", "overwrite": b"false", "create_parent": b"true"}
                         response(sid, status=201)
                 elif frame.kind == "body_chunk" and sid in chat.uploads:

@@ -63,7 +63,8 @@ class ChatPeer:
 
     def posted(self, sid, data):
         body = json.loads(data)
-        assert body.pop("device_id") == "gadget-123456"
+        device = body.pop("device_id")
+        assert device == "gadget-123456"
         if body.get("session_id", "").startswith("wait-"):
             self.wait(sid, body)
             return
@@ -71,8 +72,9 @@ class ChatPeer:
             self.attachment(sid, body)
             return
         side = self.side
-        assert body.pop("session_id", None) == side
-        assert body.pop("output_modality") == ("voice" if side == "thread" else "text")
+        thread, modality = body.pop("session_id", None), body.pop("output_modality")
+        assert thread == side
+        assert modality == ("voice" if side == "thread" else "text")
         if body["message"].startswith("eof-"):
             assert side is None
             widget = ("message.assistant", "r", {"display_text": "[[hatch_widget:x]]"})

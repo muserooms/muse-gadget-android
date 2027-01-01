@@ -90,15 +90,18 @@ suspend fun LinkSession.sendAndWait(
                             post(message, sessionId)
                         }
                         try {
-                            var value: ChatReceipt? = null
                             val initial = stream
-                            while (value == null) {
-                                select<Unit> {
-                                    sending.onAwait { value = it }
-                                    if (initial != null && !ended) initial.onChunk { read(initial.takeChunk(it)) }
+                            var acknowledged: ChatReceipt? = null
+                            while (acknowledged == null) {
+                                acknowledged = select<ChatReceipt?> {
+                                    sending.onAwait { it }
+                                    if (initial != null && !ended) initial.onChunk {
+                                        read(initial.takeChunk(it))
+                                        null
+                                    }
                                 }
                             }
-                            checkNotNull(value)
+                            acknowledged
                         } finally {
                             sending.cancel()
                         }

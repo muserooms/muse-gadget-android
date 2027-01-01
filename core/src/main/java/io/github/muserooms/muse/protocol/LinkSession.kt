@@ -144,6 +144,43 @@ class LinkSession(
         if (!isReadyAndOpen) throw IOException("Registered session closed")
     }
 
+    /** Asks for the WebSocket, following redirects to the same host. Returns the HTTP status; on 101 the socket went to [opened]. */
+    private suspend fun open(client: OkHttpClient, opened: (WebSocket) -> Unit): Int {
+        var currentUrl = buildNoiseUrl()
+        var redirects = 0
+        while (true) {
+            if (!isOwned()) return 0
+            val attempt = CompletableDeferred<Pair<Int, String?>>()
+            val req = Request.Builder()
+                .url(currentUrl)
+                .header("Authorization", "Bearer $vmAuthToken")
+                .header("User-Agent", MuseApi.userAgent())
+                .build()
+            val candidate = client.newWebSocket(req, SocketListener(attempt))
+            val (code, location) = try {
+                attempt.await()
+            } catch (e: Throwable) {
+                candidate.cancel()
+                throw e
+            }
+            if (code == 101) {
+                opened(candidate)
+                return code
+            }
+            candidate.cancel()
+            val nextUrl = if (code in intArrayOf(301, 302, 303, 307, 308) &&
+                redirects < MuseApi.MAX_REDIRECTS &&
+                !location.isNullOrEmpty()
+            ) {
+                MuseApi.resolveSameOrigin(currentUrl, location)
+            } else {
+                null
+            }
+            currentUrl = nextUrl ?: return code
+            redirects++
+        }
+    }
+
     suspend fun run(stopSignal: CompletableDeferred<Unit>): LinkOutcome {
         check(started.compareAndSet(false, true)) { "LinkSession is single-use" }
         var socket: WebSocket? = null
@@ -162,47 +199,8 @@ class LinkSession(
                     addInterceptor(MuseApi.SAFE_WS_RETRY_AFTER_INTERCEPTOR)
                 }
                 .build()
-            var currentUrl = buildNoiseUrl()
-            var httpCode = 0
-            try {
-                withTimeout(handshakeTimeoutMs) {
-                    for (hop in 0..MuseApi.MAX_REDIRECTS) {
-                        if (!isOwned()) {
-                            httpCode = 0
-                            break
-                        }
-                        val attempt = CompletableDeferred<Pair<Int, String?>>()
-                        val req = Request.Builder()
-                            .url(currentUrl)
-                            .header("Authorization", "Bearer $vmAuthToken")
-                            .header("User-Agent", MuseApi.userAgent())
-                            .build()
-                        val candidate = wsClient.newWebSocket(req, SocketListener(attempt))
-                        val (code, location) = try {
-                            attempt.await()
-                        } catch (e: Throwable) {
-                            candidate.cancel()
-                            throw e
-                        }
-                        if (code == 101) {
-                            socket = candidate
-                            httpCode = 101
-                            break
-                        }
-                        candidate.cancel()
-                        httpCode = code
-                        val nextUrl = if (code in intArrayOf(301, 302, 303, 307, 308) &&
-                            hop < MuseApi.MAX_REDIRECTS &&
-                            !location.isNullOrEmpty()
-                        ) {
-                            MuseApi.resolveSameOrigin(currentUrl, location)
-                        } else {
-                            null
-                        }
-                        if (nextUrl == null) break
-                        currentUrl = nextUrl
-                    }
-                }
+            val httpCode = try {
+                withTimeout(handshakeTimeoutMs) { open(wsClient) { socket = it } }
             } catch (_: TimeoutCancellationException) {
                 currentCoroutineContext().ensureActive()
                 return LinkOutcome.CLOSED
@@ -511,7 +509,7 @@ class LinkSession(
             }
             return withTimeout(timeoutMs) { call.done.await() }.also { completed = true }
         } finally {
-            if (sid != 0L && bufferedRequests.remove(sid, call) && !completed) resetStream(sid, service)
+            if (bufferedRequests.remove(sid, call) && !completed) resetStream(sid, service)
         }
     }
 

@@ -77,21 +77,31 @@ suspend fun WakeDetector.listenForCalls(
     onWake: suspend (WakeWordInput) -> String,
 ): String {
     require(wakeTimeoutMs == null || wakeTimeoutMs > 0)
-    while (true) {
-        currentCoroutineContext().ensureActive()
-        reset()
-        val reason = coroutineScope {
-            val input = WakeWordInput(PreRollFrameBuffer())
-            val wake = CompletableDeferred<Boolean>()
-            val reader = launch { input.capture(this@listenForCalls, source, realtime, wake) }
-            try {
-                val found = if (wakeTimeoutMs == null) wake.await() else withTimeout(wakeTimeoutMs) { wake.await() }
-                if (!found) return@coroutineScope null
-                onWake(input)
-            } finally {
-                reader.cancel()
-            }
-        } ?: return "no_wake_word"
-        if (!realtime) return reason
+    if (!realtime) return listenForCall(source, realtime, wakeTimeoutMs, onWake) ?: NO_WAKE_WORD
+    while (listenForCall(source, realtime, wakeTimeoutMs, onWake) != null) { /* the next call */ }
+    return NO_WAKE_WORD
+}
+
+private const val NO_WAKE_WORD = "no_wake_word"
+
+/** One wait for the wake word, and the call that follows it. Null when the sound ended without one. */
+private suspend fun WakeDetector.listenForCall(
+    source: suspend () -> ByteArray?,
+    realtime: Boolean,
+    wakeTimeoutMs: Long?,
+    onWake: suspend (WakeWordInput) -> String,
+): String? {
+    currentCoroutineContext().ensureActive()
+    reset()
+    return coroutineScope {
+        val input = WakeWordInput(PreRollFrameBuffer())
+        val wake = CompletableDeferred<Boolean>()
+        val reader = launch { input.capture(this@listenForCall, source, realtime, wake) }
+        try {
+            val found = if (wakeTimeoutMs == null) wake.await() else withTimeout(wakeTimeoutMs) { wake.await() }
+            if (found) onWake(input) else null
+        } finally {
+            reader.cancel()
+        }
     }
 }
