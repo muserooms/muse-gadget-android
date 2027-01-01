@@ -117,7 +117,6 @@ class GadgetService(
     private var warned = false
     private var wake: Job? = null
     @Volatile private var rejected: SavedPairing? = null
-    @Volatile private var rejectedHold = false
     @Volatile private var current: LinkSession? = null
     @Volatile private var nudge = CompletableDeferred<Unit>()
     @Volatile private var kick = CompletableDeferred<Unit>()
@@ -210,62 +209,20 @@ class GadgetService(
     }
 
     private suspend fun keepConnected() = coroutineScope {
-        val backoff = Backoff()
-        val resting = Backoff(policy.restingPollMs, policy.restingPollMaxMs)
-        var tokenRejected = false
+        val tries = Tries(Backoff(), Backoff(policy.restingPollMs, policy.restingPollMaxMs))
         var owner: String? = null
         try {
             while (isActive && !stopped.isCompleted) {
-                val pairingStatus = store.pairingState()
-                if (pairingStatus.state == SavedPairingState.REJECTED) {
-                    val bad = pairingStatus.pairing
-                    if (bad != null && bad != rejected) {
-                        rejected = bad
-                        rejectedHold = false
-                    }
-                    if (bad != null) runCatching { store.reject(bad, hold = rejectedHold) }
-                    onEvent(ServiceEvent.Unpaired)
-                    waitForRetry(30_000, null, WaitReason.UNPAIRED)
-                    continue
-                }
-                if (pairingStatus.state == SavedPairingState.UNCLEAR) {
-                    waitForRetry(30_000, null, WaitReason.UNPAIRED)
-                    continue
-                }
-                val pairing = if (pairingStatus.state == SavedPairingState.VALID) pairingStatus.pairing else null
-                if (pairing == null) {
-                    rejected = null
-                    rejectedHold = false
-                    onEvent(ServiceEvent.Unpaired)
-                    waitForRetry(30_000, null, WaitReason.UNPAIRED)
-                    continue
-                }
-                if (rejected != null) {
-                    if (pairing == rejected) {
-                        runCatching { store.reject(pairing, hold = rejectedHold) }
-                        onEvent(ServiceEvent.Unpaired)
-                        waitForRetry(30_000, null, WaitReason.UNPAIRED)
-                        continue
-                    }
-                    rejected = null
-                    rejectedHold = false
-                }
+                val pairing = usablePairing() ?: continue
                 if (owner != pairing.pairingId) {
                     owner = pairing.pairingId
                     lastRefresh = null
-                    tokenRejected = false
-                    backoff.reset()
-                    resting.reset()
+                    tries.reset()
                     wake?.cancel()
                     wake = null
                     if (reportCrashes) store.crashReports.beginOwner()
                 }
-                // A token that cannot be read for now is checked again on the next pass.
-                val token = if (warned) null else runCatching { store.loadSdkToken() }
-                if (token != null && token.isSuccess && pairing.sdkTokenHint != GadgetStateStore.sdkTokenHint(token.getOrNull())) {
-                    warned = true
-                    onEvent(ServiceEvent.SdkTokenChanged)
-                }
+                tellOfAnotherSdkToken(pairing)
                 if (!policy.isNetworkAvailable()) {
                     waitForRetry(policy.offlinePollMs, owner, WaitReason.OFFLINE)
                     continue
@@ -276,61 +233,125 @@ class GadgetService(
                     if (store.loadPairing() == pairing) waitForRetry(300_000, owner, WaitReason.TOKEN)
                     continue
                 }
-                val (vms, status) = io.lookup(fresh)
-                if (stopped.isCompleted) break
+                val (vm, id) = chooseVm(fresh, tries) ?: continue
+                val link = connect(fresh, vm, id)
                 if (!store.pairingMatchesOwner(owner)) continue
-                if (status == 401) {
-                    if (refresh(fresh, forced = true) == null) {
-                        if (store.loadPairing() == fresh) waitForRetry(300_000, owner, WaitReason.TOKEN)
-                    } else if (tokenRejected) {
-                        backoff.floor = 15_000
-                        waitForRetry(backoff.nextDelay(), owner)
-                    }
-                    tokenRejected = true
-                    continue
-                }
-                tokenRejected = false
-                val vm = MuseApi.selectVm(vms, fresh.preferredVmId)
-                val id = vm?.let(MuseApi::vmSessionId)
-                if (vm == null || id.isNullOrEmpty()) {
-                    waitForRetry(backoff.nextDelay(), owner, WaitReason.NO_VM)
-                    continue
-                }
-                onEvent(ServiceEvent.VmChosen(id, vm.suspended))
-                if (vm.suspended && policy.skipSuspendedVm) {
-                    waitForRetry(resting.nextDelay(), owner, WaitReason.VM_RESTING)
-                    continue
-                }
-                val (outcome, healthy, registered) = connect(fresh, vm, id)
-                if (!store.pairingMatchesOwner(owner)) continue
-                if (outcome == LinkOutcome.STOPPED) break
-                if (healthy) backoff.reset()
-                if (registered) resting.reset()
+                if (link.outcome == LinkOutcome.STOPPED) break
+                if (link.healthy) tries.backoff.reset()
+                if (link.registered) tries.resting.reset()
                 // A reconnect() dropped the connection: connect again at once.
-                if (outcome == null) continue
-                when (outcome) {
-                    LinkOutcome.UNPAIRED -> {
-                        if (rejected != fresh) {
-                            rejected = fresh
-                            rejectedHold = false
-                            runCatching { store.reject(fresh, hold = false) }
-                        }
-                        continue
-                    }
-                    LinkOutcome.AUTH_REJECTED, LinkOutcome.FORBIDDEN -> backoff.floor = 15_000
-                    LinkOutcome.UNREACHABLE -> if (!policy.wakeUnreachableVm) {
-                        waitForRetry(resting.nextDelay(), owner, WaitReason.VM_RESTING)
-                        continue
-                    } else if (wake?.isActive != true) {
-                        wake = launch { io.wake(store, fresh, id) }
-                    }
-                    else -> Unit
-                }
-                waitForRetry(if (healthy && outcome == LinkOutcome.CLOSED) 1000 else backoff.nextDelay(), owner)
+                if (link.outcome != null) waitAfter(link.outcome, link.healthy, fresh, id, tries, this)
             }
         } finally {
             wake?.cancel()
         }
+    }
+
+    /** What the next wait depends on, until the device has another owner. */
+    private class Tries(val backoff: Backoff, val resting: Backoff) {
+        /** Muse refused the access token the last time. */
+        var tokenRejected = false
+
+        fun reset() {
+            tokenRejected = false
+            backoff.reset()
+            resting.reset()
+        }
+    }
+
+    /** The pairing to connect with. Without one it waits, and returns null. */
+    private suspend fun usablePairing(): SavedPairing? {
+        val saved = store.pairingState()
+        when (saved.state) {
+            SavedPairingState.UNCLEAR -> Unit
+            SavedPairingState.REJECTED -> {
+                saved.pairing?.let { bad ->
+                    rejected = bad
+                    runCatching { store.reject(bad, hold = false) }
+                }
+                onEvent(ServiceEvent.Unpaired)
+            }
+            SavedPairingState.VALID -> {
+                val pairing = saved.pairing
+                if (pairing != null && pairing != rejected) {
+                    rejected = null
+                    return pairing
+                }
+                if (pairing != null) runCatching { store.reject(pairing, hold = false) } else rejected = null
+                onEvent(ServiceEvent.Unpaired)
+            }
+            else -> {
+                rejected = null
+                onEvent(ServiceEvent.Unpaired)
+            }
+        }
+        waitForRetry(30_000, null, WaitReason.UNPAIRED)
+        return null
+    }
+
+    /** Once, when the saved SDK token is not the one of the [pairing]. */
+    private fun tellOfAnotherSdkToken(pairing: SavedPairing) {
+        if (warned) return
+        // A token that cannot be read for now is checked again on the next pass.
+        val token = runCatching { store.loadSdkToken() }
+        if (token.isSuccess && pairing.sdkTokenHint != GadgetStateStore.sdkTokenHint(token.getOrNull())) {
+            warned = true
+            onEvent(ServiceEvent.SdkTokenChanged)
+        }
+    }
+
+    /** The VM to connect to, and its ID. Without one it waits as long as the reason asks for, and returns null. */
+    private suspend fun chooseVm(pairing: SavedPairing, tries: Tries): Pair<MuseVmEntry, String>? {
+        val owner = pairing.pairingId
+        val (vms, status) = io.lookup(pairing)
+        if (stopped.isCompleted || !store.pairingMatchesOwner(owner)) return null
+        if (status == 401) {
+            if (refresh(pairing, forced = true) == null) {
+                if (store.loadPairing() == pairing) waitForRetry(300_000, owner, WaitReason.TOKEN)
+            } else if (tries.tokenRejected) {
+                tries.backoff.floor = 15_000
+                waitForRetry(tries.backoff.nextDelay(), owner)
+            }
+            tries.tokenRejected = true
+            return null
+        }
+        tries.tokenRejected = false
+        val vm = MuseApi.selectVm(vms, pairing.preferredVmId)
+        val id = vm?.let(MuseApi::vmSessionId)
+        if (vm == null || id.isNullOrEmpty()) {
+            waitForRetry(tries.backoff.nextDelay(), owner, WaitReason.NO_VM)
+            return null
+        }
+        onEvent(ServiceEvent.VmChosen(id, vm.suspended))
+        if (vm.suspended && policy.skipSuspendedVm) {
+            waitForRetry(tries.resting.nextDelay(), owner, WaitReason.VM_RESTING)
+            return null
+        }
+        return vm to id
+    }
+
+    /** A link ended with [outcome]: waits before the next one, and wakes a VM that did not answer, in [scope]. */
+    private suspend fun waitAfter(
+        outcome: LinkOutcome, healthy: Boolean, pairing: SavedPairing, vmId: String, tries: Tries, scope: CoroutineScope,
+    ) {
+        when (outcome) {
+            LinkOutcome.UNPAIRED -> {
+                if (rejected != pairing) {
+                    rejected = pairing
+                    runCatching { store.reject(pairing, hold = false) }
+                }
+                return
+            }
+            LinkOutcome.AUTH_REJECTED, LinkOutcome.FORBIDDEN -> tries.backoff.floor = 15_000
+            LinkOutcome.UNREACHABLE -> if (!policy.wakeUnreachableVm) {
+                waitForRetry(tries.resting.nextDelay(), pairing.pairingId, WaitReason.VM_RESTING)
+                return
+            } else if (wake?.isActive != true) {
+                wake = scope.launch { io.wake(store, pairing, vmId) }
+            }
+            else -> Unit
+        }
+        waitForRetry(if (healthy && outcome == LinkOutcome.CLOSED) 1000 else tries.backoff.nextDelay(), pairing.pairingId)
     }
 
     /** [outcome] is null when [reconnect] dropped the connection. */
@@ -357,7 +378,6 @@ class GadgetService(
             },
             onUnpaired = {
                 rejected = pairing
-                rejectedHold = false
                 runCatching { store.reject(pairing, hold = false) }
             },
         )
