@@ -9,6 +9,8 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+## [0.10.3] - 2027-01-01
+
 ### Fixed
 
 - `CallSilenceTimer`: the longer wait after a question of Muse lasts until the next reply. Any sound taken for speech put it back to
@@ -309,7 +311,8 @@ First release of this fork, built from the nuitsjp/muse-gadget-android v0.3.0 ca
 - `pairing.json` was read again for every encrypted frame; it is now read when the file changes.
 - Cancelling a video call's DNS lookup could leave an interrupt on a shared thread.
 
-[Unreleased]: https://github.com/muserooms/muse-gadget-android/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/muserooms/muse-gadget-android/compare/v0.10.3...HEAD
+[0.10.3]: https://github.com/muserooms/muse-gadget-android/compare/v0.10.2...v0.10.3
 [0.10.2]: https://github.com/muserooms/muse-gadget-android/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/muserooms/muse-gadget-android/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/muserooms/muse-gadget-android/compare/v0.9.0...v0.10.0
