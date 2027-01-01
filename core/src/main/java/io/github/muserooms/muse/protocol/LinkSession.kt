@@ -184,126 +184,106 @@ class LinkSession(
     suspend fun run(stopSignal: CompletableDeferred<Unit>): LinkOutcome {
         check(started.compareAndSet(false, true)) { "LinkSession is single-use" }
         var socket: WebSocket? = null
-
         try {
             if (!isOwned()) return LinkOutcome.CLOSED
-            val wsClient = httpClient.newBuilder()
-                // Let OkHttp try the next DNS route before the WebSocket upgrade.
-                // LINK registration still starts only after onOpen.
-                .retryOnConnectionFailure(true)
-                .connectTimeout(5, TimeUnit.SECONDS)
-                .followRedirects(false)
-                .followSslRedirects(false)
-                .apply {
-                    interceptors().remove(MuseApi.SAFE_WS_RETRY_AFTER_INTERCEPTOR)
-                    addInterceptor(MuseApi.SAFE_WS_RETRY_AFTER_INTERCEPTOR)
-                }
-                .build()
-            val httpCode = try {
-                withTimeout(handshakeTimeoutMs) { open(wsClient) { socket = it } }
-            } catch (_: TimeoutCancellationException) {
-                currentCoroutineContext().ensureActive()
-                return LinkOutcome.CLOSED
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                return LinkOutcome.CLOSED
-            }
-            if (httpCode == 401) return LinkOutcome.AUTH_REJECTED
-            if (httpCode == 403) return LinkOutcome.FORBIDDEN
-            if (httpCode in intArrayOf(502, 503, 504)) return LinkOutcome.UNREACHABLE
-            if (httpCode != 101) return LinkOutcome.CLOSED
-            val activeSocket = socket ?: return LinkOutcome.CLOSED
-
-            // Noise XX 3-message handshake
-            val initiator = NoiseXX.Initiator()
-            initiator.initialize()
-            val msg1 = initiator.writeMessage1()
-            if (!activeSocket.send(msg1.toByteString())) return LinkOutcome.CLOSED
-
-            val msg2Obj = try {
-                withTimeout(handshakeTimeoutMs) { wsEvents.receive() }
-            } catch (_: TimeoutCancellationException) {
-                currentCoroutineContext().ensureActive()
-                return LinkOutcome.CLOSED
-            }
-            val msg2 = msg2Obj as? ByteArray ?: return LinkOutcome.CLOSED
-            initiator.readMessage2(msg2)
-            if (!isOwned()) return LinkOutcome.CLOSED
-
-            val msg3 = initiator.writeMessage3()
-            if (!activeSocket.send(msg3.toByteString())) return LinkOutcome.CLOSED
-            val (sendC, recvC) = initiator.split()
-            transport = NoiseTransport(sendC, recvC)
-
-            if (registerDevice) {
-                openControlStream()
-            }
+            val status = withTimeout(handshakeTimeoutMs) { open(webSocketClient()) { socket = it } }
+            if (status != 101) return refused(status)
+            transport = handshake(socket ?: return LinkOutcome.CLOSED) ?: return LinkOutcome.CLOSED
+            if (registerDevice) openControlStream()
             transportActive = true
             transportReady.complete(Unit)
-
-            val outcomeDeferred = CompletableDeferred<LinkOutcome>()
-            val readerJob = scope.launch {
-                try {
-                    readLoop()
-                    val out = if (stopSignal.isCompleted) LinkOutcome.STOPPED else LinkOutcome.CLOSED
-                    outcomeDeferred.complete(out)
-                } catch (_: CancellationException) {
-                    val out = if (stopSignal.isCompleted) LinkOutcome.STOPPED else LinkOutcome.CLOSED
-                    outcomeDeferred.complete(out)
-                } catch (_: RegistrationRejected) {
-                    outcomeDeferred.complete(LinkOutcome.FORBIDDEN)
-                } catch (_: UnpairedSignal) {
-                    outcomeDeferred.complete(LinkOutcome.UNPAIRED)
-                } catch (_: Throwable) {
-                    val out = if (stopSignal.isCompleted) LinkOutcome.STOPPED else LinkOutcome.CLOSED
-                    outcomeDeferred.complete(out)
-                }
-            }
-            val stopWatcher = scope.launch {
-                try {
-                    stopSignal.await()
-                    outcomeDeferred.complete(LinkOutcome.STOPPED)
-                    readerJob.cancel()
-                } catch (_: CancellationException) {
-                }
-            }
-            val finalOutcome = outcomeDeferred.await()
-            stopWatcher.cancel()
-            readerJob.cancel()
-            return finalOutcome
+            return serve(stopSignal)
+        } catch (_: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            return LinkOutcome.CLOSED
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             return LinkOutcome.CLOSED
         } finally {
-            transportActive = false
-            val err = IOException("Noise session ended")
-            registered.completeExceptionally(err)
-            if (!transportReady.isCompleted) transportReady.completeExceptionally(err)
-            scope.cancel()
-            wsEvents.close()
-            val s = withContext(NonCancellable) {
-                sendMutex.withLock {
-                    val active = socket ?: ws
-                    ws = null
-                    failRequests(err)
-                    active
-                }
-            }
-            if (s != null) {
-                try {
-                    if (!s.close(1000, null)) {
-                        s.cancel()
-                    }
-                } catch (_: Exception) {
-                    try {
-                        s.cancel()
-                    } catch (_: Exception) {
-                    }
-                }
-            }
+            end(socket)
         }
+    }
+
+    private fun webSocketClient(): OkHttpClient = httpClient.newBuilder()
+        // Let OkHttp try the next DNS route before the WebSocket upgrade.
+        // LINK registration still starts only after onOpen.
+        .retryOnConnectionFailure(true)
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .apply {
+            interceptors().remove(MuseApi.SAFE_WS_RETRY_AFTER_INTERCEPTOR)
+            addInterceptor(MuseApi.SAFE_WS_RETRY_AFTER_INTERCEPTOR)
+        }
+        .build()
+
+    /** What an HTTP [status] other than 101 means for the link. */
+    private fun refused(status: Int): LinkOutcome = when (status) {
+        401 -> LinkOutcome.AUTH_REJECTED
+        403 -> LinkOutcome.FORBIDDEN
+        502, 503, 504 -> LinkOutcome.UNREACHABLE
+        else -> LinkOutcome.CLOSED
+    }
+
+    /** The three messages of Noise XX. Null when the socket closed meanwhile or the device has another owner now. */
+    private suspend fun handshake(socket: WebSocket): NoiseTransport? {
+        val initiator = NoiseXX.Initiator()
+        initiator.initialize()
+        if (!socket.send(initiator.writeMessage1().toByteString())) return null
+        val reply = withTimeout(handshakeTimeoutMs) { wsEvents.receive() } as? ByteArray ?: return null
+        initiator.readMessage2(reply)
+        if (!isOwned()) return null
+        if (!socket.send(initiator.writeMessage3().toByteString())) return null
+        val (sendCipher, recvCipher) = initiator.split()
+        return NoiseTransport(sendCipher, recvCipher)
+    }
+
+    /** Reads what Muse sends until the link ends or [stopSignal] asks for it. */
+    private suspend fun serve(stopSignal: CompletableDeferred<Unit>): LinkOutcome {
+        val outcome = CompletableDeferred<LinkOutcome>()
+        val reader = scope.launch {
+            val reason = try {
+                readLoop()
+                null
+            } catch (_: RegistrationRejected) {
+                LinkOutcome.FORBIDDEN
+            } catch (_: UnpairedSignal) {
+                LinkOutcome.UNPAIRED
+            } catch (_: Throwable) {
+                null
+            }
+            outcome.complete(reason ?: if (stopSignal.isCompleted) LinkOutcome.STOPPED else LinkOutcome.CLOSED)
+        }
+        val stopWatcher = scope.launch {
+            stopSignal.await()
+            outcome.complete(LinkOutcome.STOPPED)
+            reader.cancel()
+        }
+        return outcome.await().also {
+            stopWatcher.cancel()
+            reader.cancel()
+        }
+    }
+
+    /** Everyone who waits for this session learns that it ended, and the socket closes. */
+    private suspend fun end(socket: WebSocket?) {
+        transportActive = false
+        val error = IOException("Noise session ended")
+        registered.completeExceptionally(error)
+        transportReady.completeExceptionally(error)
+        scope.cancel()
+        wsEvents.close()
+        val open = withContext(NonCancellable) {
+            sendMutex.withLock {
+                (socket ?: ws).also {
+                    ws = null
+                    failRequests(error)
+                }
+            }
+        } ?: return
+        val closing = runCatching { open.close(1000, null) }.getOrDefault(false)
+        if (!closing) runCatching { open.cancel() }
     }
 
     /** Receives the WebSocket's frames for one connection attempt; only the accepted socket feeds the session. */
