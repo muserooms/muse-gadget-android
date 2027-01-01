@@ -57,51 +57,22 @@ class PairingSession(
     fun reset() = lock.withLock { resetLocked() }
 
     fun handleHello(message: JSONObject): JSONObject {
-        val versionObj = message.opt("version")
-        val versionOk = versionObj !is Boolean && versionObj is Number && versionObj.toDouble() == PairingV5.PAIRING_VERSION.toDouble()
-        if (!versionOk ||
-            message.text("pairing_auth", "") != PairingV5.AUTH_COMMUNITY ||
-            message.text("pairing_policy", "") != PairingV5.POLICY_APP
-        ) {
-            throw PairingException(PairingV5.ERROR_INVALID_HELLO)
-        }
-
+        if (!asksForThisPairing(message)) throw PairingException(PairingV5.ERROR_INVALID_HELLO)
         return lock.withLock {
             resetLocked()
-            val mobilePub: ByteArray
-            val mobileNonce: ByteArray
-            try {
-                mobilePub = PairingV5.b64UrlDecode(message.opt("mobile_pub") as? String)
-                mobileNonce = PairingV5.b64UrlDecode(message.opt("mobile_nonce") as? String)
-                if (mobilePub.size != 65 || mobilePub[0] != 0x04.toByte() || mobileNonce.size != PairingV5.NONCE_BYTES) {
-                    throw IllegalArgumentException("Invalid hello key material")
-                }
-                PairingV5.decodeUncompressedP256PublicKey(mobilePub)
+            val mobile = try {
+                MobileKey.of(message)
             } catch (_: Exception) {
                 resetLocked()
                 throw PairingException(PairingV5.ERROR_INVALID_HELLO)
             }
 
             val deviceKp = keyGenerator()
-            val devicePub = PairingV5.encodeUncompressedP256PublicKey(deviceKp.public)
+            val devicePub = PairingV5.b64UrlEncode(PairingV5.encodeUncompressedP256PublicKey(deviceKp.public))
             val deviceNonce = randomBytes(PairingV5.NONCE_BYTES)
-            val transcript = PairingV5.buildTranscript(
-                community = true,
-                authEpoch = 0,
-                policy = PairingV5.POLICY_APP,
-                deviceId = deviceId,
-                nodeId = nodeId,
-                mac = mac,
-                firmwareVersion = firmwareVersion.ifEmpty { "unknown" },
-                mobilePub = PairingV5.b64UrlEncode(mobilePub),
-                devicePub = PairingV5.b64UrlEncode(devicePub),
-                mobileNonce = PairingV5.b64UrlEncode(mobileNonce),
-                deviceNonce = PairingV5.b64UrlEncode(deviceNonce),
-            )
-            val transcriptHash = MessageDigest.getInstance("SHA-256")
-                .digest(transcript.toByteArray(Charsets.UTF_8))
-            val ecdhSecret = PairingV5.computeP256Ecdh(deviceKp.private, mobilePub)
-            val derived = PairingV5.deriveSessionKeys(ecdhSecret, mobileNonce, deviceNonce, transcriptHash)
+            val transcriptHash = transcriptHash(mobile, devicePub, deviceNonce)
+            val ecdhSecret = PairingV5.computeP256Ecdh(deviceKp.private, mobile.pub)
+            val derived = PairingV5.deriveSessionKeys(ecdhSecret, mobile.nonce, deviceNonce, transcriptHash)
 
             rxKey = derived.mobileTxKey
             txKey = derived.mobileRxKey
@@ -110,24 +81,64 @@ class PairingSession(
             txCounter = 0L
             state = PairingState.WAIT_CLIENT_FINISHED
             deadlineMs = clockMs() + 60_000L
+            pairingReady(devicePub, deviceNonce, transcriptHash)
+        }
+    }
 
-            JSONObject().apply {
-                put("type", "pairing_ready")
-                put("version", PairingV5.PAIRING_VERSION)
-                put("device_id", deviceId)
-                put("node_id", nodeId)
-                put("mac", mac)
-                put("model", PairingV5.PAIRING_MODEL)
-                put("firmware_version", firmwareVersion.ifEmpty { "unknown" })
-                put("pairing_auth", PairingV5.AUTH_COMMUNITY)
-                put("pairing_auth_epoch", 0)
-                put("pairing_policy", PairingV5.POLICY_APP)
-                put("device_pub", PairingV5.b64UrlEncode(devicePub))
-                put("device_nonce", PairingV5.b64UrlEncode(deviceNonce))
-                put("transcript_hash", PairingV5.b64UrlEncode(transcriptHash))
-                put("session_id", sessionIdB64)
+    private fun asksForThisPairing(message: JSONObject): Boolean {
+        val version = message.opt("version")
+        return version is Number && version.toDouble() == PairingV5.PAIRING_VERSION.toDouble() &&
+            message.text("pairing_auth", "") == PairingV5.AUTH_COMMUNITY &&
+            message.text("pairing_policy", "") == PairingV5.POLICY_APP
+    }
+
+    /** What the phone brings for the key both sides work out. */
+    private class MobileKey(val pub: ByteArray, val nonce: ByteArray) {
+        companion object {
+            /** Fails when it is no usable key. */
+            fun of(hello: JSONObject): MobileKey {
+                val pub = PairingV5.b64UrlDecode(hello.opt("mobile_pub") as? String)
+                val nonce = PairingV5.b64UrlDecode(hello.opt("mobile_nonce") as? String)
+                require(pub.size == 65 && pub[0] == 0x04.toByte() && nonce.size == PairingV5.NONCE_BYTES) { "Invalid hello key material" }
+                PairingV5.decodeUncompressedP256PublicKey(pub)
+                return MobileKey(pub, nonce)
             }
         }
+    }
+
+    /** Both sides work it out from what was said, so that nobody in between can change any of it. */
+    private fun transcriptHash(mobile: MobileKey, devicePub: String, deviceNonce: ByteArray): ByteArray {
+        val transcript = PairingV5.buildTranscript(
+            community = true,
+            authEpoch = 0,
+            policy = PairingV5.POLICY_APP,
+            deviceId = deviceId,
+            nodeId = nodeId,
+            mac = mac,
+            firmwareVersion = firmwareVersion.ifEmpty { "unknown" },
+            mobilePub = PairingV5.b64UrlEncode(mobile.pub),
+            devicePub = devicePub,
+            mobileNonce = PairingV5.b64UrlEncode(mobile.nonce),
+            deviceNonce = PairingV5.b64UrlEncode(deviceNonce),
+        )
+        return MessageDigest.getInstance("SHA-256").digest(transcript.toByteArray(Charsets.UTF_8))
+    }
+
+    private fun pairingReady(devicePub: String, deviceNonce: ByteArray, transcriptHash: ByteArray) = JSONObject().apply {
+        put("type", "pairing_ready")
+        put("version", PairingV5.PAIRING_VERSION)
+        put("device_id", deviceId)
+        put("node_id", nodeId)
+        put("mac", mac)
+        put("model", PairingV5.PAIRING_MODEL)
+        put("firmware_version", firmwareVersion.ifEmpty { "unknown" })
+        put("pairing_auth", PairingV5.AUTH_COMMUNITY)
+        put("pairing_auth_epoch", 0)
+        put("pairing_policy", PairingV5.POLICY_APP)
+        put("device_pub", devicePub)
+        put("device_nonce", PairingV5.b64UrlEncode(deviceNonce))
+        put("transcript_hash", PairingV5.b64UrlEncode(transcriptHash))
+        put("session_id", sessionIdB64)
     }
 
     fun decrypt(envelope: JSONObject): String = lock.withLock {
