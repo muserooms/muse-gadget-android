@@ -344,10 +344,12 @@ class RtcMediaSession(
         }
     }
 
+    private fun checkKey(txid: ByteArray) = txid.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+
     private fun sendCheck(path: MediaPath, nominate: Boolean) {
         val prio = ((if (path.kind.startsWith("udp")) 110 else 90) shl 24) or (0xFFFF shl 8) or 255
         val (pkt, txid) = RtcStun.bindingRequest(username, offer.serverPwd, prio, tieBreaker, nominate)
-        val key = txid.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+        val key = checkKey(txid)
         synchronized(pendingLock) {
             pendingChecks[key] = path to monotonicMs()
             if (pendingChecks.size > 64) {
@@ -373,37 +375,36 @@ class RtcMediaSession(
     private fun onPacket(path: MediaPath, data: ByteArray) {
         if (closed.get()) return
         stats.incoming.addAndGet(data.size.toLong())
-        if (RtcStun.isStun(data)) {
-            val txid = data.copyOfRange(8, 20)
-            val key = txid.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
-            val entry = synchronized(pendingLock) { pendingChecks[key] }
-            if (entry != null &&
-                entry.first === path &&
-                (monotonicMs() - entry.second) <= CHECK_RESPONSE_WINDOW_MS &&
-                RtcStun.parseResponse(data, txid, offer.serverPwd)
-            ) {
-                synchronized(pendingLock) { pendingChecks.remove(key) }
-                if (path === selected) {
-                    lastConsentMs.set(monotonicMs())
-                }
-                if (selected == null) {
-                    synchronized(this) {
-                        if (!closed.get() && selected == null) {
-                            selected = path
-                            connected.complete(Unit)
-                        }
-                    }
-                }
-            }
-            return
-        }
-        if (path !== selected || data.size < 12) return
-        if (RtpCodec.isRtcp(data)) {
+        when {
+            RtcStun.isStun(data) -> onCheckAnswer(path, data)
+            path !== selected || data.size < 12 -> Unit
             // Reports (including BYE) are not RTP activity and cannot end the call.
-            stats.rtcp++
-            return
+            RtpCodec.isRtcp(data) -> stats.rtcp++
+            else -> onMedia(data)
         }
+    }
 
+    /** The answer to one of our checks: the first path that gets one carries the call, and later ones are its consent. */
+    private fun onCheckAnswer(path: MediaPath, data: ByteArray) {
+        val txid = data.copyOfRange(8, 20)
+        val key = checkKey(txid)
+        val (asked, askedAt) = synchronized(pendingLock) { pendingChecks[key] } ?: return
+        if (asked !== path || monotonicMs() - askedAt > CHECK_RESPONSE_WINDOW_MS) return
+        if (!RtcStun.parseResponse(data, txid, offer.serverPwd)) return
+        synchronized(pendingLock) { pendingChecks.remove(key) }
+        if (path === selected) lastConsentMs.set(monotonicMs())
+        if (selected == null) select(path)
+    }
+
+    private fun select(path: MediaPath) = synchronized(this) {
+        if (!closed.get() && selected == null) {
+            selected = path
+            connected.complete(Unit)
+        }
+    }
+
+    /** Sound or picture, if it is the server's. */
+    private fun onMedia(data: ByteArray) {
         val ssrc = ByteBuffer.wrap(data, 8, 4).order(ByteOrder.BIG_ENDIAN).int.toLong() and 0xFFFFFFFFL
         if (ssrc != SERVER_AUDIO_SSRC && ssrc != SERVER_VIDEO_SSRC) return
 
@@ -416,37 +417,38 @@ class RtcMediaSession(
         lastMediaMs.set(monotonicMs())
 
         when (packet.payloadType) {
-            OPUS_PT -> {
-                stats.rtpAudio++
-                val prev = audioSeq
-                if (prev != null && ((packet.seq - prev) and 0xFFFF) >= 0x8000) {
-                    stats.lateAudio++
-                    return
-                }
-                audioSeq = packet.seq
-                val pcm48 = synchronized(rxLock) {
-                    if (closed.get()) return
-                    decoder.decode(packet.payload)
-                }
-                if (pcm48 == null) {
-                    stats.decodeErrors++
-                    return
-                }
-                if (pcm48.isNotEmpty()) onAudio48k(pcm48)
-            }
-            H264_PT -> {
-                stats.rtpVideo++
-                val unit = h264.push(packet)
-                if (h264.needsKeyframe) {
-                    requestKeyframe()
-                }
-                if (unit != null) {
-                    stats.videoFrames++
-                    videoDims = RtpCodec.spsDimensions(unit) ?: videoDims
-                    onVideoUnit(unit, videoDims)
-                }
-            }
+            OPUS_PT -> onAudio(packet)
+            H264_PT -> onVideo(packet)
         }
+    }
+
+    private fun onAudio(packet: RtpPacket) {
+        stats.rtpAudio++
+        val prev = audioSeq
+        if (prev != null && ((packet.seq - prev) and 0xFFFF) >= 0x8000) {
+            stats.lateAudio++
+            return
+        }
+        audioSeq = packet.seq
+        val pcm48 = synchronized(rxLock) {
+            if (closed.get()) return
+            decoder.decode(packet.payload)
+        }
+        if (pcm48 == null) {
+            stats.decodeErrors++
+            return
+        }
+        if (pcm48.isNotEmpty()) onAudio48k(pcm48)
+    }
+
+    private fun onVideo(packet: RtpPacket) {
+        stats.rtpVideo++
+        val unit = h264.push(packet)
+        if (h264.needsKeyframe) requestKeyframe()
+        if (unit == null) return
+        stats.videoFrames++
+        videoDims = RtpCodec.spsDimensions(unit) ?: videoDims
+        onVideoUnit(unit, videoDims)
     }
 
     fun requestKeyframe() {
