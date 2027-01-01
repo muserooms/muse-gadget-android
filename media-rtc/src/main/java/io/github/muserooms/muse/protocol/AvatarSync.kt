@@ -180,6 +180,9 @@ object AvatarSync {
             tag.substring(1, tag.lastIndex).all { it in '!'..'~' && it != '"' && it != '\\' }
     }
 
+    /** One answer to a download: how many bytes it brought, or in how many seconds to ask again. */
+    private class Part(val status: Int, val received: Int = 0, val retryAfter: Long = 0)
+
     private suspend fun download(
         session: LinkSession, path: String, target: File, max: Int, previous: Asset?,
     ): Asset {
@@ -193,8 +196,7 @@ object AvatarSync {
                 val end = minOf(offset + RANGE_CHUNK_BYTES, total ?: max) - 1
                 val headers = mutableListOf(NoiseHeader("Range", "bytes=$offset-$end"))
                 if (offset == 0 && known != null) headers.add(NoiseHeader("If-None-Match", known))
-                var retryAfter = 0L
-                val status = withTimeoutOrNull(20_000) {
+                val part = withTimeoutOrNull(20_000) {
                     val stream = session.streamRequest("GET", path, gadgetHeaders(headers),
                         NoiseServiceType.GADGET, max, coalesce = true)
                     try {
@@ -207,10 +209,10 @@ object AvatarSync {
                         }
                         val tag = header("ETag")
                         if (code == 304 && offset == 0 && known != null && (tag == null || tag == known))
-                            return@withTimeoutOrNull code
+                            return@withTimeoutOrNull Part(code)
                         if (code == 202 && offset == 0) {
-                            retryAfter = (header("Retry-After")?.toLongOrNull()?.takeIf { it > 0 } ?: 5).coerceIn(2, 60)
-                            return@withTimeoutOrNull code
+                            val retryAfter = (header("Retry-After")?.toLongOrNull()?.takeIf { it > 0 } ?: 5).coerceIn(2, 60)
+                            return@withTimeoutOrNull Part(code, retryAfter = retryAfter)
                         }
                         if (offset == 0) etag = tag else if (etag != tag) throw IOException("Avatar ETag changed")
                         val range = header("Content-Range")
@@ -239,17 +241,17 @@ object AvatarSync {
                         }
                         if (received == 0 || expected != null && received != expected ||
                             length != null && length.toIntOrNull() != received) throw IOException("Incomplete avatar")
-                        offset += received
-                        code
+                        Part(code, received)
                     } finally {
                         stream.close()
                     }
                 } ?: throw IOException("Timed out fetching avatar")
-                if (status == 304) return checkNotNull(previous)
-                if (status == 202) {
+                if (part.status == 304) return checkNotNull(previous)
+                offset += part.received
+                if (part.status == 202) {
                     if (++retries > 3) throw IOException("Avatar still pending")
-                    delay(retryAfter * 1000)
-                } else if (status == 200 || offset == total) break
+                    delay(part.retryAfter * 1000)
+                } else if (part.status == 200 || offset == total) break
             }
             out.fd.sync()
         }

@@ -280,7 +280,7 @@ private suspend fun LinkSession.awaitReplies(
             }
             // Always consume ready live data before trusting a history snapshot. A changed
             // turn invalidates the in-flight request, including a response already queued.
-            select<Unit> {
+            answer = select<List<ChatReply>?> {
                 if (!ended) stream.onChunk { result ->
                     val before = turn.lastChange
                     val bytes = stream.takeChunk(result)
@@ -294,14 +294,15 @@ private suspend fun LinkSession.awaitReplies(
                         retry = false
                         deadline = null
                     }
+                    null
                 }
                 lookup?.onAwait { history ->
                     val expected = turn.visible().map { it.messageId.bare() }
-                    if (history?.finalText != null && expected.all(history::hasReply)) answer = history.visible()
                     lookup = null
                     retry = true
+                    history?.takeIf { it.finalText != null && expected.all(it::hasReply) }?.visible()
                 }
-                if (quiet in 1 until Long.MAX_VALUE) onTimeout(quiet) {}
+                if (quiet in 1 until Long.MAX_VALUE) onTimeout(quiet) { null }
                 deadline?.let { end ->
                     onTimeout((end - System.nanoTime()) / 1_000_000) {
                         throw IOException("Chat history did not settle")
@@ -309,7 +310,7 @@ private suspend fun LinkSession.awaitReplies(
                 }
             }
         }
-        checkNotNull(answer)
+        answer
     } finally {
         lookup?.cancel()
     }

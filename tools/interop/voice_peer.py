@@ -101,7 +101,7 @@ def verify_voice(kt):
                                 name != "threshold" or len(inputs[name]) == 5):
                             send(ServiceFrame.body_chunk(sid, BodyChunk(b"", True)))
             completed.set_result(None)
-        except BaseException as error:
+        except Exception as error:
             completed.set_exception(error)
 
     with serve(peer, "127.0.0.1", 0) as server:

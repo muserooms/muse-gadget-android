@@ -55,7 +55,7 @@ class VideoStream(
     @Synchronized override fun writeUnit(accessUnit: ByteArray, size: Pair<Int, Int>?) {
         error?.let { throw it }
         if (closed) return
-        if (needsKeyframe && RtpCodec.splitAnnexBNals(accessUnit).none { it[0].toInt() and 31 == 5 }) {
+        if (needsKeyframe && RtpCodec.splitAnnexBNals(accessUnit).none { (it[0].toInt() and 31) == 5 }) {
             skipped.incrementAndGet()
             return
         }
