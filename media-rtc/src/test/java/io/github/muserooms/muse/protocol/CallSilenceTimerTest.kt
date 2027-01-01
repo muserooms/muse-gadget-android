@@ -47,6 +47,20 @@ class CallSilenceTimerTest {
         assertTrue(timer.expired(false, 55_000))
     }
 
+    @Test fun aShortSoundNeitherStopsTheCountdownNorLetsTheCallEndAtOnce() {
+        timer.reply("Good.")
+        timer.expired(false, 0)
+        timer.expired(false, 10_000)
+        timer.sound(10_100)
+        timer.expired(false, 10_100)
+        assertEquals("still counting", listOf(5), shown)
+        timer.expired(false, 14_000)
+        timer.sound(14_500)
+        assertFalse("time for words to follow", timer.expired(false, 17_400))
+        assertTrue(timer.expired(false, 17_500))
+        assertFalse("never cancelled", 0 in shown)
+    }
+
     @Test fun speechAndNewReplyCancelCountdown() {
         timer.expired(false, 0)
         timer.expired(false, 6000)

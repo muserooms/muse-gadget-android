@@ -13,6 +13,8 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 - `CallSilenceTimer`: the longer wait after a question of Muse lasts until the next reply. Any sound taken for speech put it back to
   the wait after speech.
+- Video calls: a short sound in the room no longer cancels the countdown of a `CallSilenceTimer`. Sound has to last about 0.3 s,
+  short pauses aside, to count as speech; a shorter one only leaves 3 s for words to follow.
 
 ## [0.10.2] - 2026-12-31
 

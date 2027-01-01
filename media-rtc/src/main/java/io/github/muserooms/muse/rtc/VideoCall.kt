@@ -9,6 +9,9 @@ import java.net.SocketTimeoutException
 import java.util.Base64
 import kotlin.math.roundToInt
 
+/** One Opus frame of the microphone. */
+private const val INPUT_MS = 20L
+
 data class VideoSummary(
     val frames: Long, val size: Pair<Int, Int>?, val fps: Double, val kbitPerSecond: Long,
     val transport: String, val stopped: Boolean, val videoDropped: Long, val playbackDropped: Long,
@@ -134,13 +137,15 @@ class VideoCall(
                 val rtc = withTimeout(minOf(readyMs, overallMs)) { start(scope) }
                 activityMs = monotonicMs()
                 onEvent(VideoCallEvent.Connected(rtc.transportName))
+                val sound = RoomSound()
                 val input = scope.async {
                     microphone.pump(source, realtimeInput,
                         gated = { halfDuplex && monotonicMs() < playback.playingUntilMs + 300 + safeDeviceLatencyMs { source.inputLatencyMs } },
                         level = { rms, speech ->
                             if (speech) {
-                                activityMs = monotonicMs()
-                                silenceTimer?.speech()
+                                val now = monotonicMs()
+                                activityMs = now
+                                if (sound.speech(now, INPUT_MS)) silenceTimer?.speech() else silenceTimer?.sound(now)
                             }
                             onEvent(VideoCallEvent.AudioLevel(rms, false))
                         },
