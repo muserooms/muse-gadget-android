@@ -37,6 +37,42 @@ internal class KeyframeGate {
     }
 }
 
+/** What a decoder has to know of the stream before its first picture: the last SPS and PPS that came. */
+internal class StreamParameters {
+    /** What one access unit brought: a [keyframe], and an SPS or PPS that is [new]. */
+    data class Seen(val keyframe: Boolean, val new: Boolean)
+
+    var sps: ByteArray? = null
+        private set
+    var pps: ByteArray? = null
+        private set
+
+    fun read(accessUnit: ByteArray): Seen {
+        var keyframe = false
+        var new = false
+        for (nal in RtpCodec.splitAnnexBNals(accessUnit)) {
+            if (nal.isEmpty()) continue
+            when (nal[0].toInt() and 0x1F) {
+                IDR -> keyframe = true
+                SPS -> if (!nal.contentEquals(sps)) { sps = nal; new = true }
+                PPS -> if (!nal.contentEquals(pps)) { pps = nal; new = true }
+            }
+        }
+        return Seen(keyframe, new)
+    }
+
+    fun forget() {
+        sps = null
+        pps = null
+    }
+
+    private companion object {
+        const val IDR = 5
+        const val SPS = 7
+        const val PPS = 8
+    }
+}
+
 /**
  * Low-latency Annex-B H.264 decoder using Android MediaCodec (hardware OMX.MTK.VIDEO.DECODER.AVC on Echo Show 5)
  * rendering directly to a TextureView Surface with zero-copy GPU output.
@@ -47,6 +83,10 @@ class AndroidH264SurfaceDecoder(
 ) : VideoH264Sink {
     companion object {
         private const val TAG = "MuseH264"
+        /** The size to begin with when the stream does not tell its own. */
+        private const val FIRST_SIZE = 480
+        private const val INPUT_WAIT_US = 15_000L
+        private const val FRAME_US = 33_333L
     }
 
     private val lock = Any()
@@ -54,8 +94,7 @@ class AndroidH264SurfaceDecoder(
     private var codec: MediaCodec? = null
     private var configuredWidth = 0
     private var configuredHeight = 0
-    private var lastSps: ByteArray? = null
-    private var lastPps: ByteArray? = null
+    private val parameters = StreamParameters()
     private var ptsUs = 0L
     private val gate = KeyframeGate()
     private val firstFrameNotified = AtomicBoolean(false)
@@ -77,8 +116,7 @@ class AndroidH264SurfaceDecoder(
 
     fun resetSession() = synchronized(lock) {
         releaseCodecLocked()
-        lastSps = null
-        lastPps = null
+        parameters.forget()
         ptsUs = 0L
         gate.reset()
         firstFrameNotified.set(false)
@@ -136,95 +174,76 @@ class AndroidH264SurfaceDecoder(
         if (accessUnit.isEmpty()) return
         synchronized(lock) {
             val surf = surface ?: return
-            val nals = RtpCodec.splitAnnexBNals(accessUnit)
-            var hasIdr = false
-            var spsChanged = false
-            for (nal in nals) {
-                if (nal.isEmpty()) continue
-                when (nal[0].toInt() and 0x1F) {
-                    5 -> hasIdr = true
-                    7 -> {
-                        if (lastSps == null || !lastSps!!.contentEquals(nal)) {
-                            lastSps = nal
-                            spsChanged = true
-                        }
-                    }
-                    8 -> {
-                        if (lastPps == null || !lastPps!!.contentEquals(nal)) {
-                            lastPps = nal
-                            spsChanged = true
-                        }
-                    }
-                }
+            val seen = parameters.read(accessUnit)
+            if (!prepareLocked(surf, seen, size ?: RtpCodec.spsDimensions(accessUnit))) {
+                gate.reset()
+                return
             }
-
-            val parsedSize = size ?: RtpCodec.spsDimensions(accessUnit)
-            val targetW = parsedSize?.first ?: configuredWidth.takeIf { it > 0 } ?: 480
-            val targetH = parsedSize?.second ?: configuredHeight.takeIf { it > 0 } ?: 480
-
-            if (codec == null || (spsChanged && (targetW != configuredWidth || targetH != configuredHeight))) {
-                val sps = lastSps
-                val pps = lastPps
-                if (sps == null || pps == null || !hasIdr) {
-                    gate.reset()
-                    return
-                }
-                if (!configureCodecLocked(surf, sps, pps, targetW, targetH)) {
-                    gate.reset()
-                    return
-                }
-            }
-
-            if (!gate.admits(hasIdr)) return
+            if (!gate.admits(seen.keyframe)) return
 
             val dec = codec ?: return
             try {
-                val inIdx = dec.dequeueInputBuffer(15_000L)
-                var took = false
-                if (inIdx >= 0) {
-                    val inBuf = dec.getInputBuffer(inIdx)
-                    if (inBuf != null && inBuf.capacity() >= accessUnit.size) {
-                        inBuf.clear()
-                        inBuf.put(accessUnit)
-                        val flags = if (hasIdr) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
-                        dec.queueInputBuffer(inIdx, 0, accessUnit.size, ptsUs, flags)
-                        ptsUs += 33_333L
-                        took = true
-                    } else {
-                        dec.queueInputBuffer(inIdx, 0, 0, ptsUs, 0)
-                    }
-                }
-                gate.offered(took)
-
-                val info = MediaCodec.BufferInfo()
-                while (true) {
-                    val outIdx = dec.dequeueOutputBuffer(info, 0L)
-                    when {
-                        outIdx >= 0 -> {
-                            dec.releaseOutputBuffer(outIdx, true)
-                            decodedFrames.incrementAndGet()
-                            if (firstFrameNotified.compareAndSet(false, true)) {
-                                onFirstFrameRendered(configuredWidth, configuredHeight)
-                            }
-                        }
-                        outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                            val of = dec.outputFormat
-                            val w = of.getInteger(MediaFormat.KEY_WIDTH)
-                            val h = of.getInteger(MediaFormat.KEY_HEIGHT)
-                            if (w > 0 && h > 0) {
-                                configuredWidth = w
-                                configuredHeight = h
-                                onVideoSizeChanged(w, h)
-                            }
-                        }
-                        else -> break
-                    }
-                }
+                gate.offered(feedLocked(dec, accessUnit, seen.keyframe))
+                drawLocked(dec)
             } catch (e: Exception) {
                 Log.w(TAG, "MediaCodec decode error (${e.message}); resetting for next keyframe")
                 releaseCodecLocked()
                 gate.reset()
             }
         }
+    }
+
+    /** Sets the decoder up for the first picture, or for one of another size; false while it cannot be. */
+    private fun prepareLocked(surf: Surface, seen: StreamParameters.Seen, size: Pair<Int, Int>?): Boolean {
+        val width = size?.first ?: configuredWidth.takeIf { it > 0 } ?: FIRST_SIZE
+        val height = size?.second ?: configuredHeight.takeIf { it > 0 } ?: FIRST_SIZE
+        val resized = seen.new && (width != configuredWidth || height != configuredHeight)
+        if (codec != null && !resized) return true
+        val sps = parameters.sps
+        val pps = parameters.pps
+        if (sps == null || pps == null || !seen.keyframe) return false
+        return configureCodecLocked(surf, sps, pps, width, height)
+    }
+
+    /** Gives the decoder a frame; false when it had no room for it. */
+    private fun feedLocked(dec: MediaCodec, accessUnit: ByteArray, keyframe: Boolean): Boolean {
+        val index = dec.dequeueInputBuffer(INPUT_WAIT_US)
+        if (index < 0) return false
+        val buffer = dec.getInputBuffer(index)
+        if (buffer == null || buffer.capacity() < accessUnit.size) {
+            dec.queueInputBuffer(index, 0, 0, ptsUs, 0)
+            return false
+        }
+        buffer.clear()
+        buffer.put(accessUnit)
+        dec.queueInputBuffer(index, 0, accessUnit.size, ptsUs, if (keyframe) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0)
+        ptsUs += FRAME_US
+        return true
+    }
+
+    /** Puts every picture that is ready on the surface. */
+    private fun drawLocked(dec: MediaCodec) {
+        val info = MediaCodec.BufferInfo()
+        while (true) {
+            val index = dec.dequeueOutputBuffer(info, 0L)
+            when {
+                index >= 0 -> {
+                    dec.releaseOutputBuffer(index, true)
+                    decodedFrames.incrementAndGet()
+                    if (firstFrameNotified.compareAndSet(false, true)) onFirstFrameRendered(configuredWidth, configuredHeight)
+                }
+                index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> resizedLocked(dec.outputFormat)
+                else -> return
+            }
+        }
+    }
+
+    private fun resizedLocked(format: MediaFormat) {
+        val width = format.getInteger(MediaFormat.KEY_WIDTH)
+        val height = format.getInteger(MediaFormat.KEY_HEIGHT)
+        if (width <= 0 || height <= 0) return
+        configuredWidth = width
+        configuredHeight = height
+        onVideoSizeChanged(width, height)
     }
 }
