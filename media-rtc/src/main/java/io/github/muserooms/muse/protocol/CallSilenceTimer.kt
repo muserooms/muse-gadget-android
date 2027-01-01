@@ -24,6 +24,16 @@ class CallSilenceTimer(
         sinceMs = null
     }
 
+    /**
+     * Sound that may be the start of speech: the call does not end within the next [SOUND_MS], but the countdown goes on
+     * unless [speech] follows.
+     */
+    @Synchronized
+    internal fun sound(nowMs: Long = System.nanoTime() / 1_000_000) {
+        val since = sinceMs ?: return
+        sinceMs = maxOf(since, nowMs + minOf(SOUND_MS, timeoutMs) - timeoutMs)
+    }
+
     @Synchronized
     fun reply(text: String) {
         val end = text.trimEnd { it.isWhitespace() || it in "。.!！…」』）”" }
@@ -50,4 +60,6 @@ class CallSilenceTimer(
         }
         return remaining <= 0
     }
+
+    private companion object { const val SOUND_MS = 3_000L }
 }

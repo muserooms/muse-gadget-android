@@ -63,6 +63,7 @@ v0.4.0で、クラス名とメソッド名を公式のLinuxクライアントに
 | 端末がAudioTrackのバッファを要求より小さく作ると（`USAGE_VOICE_COMMUNICATION`で起きた）、一部しか書き込めず、通話が「Incomplete AudioTrack write」で終わっていた。実際のバッファサイズを`queueCapacityBytes`にする。満杯のときは40ミリ秒まで待ち、書けなかった分は捨てて通話を続ける | `media-rtc/.../AndroidAudioEngine.kt` |
 | 無音のタイマーは、Museの返事を最後まで流し終えてから動かし始める。以前は、聞こえる大きさの音が出ていないだけで数え始めていた。そのため長い返事の途中（文の切れ目や、確定待ちの間、端末のバッファに音声が残っている間）で数え始め、話の途中で通話が終わることがあった（`VoicePlayback.replying`。最後に聞こえる音が出てから10秒まで） | `media-rtc/.../VoicePlayback.kt`、`VoiceCall.kt` |
 | マイクに音が入るだけで無音のタイマーのカウントダウンが止まり、騒がしい部屋では通話が終わらないことがあった。サーバーが発話と認めた音だけを、発話が続いている間だけ数える（`CallerSpeech`） | `media-rtc/.../CallerSpeech.kt`、`VoiceCall.kt` |
+| 映像通話では、サーバーが何を発話と認めたかを知らせない。そのため、約0.3秒続いた音だけを発話として数える。それより短い音ではカウントダウンを取り消さず、言葉が続くかを3秒待つ（`RoomSound`） | `media-rtc/.../RoomSound.kt`、`VideoCall.kt` |
 | 通話全体の上限（`overallTimeoutSec`）に達したとき、Museがまだ話しているか処理中、または利用者が話している間は、最大2分待ってから通話を終える（`overallDue`、`OVERALL_GRACE_MS`）。公式は話の途中でも切る | `media-rtc/.../OverallLimit.kt`、`VoiceCall.kt`、`VideoCall.kt` |
 | macOSでは127.0.0.2に到達できないため、`ApiReachabilityTest`のその組み合わせを飛ばす | `core/src/test/.../ApiReachabilityTest.kt` |
 | 映像のデコーダーに空きがなくフレームを渡せなかったとき、後のフレームをそのまま続けてデコードし、画面が乱れることがあった。次のキーフレームを要求し、届くまで待つ | `media-rtc/.../AndroidH264SurfaceDecoder.kt` |
