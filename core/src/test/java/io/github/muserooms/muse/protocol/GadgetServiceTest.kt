@@ -174,6 +174,23 @@ class GadgetServiceTest {
         job.join()
     }
 
+    @Test fun anotherOwnerStartsWithShortWaitsAgain() = runTest {
+        val store = store()
+        val ends = ArrayDeque(listOf(LinkOutcome.FORBIDDEN, LinkOutcome.CLOSED))
+        val service = GadgetService(store, device, onEvent = events::add)
+        service.io = object : Fake(testScheduler) {
+            override suspend fun serve(link: LinkSession, stop: CompletableDeferred<Unit>): LinkOutcome =
+                ends.removeFirstOrNull() ?: awaitCancellation()
+        }
+        val job = launch { service.run() }
+        runCurrent()
+        store.saveNewPairing(pairing.copy(pairingId = "other"))
+        advanceTimeBy(1001)
+        assertEquals(listOf(15_000L, 2000L), events.filterIsInstance<ServiceEvent.Waiting>().map { it.delayMs })
+        service.stop()
+        job.join()
+    }
+
     @Test fun delayCapsAndResetsAfterHealthyRegistration() {
         val delays = Backoff()
         assertEquals(listOf(2000L,4000L,8000L,16000L,32000L,60000L), List(6) { delays.nextDelay() })
