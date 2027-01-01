@@ -89,7 +89,7 @@ uv run --frozen --project tools/interop python tools/interop/contracts.py $env:M
 - `esp32_peer.py`は、公式のESP32版の通話の中核部分を手元のパソコン用にビルドし、Kotlinと同じ4,000通り以上の通話を流します。ほとんどは、固定の乱数で順番を変えた通話です。イベントごとに、完了していない質問、Museの返事が終わったかどうか、音声を流すか、待たせるか、捨てるかの判定が一致することを確認します。Kotlinがファームウェアから取り入れた定数も照合します。
 - `video_peer.py`は、TCPとUDPの接続、接続中の中止、切断要求、キャンセル、相手からのBYE、無音による終了を検証します。通話ごとに、メディアを解放した回数と終了要求の回数も確認します。
 
-`verify_interop.py`の後に`./gradlew :core:interopCoverageReport`を実行すると、比較で動いたコードのカバレッジが`core/build/interop-coverage/report.xml`に書き出されます。CIは、単体テストの分と一緒にCodecovへ送ります。
+`verify_interop.py`の後に`./gradlew :core:interopCoverageReport`を実行すると、比較で動いたコードのカバレッジが`core/build/interop-coverage/report.xml`に書き出されます。CIは、単体テストの分と一緒にCodecovとGitHubへ送ります。
 
 `media-rtc/src/test/resources/vectors/`にある2つのファイルは、公式ベクターが変わったときに、同じ名前のまま更新してください。
 それ以外のベクターは、実行時に公式SDKから直接読み込みます。動作が食い違うときは、対象コミットの公式ベクターとPython実装で再現させてください。
