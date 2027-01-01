@@ -16,8 +16,6 @@ import android.bluetooth.le.AdvertiseData
 import android.bluetooth.le.AdvertiseSettings
 import android.bluetooth.le.BluetoothLeAdvertiser
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -26,7 +24,6 @@ import io.github.muserooms.muse.protocol.WifiSetup
 import io.github.muserooms.muse.protocol.BleFraming
 import io.github.muserooms.muse.protocol.BleProvisionCredentials
 import io.github.muserooms.muse.protocol.BleSetupController
-import io.github.muserooms.muse.protocol.BleSetupNetwork
 import io.github.muserooms.muse.protocol.BleSetupTransport
 import io.github.muserooms.muse.protocol.GadgetIdentity
 import io.github.muserooms.muse.protocol.GadgetStateStore
@@ -35,78 +32,9 @@ import io.github.muserooms.muse.protocol.PairingSession
 import io.github.muserooms.muse.protocol.ProvisionFailedException
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.ServerHosts
-import io.github.muserooms.muse.protocol.ApiReachability
 import io.github.muserooms.muse.protocol.ProvisioningMode
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
-
-class AndroidSetupNetwork(private val context: Context) : BleSetupNetwork {
-    @Volatile
-    private var onlineCached = false
-    private val running = AtomicBoolean(false)
-    private var probeThread: Thread? = null
-
-    fun start() {
-        if (!running.compareAndSet(false, true)) return
-        probeThread = Thread({
-            onlineCached = checkTcpReachable()
-            while (running.get()) {
-                try {
-                    Thread.sleep(10_000L)
-                } catch (_: InterruptedException) {
-                    break
-                }
-                if (!running.get()) break
-                onlineCached = checkTcpReachable()
-            }
-        }, "setup-net-probe").apply {
-            isDaemon = true
-            start()
-        }
-    }
-
-    fun stop() {
-        running.set(false)
-        probeThread?.interrupt()
-    }
-
-    override fun isOnlineNow(): Boolean {
-        val ok = checkTcpReachable()
-        onlineCached = ok
-        return ok
-    }
-
-    override fun cachedOnline(): Boolean = onlineCached
-
-    @Suppress("DEPRECATION")
-    @SuppressLint("MissingPermission")
-    override fun currentSsid(): String? {
-        return try {
-            val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            val raw = wm?.connectionInfo?.ssid ?: return null
-            val cleaned = raw.removeSurrounding("\"")
-            if (cleaned.isBlank() || cleaned == "<unknown ssid>") null else cleaned
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    @Volatile private var failure: String? = null
-
-    override fun failureDetail(): String? = failure
-
-    private fun checkTcpReachable(): Boolean {
-        val result = ApiReachability.probe()
-        val online = result == ApiReachability.Result.ONLINE
-        failure = when {
-            online -> null
-            runCatching { context.getSystemService(ConnectivityManager::class.java)?.activeNetwork == null }
-                .getOrDefault(false) -> "ネットワーク未接続です。Wi-Fi の接続を確認してください"
-            else -> result.detail
-        }
-        return online
-    }
-}
 
 @SuppressLint("MissingPermission")
 class AndroidBlePairingServer(
@@ -509,16 +437,4 @@ internal fun dispatchDelayedBleCompletion(
     } else {
         stopServer("")
     }
-}
-
-internal fun vmFailureDetail(status: Int?, failure: Exception?): String = when {
-    failure is javax.net.ssl.SSLException -> "VM 取得時に TLS 接続に失敗しました"
-    failure is java.net.UnknownHostException -> "VM 取得先の名前解決に失敗しました"
-    failure is java.io.InterruptedIOException -> "VM 取得がタイムアウトしました"
-    failure is java.net.ConnectException -> "VM 取得先への TCP 接続に失敗しました"
-    status == 401 || status == 403 -> "認証またはアクセスが拒否されました（HTTP $status）"
-    status == 429 -> "要求が多すぎます。時間を置いて再試行してください（HTTP 429）"
-    status == null -> "VM 一覧を受信できないか、応答を読み取れませんでした"
-    status in 200..299 -> "利用できる VM が見つかりませんでした"
-    else -> "VM 一覧を取得できませんでした（HTTP $status）"
 }
