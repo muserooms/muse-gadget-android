@@ -18,7 +18,7 @@
 | ペアリングがなくなったら、所有者のものとしてアプリが指定したデータを消す（`ownerData`、`onOwnerGone`） | `core/.../GadgetStateStore.kt` |
 | 入力と出力の遅延を`AudioTimestamp`で測る。`fixedInputLatencyMs`と`fixedOutputLatencyMs`で固定値も指定できる | `media-rtc/.../AndroidAudioEngine.kt` |
 | アドバタイズにサービスUUIDと製造者データを入れ、名前はスキャン応答に入れる。以前は逆だった | `core/.../ble/AndroidBleGattServer.kt` |
-| `wifi_failed`に理由（`reason`）を付ける。`WifiSetup.failureReason()`と`WifiFailure`を追加 | `core/.../BlePairing.kt` |
+| `wifi_failed`に理由（`reason`）を付ける。`WifiSetup.failureReason()`と`WifiFailure`を追加 | `core/.../BleSetup.kt` |
 | 廃止されたルート証明書（emSign Root CA - C1、emSign ECC Root CA - C3）を経由する接続では警告を出す | `core/.../MuseTrustManager.kt` |
 | Opusのエンコードとデコードに、AndroidのMediaCodecを使う。`libmuse_opus.so`を削除し、`media-rtc`にネイティブコードはなくなった。libopusは、PCのJVMで動かすテストでだけ使う | `media-rtc/.../MediaCodecOpus.kt` |
 

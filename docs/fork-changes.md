@@ -20,7 +20,7 @@ While writing [conformance.md](conformance.md), we found differences from the of
 | When the pairing goes, delete the data the app named as the owner's (`ownerData`, `onOwnerGone`) | `core/.../GadgetStateStore.kt` |
 | Measure input and output latency with `AudioTimestamp`. `fixedInputLatencyMs` and `fixedOutputLatencyMs` can set fixed values | `media-rtc/.../AndroidAudioEngine.kt` |
 | Put the service UUID and manufacturer data in the advertisement, and the name in the scan response. It used to be the other way round | `core/.../ble/AndroidBleGattServer.kt` |
-| Add a reason (`reason`) to `wifi_failed`. Add `WifiSetup.failureReason()` and `WifiFailure` | `core/.../BlePairing.kt` |
+| Add a reason (`reason`) to `wifi_failed`. Add `WifiSetup.failureReason()` and `WifiFailure` | `core/.../BleSetup.kt` |
 | Log a warning for connections through the retired root certificates (emSign Root CA - C1, emSign ECC Root CA - C3) | `core/.../MuseTrustManager.kt` |
 | Use Android's MediaCodec for Opus encoding and decoding. `libmuse_opus.so` was removed, and `media-rtc` no longer has native code. libopus is used only by tests that run on a desktop JVM | `media-rtc/.../MediaCodecOpus.kt` |
 
