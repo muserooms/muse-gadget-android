@@ -86,7 +86,8 @@ Check the diff for these before every commit.
 
 - `.github/workflows/ci.yml` builds, tests and lints on every push to `main` and every pull request.
   The job "Compare with the official SDK" runs `tools/interop/verify_interop.py` on Linux; a release needs both.
-  The job "Send coverage and test results to Codecov" signs in with OIDC (no token in Secrets) and never decides about a release.
+  The job "Send coverage and test results to Codecov" signs in with OIDC (no token in Secrets) and never decides about a release. Nor does "Send coverage to GitHub", which joins
+  the reports with `.github/workflows/cobertura.py`.
 - Workflows name actions by major version only (`actions/checkout@v7`). The commit each one runs is
   pinned in `.github/workflows/actions.lock`. After changing any `uses:` line, run
   `gh actions-lock --no-narrow` (extension `github/gh-actions-lock`) and commit the lockfile with it.

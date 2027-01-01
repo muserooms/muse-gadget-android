@@ -33,7 +33,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Test, lint and build the release AARs
         run: ./gradlew --no-daemon test createDebugUnitTestCoverageReport lint assembleRelease
-      - name: Keep the reports for Codecov
+      - name: Keep the reports for Codecov and GitHub
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
@@ -78,6 +78,40 @@ jobs:
           use_oidc: true
           report_type: test_results
 
+  # Also a job of its own, for its permission. GitHub takes coverage only for main and for pull requests that are not from a fork.
+  github-coverage:
+    name: Send coverage to GitHub
+    needs: [build, interop]
+    if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      code-quality: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-reports
+      - uses: actions/download-artifact@v8
+        with:
+          name: interop-report
+          path: interop
+      - name: Join the reports in the format that GitHub takes
+        run: >-
+          python3 .github/workflows/cobertura.py cobertura.xml
+          core/src/main/java=core/build/reports/coverage/test/debug/report.xml
+          media-rtc/src/main/java=media-rtc/build/reports/coverage/test/debug/report.xml
+          wakeword/src/main/java=wakeword/build/reports/coverage/test/debug/report.xml
+          core/src/main/java=interop/report.xml
+          media-rtc/src/main/java=interop/report.xml
+      - uses: actions/upload-code-coverage@v1
+        with:
+          file: cobertura.xml
+          language: Kotlin
+          label: code-coverage/jacoco
+          # Coverage is shown and never fails CI.
+          fail-on-error: false
+
   interop:
     name: Compare with the official SDK
     runs-on: ubuntu-latest
@@ -98,7 +132,7 @@ jobs:
         run: uv run --frozen --project tools/interop python tools/interop/verify_interop.py
       - name: Report what the comparison covered
         run: ./gradlew --no-daemon :core:interopCoverageReport
-      - name: Keep the report for Codecov
+      - name: Keep the report for Codecov and GitHub
         uses: actions/upload-artifact@v7
         with:
           name: interop-report

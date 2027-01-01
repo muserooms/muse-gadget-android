@@ -91,7 +91,7 @@ What each script tests:
 - `esp32_peer.py` builds the call core of the official ESP32 firmware for this computer and sends it and Kotlin the same calls (over 4,000), most of them in a random order from a fixed seed. Both must agree, after every event, on which questions are open, whether Muse's reply is over, and which audio is played, held or dropped. It also checks the constants Kotlin takes from the firmware.
 - `video_peer.py` tests TCP and UDP connections, aborting while connecting, disconnect requests, cancellation, a BYE from the peer, and ending on silence. For each call, it also checks how many times media was released and how many end requests were sent.
 
-After `verify_interop.py`, `./gradlew :core:interopCoverageReport` writes what it covered to `core/build/interop-coverage/report.xml`. CI sends it to Codecov with the unit test reports.
+After `verify_interop.py`, `./gradlew :core:interopCoverageReport` writes what it covered to `core/build/interop-coverage/report.xml`. CI sends it to Codecov and GitHub with the unit test reports.
 
 When the official vectors change, update the two files in `media-rtc/src/test/resources/vectors/`, keeping the same names.
 Other vectors are read directly from upstream at run time. When behaviour differs, reproduce it with the official vectors and the Python implementation of the target commit.
