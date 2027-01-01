@@ -9,6 +9,11 @@ Each version is a git tag (`vX.Y.Z`) and is built by JitPack as
 
 ## [Unreleased]
 
+### Fixed
+
+- `CallSilenceTimer`: the longer wait after a question of Muse lasts until the next reply. Any sound taken for speech put it back to
+  the wait after speech.
+
 ## [0.10.2] - 2026-12-31
 
 Follows the official SDK up to commit `61fa0f1` (2026-12-31). Of the changes since `b09e6df`, one is in a part this library

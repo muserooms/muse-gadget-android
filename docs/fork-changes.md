@@ -52,7 +52,7 @@ The names that still differ from the official ones, and why, are in [conformance
 | The SDK token and pairing data can be stored encrypted (`SecretSealer`, `AndroidKeystoreSealer`). Without a sealer they are stored in plain text, as in the official client | `core/.../SecretSealer.kt`, `core/.../GadgetStateStore.kt` |
 | During a voice call, a transcript of what the user said reaches the app as `VoiceCallEvent.UserTranscript` | `media-rtc/.../VoiceCall.kt` |
 | `AndroidPcm24kTrack(usage = ...)` selects the audio usage for Muse's voice. The default is `USAGE_ASSISTANT`, as in the official client | `media-rtc/.../AndroidAudioEngine.kt` |
-| The app can set how long silence lasts before a call ends. There are three times: until the first speech, after speech, and after Muse asks a question. The defaults are 7, 15 and 30 seconds | `media-rtc/.../CallSilenceTimer.kt` |
+| The app can set how long silence lasts before a call ends. There are three times: until the first speech, after speech, and after Muse asks a question (until the next reply). The defaults are 7, 15 and 30 seconds | `media-rtc/.../CallSilenceTimer.kt` |
 | `VoiceCall(holdMicDuringReply = true)` keeps the half-duplex microphone shut until Muse's reply is over, pauses included, as the ESP32 SDK does. The default is `false`, as in the Linux client | `media-rtc/.../VoicePlayback.kt`, `VoiceTurns.kt` |
 
 ## Bug and performance fixes

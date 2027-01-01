@@ -33,6 +33,20 @@ class CallSilenceTimerTest {
         }
     }
 
+    @Test fun aSoundAfterAQuestionDoesNotShortenTheTimeToAnswer() {
+        timer.reply("Ready?")
+        assertFalse(timer.expired(false, 0))
+        timer.speech()
+        assertFalse(timer.expired(false, 1_000))
+        assertFalse(timer.expired(false, 30_999))
+        assertTrue(timer.expired(false, 31_000))
+        // The next reply asks nothing.
+        timer.reply("Good.")
+        timer.speech()
+        assertFalse(timer.expired(false, 40_000))
+        assertTrue(timer.expired(false, 55_000))
+    }
+
     @Test fun speechAndNewReplyCancelCountdown() {
         timer.expired(false, 0)
         timer.expired(false, 6000)

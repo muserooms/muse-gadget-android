@@ -50,7 +50,7 @@ v0.4.0で、クラス名とメソッド名を公式のLinuxクライアントに
 | SDKトークンとペアリングの情報を、暗号化して保存できる（`SecretSealer`、`AndroidKeystoreSealer`）。指定しなければ、公式と同じく平文で保存する | `core/.../SecretSealer.kt`、`core/.../GadgetStateStore.kt` |
 | 音声通話中に利用者が話した内容の文字起こしを、`VoiceCallEvent.UserTranscript`でアプリに渡す | `media-rtc/.../VoiceCall.kt` |
 | Museの声を流すときのオーディオの用途（usage）を、`AndroidPcm24kTrack(usage = ...)`で選べる。指定しなければ`USAGE_ASSISTANT`で、公式と同じ | `media-rtc/.../AndroidAudioEngine.kt` |
-| 無音が続いたら通話を終えるまでの時間を、アプリから指定できる。指定できるのは、最初の発話までの時間、発話の後の時間、Museが質問した後の時間の3つ。既定は7秒、15秒、30秒 | `media-rtc/.../CallSilenceTimer.kt` |
+| 無音が続いたら通話を終えるまでの時間を、アプリから指定できる。指定できるのは、最初の発話までの時間、発話の後の時間、Museが質問した後の時間（次の返事まで）の3つ。既定は7秒、15秒、30秒 | `media-rtc/.../CallSilenceTimer.kt` |
 | `VoiceCall(holdMicDuringReply = true)`にすると、半二重のとき、ESP32版と同じく、途中の間も含めてMuseの返事が終わるまでマイクを閉じておく。既定はLinux版と同じ`false` | `media-rtc/.../VoicePlayback.kt`、`VoiceTurns.kt` |
 
 ## 不具合と性能の修正
